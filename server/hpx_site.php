@@ -904,15 +904,17 @@ function shared_devices(): array
     if ($out !== null) return $out;
     $site = site_load();
     $out = [];
-    foreach ($site['apiaries'] as $a) {
+    foreach ($site['apiaries'] as $aid => $a) {
         if ($a['_o'] === $UID) continue;
         $out[$a['_o']] ??= [];
         foreach (array_merge((array)($a['hubs'] ?? []), (array)($a['fences'] ?? []), (array)($a['ths'] ?? [])) as $k) $out[$a['_o']][(string)$k] = 1;
+        foreach (array_keys(link_periods((string)$a['_o'], 'a:' . $aid)) as $k) $out[$a['_o']][(string)$k] ??= 'past';   // 前にこの蜂場の温湿度センサだったもの (グラフに残す)
         if ($a['_r'] === 'admin') $out[$a['_o']]['*free'] = [];
     }
-    foreach ($site['hives'] as $x) {
+    foreach ($site['hives'] as $hid => $x) {
         if ($x['_o'] === $UID) continue;
         foreach ((array)($x['sensors'] ?? []) as $k) $out[$x['_o']][(string)$k] = 1;
+        foreach (array_keys(link_periods((string)$x['_o'], (string)$hid)) as $k) $out[$x['_o']][(string)$k] ??= 'past';   // 前にこの巣箱に紐づいていたもの (グラフに残す)
     }
     foreach ($out as $o => &$keys) {
         if (!isset($keys['*free'])) continue;
@@ -926,7 +928,7 @@ function shared_devices(): array
             $st = json_decode((string)@file_get_contents($p), true);
             foreach ((is_array($st['sensors'] ?? null) ? $st['sensors'] : []) as $mac => $sn) if (!isset($used[$hid . '/' . $mac]) && empty($sn['removed'])) $keys['*free'][$hid . '/' . $mac] = 1;
         }
-        $keys += $keys['*free'];
+        $keys = $keys['*free'] + $keys;   // 'past' より「空いている (選べる)」を優先
     }
     unset($keys);
     return $out;
@@ -957,7 +959,7 @@ function hpx_hubs(): array
 }
 
 // センサーの一覧: "ハブid/mac" => [hub, mac, kind(th/w/fa), name, hubName, s(state.json の内容), o(持ち主)]
-//   ほかの人のハブのセンサは、共有された蜂場・巣箱に紐づいているものだけ
+//   ほかの人のハブのセンサは、共有された蜂場・巣箱に紐づいているものだけ ($withRemoved = true なら、前に紐づいていたものも)
 //   HPX-Core の管理画面で削除したセンサ (state.json の removed、receive.php が付ける) は入れない。
 //   $withRemoved = true なら入れる (一括ダウンロードで、過去の紐づけの名前を出すため)
 function hpx_sensors(bool $withRemoved = false): array
@@ -970,6 +972,7 @@ function hpx_sensors(bool $withRemoved = false): array
             if (!is_array($s)) continue;
             if (!$withRemoved && !empty($s['removed'])) continue;
             if ($hb['o'] !== $UID && !isset($shared[$hb['o']][$hid . '/' . $mac])) continue;
+            if (!$withRemoved && ($shared[$hb['o']][$hid . '/' . $mac] ?? 1) === 'past') continue;   // 前に共有の巣箱にあっただけのセンサは、グラフ (hpx_sensors(true)) にだけ使う
             $k = (string)($s['kind'] ?? 'th');
             $out[$hid . '/' . $mac] = ['hub' => $hid, 'mac' => (string)$mac, 'kind' => in_array($k, ['th', 'w', 'fa'], true) ? $k : 'th',
                 'name' => (string)(($s['name'] ?? '') !== '' ? $s['name'] : $mac), 'hubName' => $hb['name'], 's' => $s, 'o' => $hb['o'], 'retired' => $hb['retired']];
@@ -981,15 +984,21 @@ function hpx_sensors(bool $withRemoved = false): array
 function kind_text(string $k): string { return ['th' => '温湿度', 'w' => '重量', 'fa' => '電柵アラート'][$k] ?? $k; }
 
 // 蜂場の温湿度 (蜂場ページで選んだ温湿度センサ = 蜂場の気温・湿度、2026-11-16)。巣箱のセンサとは別に、蜂場の site.json の ths に持つ。
-//   センサごとに ['name' => 名前, 't' => [[epoch, 温度], ...], 'h' => [[epoch, 湿度], ...]]。削除したセンサ (hpx_sensors に無いもの) は出さない
-function apiary_th(array $a, array $sensors, int $since): array
+//   センサごとに ['name' => 名前, 't' => [[epoch, 温度], ...], 'h' => [[epoch, 湿度], ...]]
+//   記録した時にこの蜂場の温湿度センサだった記録を出す (2026-11-29、link_periods)。外したり巣箱へ移したりしたセンサも、蜂場にあった間の記録は残す。
+//   $sensors: 今のセンサ (hpx_sensors())、$all: 削除したセンサも入れたもの (hpx_sensors(true))
+function apiary_th(array $a, string $aid, array $sensors, array $all, int $since): array
 {
     $out = [];
-    foreach ((array)($a['ths'] ?? []) as $k) {
-        if (($sensors[$k]['kind'] ?? '') !== 'th') continue;
-        $sn = $sensors[$k];
-        $r = ble_data($sn['hub'], $since)['th'][$sn['mac']] ?? [];
-        $out[] = ['name' => $sn['name'], 't' => array_map(fn($p) => [$p[0], $p[1]], $r),
+    $cur = array_values(array_filter(array_map('strval', (array)($a['ths'] ?? [])), fn($k) => ($sensors[$k]['kind'] ?? '') === 'th'));
+    foreach (link_periods((string)($a['_o'] ?? ''), 'a:' . $aid, $cur) as $k => $lp) {
+        $k = (string)$k;
+        if (($all[$k]['kind'] ?? '') !== 'th') continue;
+        if (max(array_column($lp, 1)) < $since) continue;   // 表示する期間より前に外したセンサ
+        $sn = $all[$k];
+        $end = periods_end($lp);
+        $r = in_periods(ble_data($sn['hub'], $since)['th'][$sn['mac']] ?? [], $lp);
+        $out[] = ['name' => $sn['name'] . ($end === null ? '' : ' (〜' . date('n/j', $end) . ')'), 't' => array_map(fn($p) => [$p[0], $p[1]], $r),
             'h' => array_values(array_map(fn($p) => [$p[0], $p[2]], array_filter($r, fn($p) => $p[2] !== null)))];
     }
     return $out;

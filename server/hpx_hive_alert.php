@@ -68,6 +68,30 @@ function hive_kg_series(array $series, bool $full = false): array
     return $out;
 }
 
+// 紐づけの期間つきの巣箱の重さの記録 (2026-11-29、link_periods)。センサを外したり付け替えたりしても、その巣箱にあった間の記録で重さを出す。
+//   $items: [['pts' => [[epoch, kg], ...], 'cal' => 較正 (較正していなければ null), 'per' => [[から, まで], ...]], ...]
+//   時刻ごとに、その時つながっていた重量センサだけで巣箱の重さを出す (1台なら2倍 (巣箱全体を量る重量計ならそのまま)、2台以上なら合計)。
+//   その時つながっていたセンサに較正していないものがあれば、その間は出さない
+function hive_kg_series_periods(array $items): array
+{
+    $bs = [];
+    foreach ($items as $it) foreach ($it['per'] as [$a, $b]) { $bs[$a] = 1; $bs[$b] = 1; }
+    $bs = array_keys($bs);
+    sort($bs);
+    $out = [];
+    for ($i = 0; $i + 1 < count($bs); $i++) {
+        [$a, $b] = [$bs[$i], $bs[$i + 1]];
+        $act = array_values(array_filter($items, function ($it) use ($a, $b) {
+            foreach ($it['per'] as [$x, $y]) if ($x <= $a && $b <= $y) return true;
+            return false;
+        }));
+        if (!$act || in_array(null, array_column($act, 'cal'), true)) continue;
+        $ser = array_map(fn($it) => array_values(array_filter($it['pts'], fn($p) => $p[0] >= $a && $p[0] < $b)), $act);
+        foreach (hive_kg_series($ser, hive_full_single(array_column($act, 'cal'))) as $p) $out[] = $p;
+    }
+    return $out;
+}
+
 function ha_kg(int $raw, ?array $c): ?float
 {
     if (!$c || !isset($c['zero'], $c['per_kg']) || (float)$c['per_kg'] == 0.0) return null;

@@ -7,6 +7,7 @@ require __DIR__ . '/hpx_site.php';
 
 $site = site_load();
 $sensors = hpx_sensors();
+$sensorsAll = hpx_sensors(true);   // グラフ用: 前に紐づいていたセンサ・HPX-Core で削除したセンサの、紐づいていた間の記録も出す
 $hubs = hpx_hubs();
 
 // 蜂場の写真: 持ち主の site/photos/<蜂場id>.jpg などに置き、その蜂場を見られる人にだけこのページから返す
@@ -338,19 +339,23 @@ function hourly_mean_of(array $binsList, int $now): array
 //   まずセンサ (重量は巣箱) ごとに1時間の平均を出し、それを同じ1時間どうしで平均する (記録の多いセンサにかたよらないように)
 //   温度・湿度は温湿度センサすべての平均、重量は巣箱の重さ(重量センサ1台なら2倍、2台以上なら合計)の平均
 //   n: 平均のもとになった群(巣箱)の数。期間内に記録がある巣箱だけ数える
-function apiary_avg(array $hv, array $sensors, int $since, int $now): array
+//   記録した時にその巣箱に紐づいていたセンサの記録を使う (2026-11-29、link_periods)。$all: 削除したセンサも入れたセンサの一覧 (hpx_sensors(true))
+function apiary_avg(array $hv, array $sensors, array $all, int $since, int $now): array
 {
     $bins = ['t' => [], 'h' => [], 'w' => []];
     $n = ['t' => [], 'h' => [], 'w' => []];
     foreach ($hv as $hid => $x) {
-        $wSer = []; $nw = 0; $wCals = [];
-        foreach ((array)($x['sensors'] ?? []) as $k) {
-            if (!isset($sensors[$k])) continue;
-            $sn = $sensors[$k];
+        $wItems = [];
+        $cur = array_values(array_filter(array_map('strval', (array)($x['sensors'] ?? [])), fn($k) => isset($sensors[$k])));
+        foreach (link_periods((string)($x['_o'] ?? ''), (string)$hid, $cur) as $k => $lp) {
+            $k = (string)$k;
+            if (!isset($all[$k]) || !in_array($all[$k]['kind'], ['th', 'w'], true)) continue;
+            if (max(array_column($lp, 1)) < $since) continue;
+            $sn = $all[$k];
             $d = ble_data($sn['hub'], $since);
             if ($sn['kind'] === 'th') {
                 $tp = []; $hp = [];
-                foreach ($d['th'][$sn['mac']] ?? [] as $r) {
+                foreach (in_periods($d['th'][$sn['mac']] ?? [], $lp) as $r) {
                     $tp[] = [$r[0], $r[1]];
                     if ($r[2] !== null) $hp[] = [$r[0], $r[2]];
                 }
@@ -358,20 +363,19 @@ function apiary_avg(array $hv, array $sensors, int $since, int $now): array
                 if ($hp) { $bins['h'][] = hourly_bins($hp); $n['h'][$hid] = 1; }
             } else {
                 $c = cal_load($sn['hub'])[$sn['mac']] ?? null;
-                $nw++;
-                if (!$c || !isset($c['per_kg'])) continue;
+                $ok = $c && isset($c['per_kg']);
                 $pts = [];
-                foreach ($d['w'][$sn['mac']] ?? [] as $r) {
+                if ($ok) foreach (in_periods($d['w'][$sn['mac']] ?? [], $lp) as $r) {
                     $v = to_kg($r[1], $c);
                     if ($v !== null) $pts[] = [$r[0], $v];
                 }
-                $wSer[] = $pts;
-                $wCals[] = $c;
+                $wItems[] = ['pts' => $pts, 'cal' => $ok ? $c : null, 'per' => $lp];
             }
         }
-        // 巣箱の重さ (重量センサ1台なら2倍 (巣箱全体の重さが届く BroodMinder 1台ならそのまま)、2台以上なら合計)。較正していないセンサがある巣箱は入れない
-        if ($nw > 0 && count($wSer) === $nw) {
-            $hk = hive_kg_series($wSer, hive_full_single($wCals));
+        // 巣箱の重さ (重量センサ1台なら2倍 (巣箱全体の重さが届く BroodMinder 1台ならそのまま)、2台以上なら合計)。
+        //   時刻ごとにその時つながっていたセンサで出す。較正していないセンサがつながっていた間は入れない
+        if ($wItems) {
+            $hk = hive_kg_series_periods($wItems);
             if ($hk) { $bins['w'][] = hourly_bins($hk); $n['w'][$hid] = 1; }
         }
     }
@@ -658,11 +662,11 @@ foreach ($tiles as $aid => $a) {
     if ($warn) echo '<p class="ng" style="margin:.3em 0">' . implode('<br>', $warn) . '</p>';
 
     // 平均のグラフ(小さく、3日分、1時間ごとの平均)
-    $avg = apiary_avg($hv, $sensors, $since, $now);
+    $avg = apiary_avg($hv, $sensors, $sensorsAll, $since, $now);
     // 記録がないグラフも枠だけ出して、ボックスの大きさをそろえる。高さは巣箱ページのグラフより低く
     // 上が重量(黒)、下が温度(赤)。巣箱ページと同じ色。蜂場の温湿度センサがあれば、温度のグラフに蜂場の気温(ピンク)も出す
     $tSer = [['平均温度', S_C_T, $avg['t']]];
-    foreach (apiary_th($a, $sensors, $since) as $x) $tSer[] = ['蜂場の気温 ' . $x['name'], S_C_AT, hourly_avg($x['t'], $now)];
+    foreach (apiary_th($a, (string)$aid, $sensors, $sensorsAll, $since) as $x) $tSer[] = ['蜂場の気温 ' . $x['name'], S_C_AT, hourly_avg($x['t'], $now)];
     echo '<div class="mini"><p class="muted">巣箱重量 (kg) ／' . $avg['n']['w'] . '群平均</p>' . chart_svg([['平均重量', S_C_W, $avg['w']]], $since, $now, 'kg', 0.5, 400, 96, 11, true)
         . '<p class="muted"><span style="color:' . S_C_T . '">中心温度</span> (℃) ／' . $avg['n']['t'] . '群平均'
             . (count($tSer) > 1 ? '・<span style="color:' . S_C_AT . '">蜂場の気温</span>' : '') . '</p>'
