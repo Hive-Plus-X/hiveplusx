@@ -9,6 +9,7 @@ require __DIR__ . '/hpx_site.php';
 
 $site = site_load();
 $sensors = hpx_sensors();
+$sensorsAll = hpx_sensors(true);   // グラフ用: HPX-Core で削除したセンサも、前にこの巣箱にあった間の記録を出す
 $hubs = hpx_hubs();
 
 $aid = (string)($_GET['a'] ?? $_POST['a'] ?? '');
@@ -156,7 +157,7 @@ function hive_form(array $hv, string $id, string $aid, array $site, array $senso
         $o .= '<span class="cf" style="display:block" data-hub="' . h($s['hub']) . '"' . (in_array($k, $mine, true) ? ' data-keep="1"' : '') . '>'
             . '<input type="checkbox" name="sensors[]" value="' . h($k) . '"' . (in_array($k, $mine, true) ? ' checked' : '') . '> '
             . h($s['name']) . ' <span class="muted">[' . h(kind_text($s['kind'])) . '] ' . h($s['hubName']) . ($s['retired'] ? ' (外した)' : '') . '</span>'
-            . (isset($owner[$k]) && $owner[$k] !== $id ? ' <span class="muted">(今は「' . h(target_label($site, (string)($site['hives'][$owner[$k]]['apiary'] ?? ''), $owner[$k])) . '」。選ぶとこちらに移ります)</span>' : '')
+            . (isset($owner[$k]) && $owner[$k] !== $id ? ' <span class="muted">(今は「' . h(target_label($site, (string)($site['hives'][$owner[$k]]['apiary'] ?? ''), $owner[$k])) . '」。選ぶとこちらに移ります。前の巣箱のグラフには、それまでの記録が残ります)</span>' : '')
             . (isset($apTh[$k]) ? ' <span class="muted">(今は蜂場「' . h($apTh[$k]) . '」の気温・湿度。選ぶと蜂場から外れて、この巣箱に移ります)</span>' : '')
             . ' <span class="ng cf-x" style="display:none">(この蜂場の HPX-Core のセンサではありません。チェックを外して保存すると、もう選べません)</span>'
             . '</span>';
@@ -284,19 +285,36 @@ foreach (array_intersect_key($hives, [$hsel => 1]) as $hid => $hv) {
     // センサの今の値とグラフ
     $tS = []; $hS = []; $wS = []; $rows = [];
     $first = 0; $nt = 0; $nw = 0;
-    $wSer = [];   // 重量センサごとの記録(kg)。あとで巣箱の重さ(1台なら2倍、2台以上なら合計)にまとめる
-    $wCals = [];  // 重量センサごとの較正 (巣箱全体を量る1台なら2倍にしない、hive_full_single)
-    foreach ((array)($hv['sensors'] ?? []) as $k) {
-        if (!isset($sensors[$k])) continue;
-        $sn = $sensors[$k];
+    $wSer = [];   // 今の重量センサごとの記録(kg)
+    $wCals = [];  // 今の重量センサごとの較正 (巣箱全体を量る1台なら2倍にしない、hive_full_single)
+    $wItems = []; // 重量センサごとの記録・較正・この巣箱にあった期間。巣箱の重さ (1台なら2倍、2台以上なら合計) を時刻ごとにまとめる
+    $nwNow = 0;   // 今つながっている重量センサの数
+    // 記録した時にこの巣箱に紐づいていたセンサの記録を出す (2026-11-29)。紐づけを外したり別の巣箱へ移したりしたセンサも、この巣箱にあった間の記録は残す
+    $curKeys = array_values(array_filter(array_map('strval', (array)($hv['sensors'] ?? [])), fn($k) => isset($sensors[$k])));   // 削除したセンサは今はつながっていない
+    $pastTh = 0; $pastW = 0;   // 前にこの巣箱に紐づいていたセンサの数 (温湿度・重量)
+    foreach (link_periods((string)$hv['_o'], (string)$hid, $curKeys) as $k => $lp) {
+        $k = (string)$k;
+        if (!isset($sensorsAll[$k]) || !in_array($sensorsAll[$k]['kind'], ['th', 'w'], true)) continue;
+        $sn = $sensorsAll[$k];
+        $isNow = periods_end($lp) === null;
+        if (!$isNow && max(array_column($lp, 1)) < $since) continue;   // 表示する期間より前に外したセンサ
+        $nm = $sn['name'] . ($isNow ? '' : ' (〜' . date('n/j', (int)periods_end($lp)) . ')');
         $d = ble_data($sn['hub'], $since);
-        if ($d['first'] && (!$first || $d['first'] < $first)) $first = $d['first'];
+        $pFirst = (int)$lp[0][0];
+        $df = $d['first'] ? max($d['first'], $pFirst) : 0;
+        if ($df && (!$first || $df < $first)) $first = $df;
         $le = (int)($sn['s']['last_epoch'] ?? 0);
         $lastTxt = h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-');
         if ($sn['kind'] === 'th') {
-            $r = $d['th'][$sn['mac']] ?? [];
+            $r = in_periods($d['th'][$sn['mac']] ?? [], $lp);
             $last = $r ? $r[count($r) - 1] : null;
             $dash = H_DASH[$nt++ % count(H_DASH)];
+            if (!$isNow) {   // 前に紐づいていたセンサはグラフだけ
+                $pastTh++;
+                $tS[] = [$nm, H_C_T, array_map(fn($p) => [$p[0], $p[1]], $r), $dash];
+                $hS[] = [$nm, H_C_H, array_values(array_map(fn($p) => [$p[0], $p[2]], array_filter($r, fn($p) => $p[2] !== null))), $dash];
+                continue;
+            }
             $rows[] = '<tr><td><span style="color:' . H_C_T . '">■</span> ' . h($sn['name']) . ($dash !== '' ? ' <span class="muted">(破線)</span>' : '') . '</td>'
                 . '<td class="n">' . h($last ? number_format($last[1], 1) . ' ℃' : '-') . '</td>'
                 . '<td class="n">' . h($last && $last[2] !== null ? number_format($last[2], 1) . ' %' : '-') . '</td>'
@@ -306,7 +324,13 @@ foreach (array_intersect_key($hives, [$hsel => 1]) as $hid => $hv) {
             $hS[] = [$sn['name'], H_C_H, array_values(array_map(fn($p) => [$p[0], $p[2]], array_filter($r, fn($p) => $p[2] !== null))), $dash];
         } else {
             $c = cal_load($sn['hub'])[$sn['mac']] ?? null;
-            $r = $d['w'][$sn['mac']] ?? [];
+            $r = in_periods($d['w'][$sn['mac']] ?? [], $lp);
+            $ok = $c && isset($c['per_kg']);
+            $pts = [];
+            if ($ok) foreach ($r as $p) { $v = to_kg($p[1], $c); if ($v !== null) $pts[] = [$p[0], $v]; }
+            $wItems[] = ['pts' => $pts, 'cal' => $ok ? $c : null, 'per' => $lp];
+            if (!$isNow) { $pastW++; continue; }   // 前に紐づいていたセンサは巣箱の重さにだけ入れる
+            $nwNow++;
             $last = $r ? $r[count($r) - 1] : null;
             $kg = $last ? to_kg($last[1], $c) : null;
             $diff = null;   // 24時間前との差(22時間以上前の記録があるときだけ)
@@ -324,9 +348,7 @@ foreach (array_intersect_key($hives, [$hsel => 1]) as $hid => $hv) {
                     : ($last ? '<span class="muted">未較正</span>' : '-')) . '</td>'
                 . '<td class="n">' . (isset($sn['s']['w_fail']) && (int)($sn['s']['w_fail_epoch'] ?? 0) >= $le ? '<span class="ng">' . ((int)$sn['s']['w_fail'] === 1 ? '電池切れ' : '測定エラー') . '</span>' : '-') . '</td>'
                 . '<td>' . $lastTxt . ($le > 0 && $now - $le >= S_W_MISSING_S ? ' <span class="ng">受信できていません</span>' : '') . '</td></tr>';
-            if ($c && isset($c['per_kg'])) {
-                $pts = [];
-                foreach ($r as $p) { $v = to_kg($p[1], $c); if ($v !== null) $pts[] = [$p[0], $v]; }
+            if ($ok) {
                 $wSer[] = $pts;
                 $wCals[] = $c;
             }
@@ -335,16 +357,16 @@ foreach (array_intersect_key($hives, [$hsel => 1]) as $hid => $hv) {
     $infoHtml = (string)ob_get_clean();
     // 巣箱の重さ: 重量センサ1台なら2倍、2台以上なら合計。較正していないセンサがあるときは出さない
     $wHow = '';
-    if ($nw > 0 && count($wSer) === $nw) {
-        $wFull = hive_full_single($wCals);
-        $wS[] = ['巣箱重量', H_C_W, hive_kg_series($wSer, $wFull), ''];
-        $wHow = ' <span class="muted" style="font-size:.7em">' . h(hive_weight_how($nw, $wFull)) . '</span>';
-    } elseif ($nw > 0) {
+    //   センサを付け替えた巣箱は、時刻ごとにその時つながっていたセンサで出す (hive_kg_series_periods)
+    if ($wItems) $wS[] = ['巣箱重量', H_C_W, hive_kg_series_periods($wItems), ''];
+    if ($nwNow > 0 && count($wSer) === $nwNow) {
+        $wHow = ' <span class="muted" style="font-size:.7em">' . h(hive_weight_how($nwNow, hive_full_single($wCals))) . '</span>';
+    } elseif ($nwNow > 0) {
         $wHow = ' <span class="muted" style="font-size:.7em">較正していない重量センサがあるため、巣箱の重さを出せません</span>';
     }
     // 蜂場の温湿度センサ (蜂場ページで選んだもの) があれば、蜂場の気温 (ピンク) を温度のグラフに、湿度 (水色) を湿度のグラフに出す
     $atS = []; $ahS = [];
-    $apTh = apiary_th($site['apiaries'][$aid] ?? [], $sensors, $since);
+    $apTh = apiary_th($site['apiaries'][$aid] ?? [], $aid, $sensors, $sensorsAll, $since);
     foreach ($apTh as $i => $x) {
         $nm = '蜂場' . (count($apTh) > 1 ? ' ' . $x['name'] : '');
         $atS[] = [$nm, S_C_AT, $x['t'], H_DASH[$i % count(H_DASH)]];
@@ -393,7 +415,12 @@ foreach (array_intersect_key($hives, [$hsel => 1]) as $hid => $hv) {
     }
     if ($legend) echo '<p class="muted" style="margin:.2em 0">' . implode('　', $legend) . '</p>';
     // センサの表はセンサページで見られるので、ここには出さない
-    if (!$rows) echo '<p class="muted">センサは紐づいていません。' . ($canEdit ? '下の「巣箱の情報を変更」で選べます。' : '') . '</p>';
+    if (!$rows) echo '<p class="muted">センサは紐づいていません。' . ($canEdit ? '下の「巣箱の情報を変更」で選べます。' : '')
+        . ($pastTh + $pastW ? '前にこの巣箱に紐づいていたセンサの、この巣箱にあった間の記録はグラフに出しています。' : '') . '</p>';
+    else {
+        if ($pastTh) echo '<p class="muted" style="margin:.2em 0">名前に「(〜月/日)」が付いた線は、前にこの巣箱に紐づいていたセンサの、この巣箱にあった間の記録です。</p>';
+        if ($pastW) echo '<p class="muted" style="margin:.2em 0">巣箱の重さは、その時この巣箱に紐づいていた重量センサの記録で出しています (前に紐づいていたセンサの分も入ります)。</p>';
+    }
 
     // アラート設定(メールで知らせる)
     $sum = [];

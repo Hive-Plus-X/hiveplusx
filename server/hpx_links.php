@@ -99,3 +99,62 @@ function link_log_sync(string $owner): void
         return ['cur' => $cur, 'log' => $log];
     });
 }
+
+// 巣箱・蜂場に「その時つながっていた」センサと、つながっていた期間 (2026-11-29)。
+//   記録は、記録した時に紐づいていた巣箱 (蜂場) のもの。あとでセンサの紐づけを外したり、別の巣箱へ付け替えたりしても、
+//   前の巣箱のグラフにはその間の記録を残す (hive.php・apiary.php)。上の履歴 (site/links.json) から作る。
+//   $target: 巣箱id。蜂場の温湿度センサ (蜂場の気温・湿度) なら 'a:蜂場id'
+//   $curKeys: 今 site.json でつながっているセンサのキー。履歴にまだ無いセンサ (履歴を始める前のアカウント・デモ) は、ずっとつながっていたとみなす
+//   返り値: "HPX-CoreのID/MAC" => [[から, まで], ...] 古い順。まで = PHP_INT_MAX は今もつながっている。
+//     履歴を始めた時 (first) に既にあったつながりは、それより前の記録もその巣箱のものとみなす (から = PHP_INT_MIN)
+function link_periods(string $owner, string $target, array $curKeys = []): array
+{
+    static $cache = [];
+    if (!isset($cache[$owner])) {
+        $by = [];
+        $log = is_uid($owner) ? (json_load(account_site_dir($owner) . '/links.json')['log'] ?? []) : [];
+        foreach (is_array($log) ? $log : [] as $e) {
+            if (!is_array($e) || !isset($e['key'], $e['t']) || !str_starts_with((string)$e['key'], 's:')) continue;
+            $by[substr((string)$e['key'], 2)][] = $e;
+        }
+        foreach ($by as &$es) usort($es, fn($a, $b) => (int)$a['t'] <=> (int)$b['t']);
+        unset($es);
+        $cache[$owner] = $by;
+    }
+    $out = [];
+    foreach ($cache[$owner] as $key => $es) {
+        $open = null;
+        $per = [];
+        foreach ($es as $i => $e) {
+            $on = (string)($e['to'] ?? '') === $target;
+            if ($on && $open === null) $open = $i === 0 && !empty($e['first']) ? PHP_INT_MIN : (int)$e['t'];
+            elseif (!$on && $open !== null) { $per[] = [$open, (int)$e['t']]; $open = null; }
+        }
+        if ($open !== null) $per[] = [$open, PHP_INT_MAX];
+        if ($per) $out[(string)$key] = $per;
+    }
+    foreach ($curKeys as $k) {
+        $k = (string)$k;
+        if (!isset($cache[$owner][$k])) $out[$k] = [[PHP_INT_MIN, PHP_INT_MAX]];
+    }
+    // 今つながっているもの ($curKeys の順) を先に、そのあとに前につながっていたもの
+    $first = [];
+    foreach ($curKeys as $k) if (isset($out[(string)$k])) $first[(string)$k] = $out[(string)$k];
+    return $first + $out;
+}
+
+// 記録 [[epoch, ...], ...] のうち、期間 [[から, まで], ...] (link_periods) に入るものだけ残す
+function in_periods(array $pts, array $per): array
+{
+    return array_values(array_filter($pts, function ($p) use ($per) {
+        foreach ($per as [$a, $b]) if ($p[0] >= $a && $p[0] < $b) return true;
+        return false;
+    }));
+}
+
+// 期間の終わり (今もつながっていれば null)。グラフの名前に「(〜11/28)」と付けるため
+function periods_end(array $per): ?int
+{
+    $e = (int)end($per)[1];
+    return $e === PHP_INT_MAX ? null : $e;
+}
