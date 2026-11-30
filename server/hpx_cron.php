@@ -2,6 +2,7 @@
 // HPX ハブの見張り: ハブ(HPX-Core)からしばらくレポートが届かなければメールで知らせる。
 //   ハブが止まると電柵アラートも届かなくなるので、それに気付くためのもの。
 //   巣箱ごとの警報(温度の上限・下限、基準日からの重量の増減。hpx_hive_alert.php)も見る。
+//   HPX-CAM (カメラ) から写真が届かないときも知らせる (hpx_cam.php の cam_missing_check)。
 //   あわせて、タスクページの タスク(「メールで知らせる」にしたもの)を毎朝1回まとめて知らせる(担当者がいれば担当者へ)。
 //   アカウントごとに、そのアカウントの HPX-Core とタスクを見て、そのアカウントの通知先へ送る(停止中のアカウントは見ない)。
 //   15分ごとなどに、次のどちらかで実行する。
@@ -67,6 +68,9 @@ foreach ($places as [$hubsDir, , $notifyTo, $owner]) {
     }
 
 }
+
+// ---- HPX-CAM から写真が届かないときのお知らせ (hpx_cam.php の cam_missing_check) ----
+foreach ($places as [, , , $owner]) if ($owner !== '') cam_missing_check($owner, $now);
 
 // ---- 機器と巣箱のつながりの履歴 (hpx_links.php。画面の保存で書き漏れたものもここで拾う) ----
 foreach ($places as [, , , $owner]) if ($owner !== '') link_log_sync($owner);

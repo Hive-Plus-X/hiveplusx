@@ -47,6 +47,57 @@ function cam_hours(array $c): array
     return $h1 > $h0 ? [$h0, $h1] : [0, 24];
 }
 
+// 写真が届いていないか (camera.php の赤字と hpx_cron.php のお知らせで同じ決まりを使う)。
+//   撮影の時間帯の中で、最後に届いてから「撮影の間隔の3倍」と「1時間」の長い方より時間がたったら、届いていない。
+//   夜は撮らないので、朝は撮影を始める時刻から数える (毎朝お知らせが出ないように)。
+//   届いていなければ待った秒数 (時間帯の中で数えたもの)、届いている・時間帯の外・まだ1枚も無いときは 0
+function cam_late(array $c, int $now): int
+{
+    $last = (int)($c['last'] ?? 0);
+    if ($last <= 0) return 0;
+    [$h0, $h1] = cam_hours($c);
+    $g = (int)date('G', $now);
+    if ($g < $h0 || $g >= $h1) return 0;
+    $from = max($last, (int)strtotime(date('Y-m-d', $now) . sprintf(' %02d:00:00', $h0)));
+    $wait = $now - $from;
+    return $wait > max(3 * cam_iv($c) * 60, 3600) ? $wait : 0;
+}
+
+// 届かないカメラのお知らせ (hpx_cron.php から15分ごと)。cam.json の missq に知らせた時刻を残し、1回だけ送る。
+//   また届いたら (last が missq より後) 「戻りました」を送る。外したカメラ (cams_removed/) とデモ用アカウントは見ない
+function cam_missing_check(string $uid, int $now): void
+{
+    if ($uid === '' || $uid === demo_uid()) return;
+    foreach (glob(cams_dir($uid) . '/*/cam.json') ?: [] as $p) {
+        $id = basename(dirname($p));
+        if (!cam_id_ok($id)) continue;
+        $msg = ''; $c = [];
+        cam_update($uid, $id, function (array $x) use (&$msg, &$c, $now) {
+            $late = cam_late($x, $now);
+            if ($late > 0 && empty($x['missq'])) { $x['missq'] = $now; $msg = 'miss'; }
+            elseif (!empty($x['missq']) && (int)($x['last'] ?? 0) > (int)$x['missq']) { unset($x['missq']); $msg = 'back'; }
+            $c = $x;
+            return $x;
+        });
+        if ($msg === '') continue;
+        $nm = cam_name($c, $id);
+        $aid = (string)($c['apiary'] ?? '');
+        $where = $nm;
+        if ($aid !== '' && ($ap = (array)(owner_site($uid)['apiaries'][$aid] ?? [])) && ($ap['name'] ?? '') !== '') $where = $ap['name'] . ' / ' . $nm;
+        $last = (int)($c['last'] ?? 0);
+        $url = site_url('camera.php?' . http_build_query(['c' => $id]));
+        if ($msg === 'miss')
+            hpx_alert_queue('【HPX】カメラ (' . $where . ') から届いていません',
+                "HPX-CAM から写真が届いていません (撮影の時間帯の中で " . intdiv(cam_late($c, $now), 60) . " 分)。\n"
+                . "電池・電源、Wi-Fi・ルーター (LTE-M の蜂場は HPX-Core) を確認してください。\n\n"
+                . "カメラ: $where\n最後に届いた写真: " . date('Y-m-d H:i', $last) . "\n$url\n");
+        else
+            hpx_alert_queue('【HPX】カメラ (' . $where . ') からの写真が戻りました',
+                "HPX-CAM からの写真がまた届くようになりました。\n\nカメラ: $where\n最後に届いた写真: " . date('Y-m-d H:i', $last) . "\n$url\n");
+        hpx_alert_flush(account_site_dir($uid), apiary_alert_to($uid, $aid !== '' ? [$aid] : [], 'device'));
+    }
+}
+
 // 写真の一覧 (その日の、古い順)。返すのは "HHMMSS" の配列
 function cam_day_list(string $dir, string $ymd): array
 {
