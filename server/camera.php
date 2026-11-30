@@ -179,7 +179,7 @@ echo '<h1 style="margin-bottom:.2em">📷 ' . h($camName) . ($apName !== '' ? ' 
 // 状態 (最後に届いた・電池・経路)
 $last = (int)($c['last'] ?? 0);
 $iv = cam_iv($c); [$h0, $h1] = cam_hours($c);
-$late = $last > 0 && $now - $last > max(3 * $iv * 60, 3600) && (int)date('G', $now) >= $h0 && (int)date('G', $now) < $h1;
+$late = cam_late($c, $now) > 0;   // hpx_cam.php (お知らせと同じ決まり)
 $via = (string)($c['via'] ?? '');
 $hubs = hpx_hubs();
 $st = '最後に届いた写真 ' . ($last ? h(date('n/j H:i', $last)) . ' (' . h(ago_text($last, $now)) . ')' : '-')
