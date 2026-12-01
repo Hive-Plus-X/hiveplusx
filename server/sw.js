@@ -33,7 +33,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
   const name = url.pathname.slice(BASE.length);
-  if (url.searchParams.has('logout') || url.searchParams.has('download')) return;   // ログアウト・ダウンロードはそのまま
+  if (url.searchParams.has('logout') || url.searchParams.has('download') || url.searchParams.has('batt')) return;   // ログアウト・ダウンロード・電池のグラフ (センサページのポップアップ) はそのまま
   if (req.method === 'POST') {
     if (req.mode === 'navigate' && PAGES.includes(name)) e.respondWith(pagePost(req));
     return;

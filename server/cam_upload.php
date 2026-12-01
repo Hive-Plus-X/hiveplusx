@@ -112,6 +112,9 @@ cam_update($uid, $id, function (array $x) use (&$c, &$hotMsg, $now, $t, $core, $
     $c = $x;
     return $x;
 });
+// 電池・電波・ケースの温度の記録 (センサページの電池のグラフ用、2026-12-01 TARO 要望)。1行 = 届いた時刻 epoch,電池V,電波dBm,ケース℃
+//   cam.json には最新の値しか残らないので、届くたびに足していく (1日 100行ほど、1行 20 バイトくらい)
+@file_put_contents($dir . '/status.csv', $now . ',' . ($c['bv'] ?? '') . ',' . ($c['rssi'] ?? '') . ',' . ($tc ?? '') . "\n", FILE_APPEND);
 flock($lock, LOCK_UN);
 fclose($lock);
 

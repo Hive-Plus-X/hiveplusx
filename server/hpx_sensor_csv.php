@@ -17,7 +17,7 @@ const BLE_STEPS = [900 => '15分', 1800 => '30分', 3600 => '1時間'];   // HPX
 //   th: mac => [[epoch, 温度, 湿度, 電池%, 電池V, HPX-TH本体温度], ...]
 //       温度は HPX-TH ならサーミスターの温度 (無いときは SHT40)。本体温度 (SHT40) はサーミスターがあるときだけ。電池V は HPX-TH だけ
 //   w : mac => [[epoch, 生の値, ばらつき, ノード内温度, 電池V], ...]
-//   fa: [[epoch, 名前, mac, 状態, 通算回数], ...]
+//   fa: [[epoch, 名前, mac, 状態, 通算回数, 電池V], ...]
 //   first: いちばん古い記録の時刻(全期間のグラフの左端に使う)
 function read_ble(string $csv, int $since): array
 {
@@ -51,7 +51,7 @@ function read_ble(string $csv, int $since): array
             $out['w'][$mac][] = [$ep, (int)$g($r, 'raw'), $num($g($r, 'spread')), $num($g($r, 'temp_c')), $num($g($r, 'batt_v')), $num($g($r, 'battery_pct'))];   // [5] 電池% (BroodMinder)
         } elseif ($kind === 'fa') {
             if ($g($r, 'fence_state') === '') continue;
-            $out['fa'][] = [$ep, $g($r, 'sensor') !== '' ? $g($r, 'sensor') : $mac, $mac, (int)$g($r, 'fence_state'), (int)$g($r, 'fence_events')];
+            $out['fa'][] = [$ep, $g($r, 'sensor') !== '' ? $g($r, 'sensor') : $mac, $mac, (int)$g($r, 'fence_state'), (int)$g($r, 'fence_events'), $num($g($r, 'batt_v'))];
         } else {
             $sht = $num($g($r, 'temp_c'));
             $t2 = $num($g($r, 'temp2_c'));   // HPX-TH のサーミスター(巣箱の中の温度)

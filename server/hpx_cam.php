@@ -3,6 +3,7 @@
 //   保存先: アカウントの cams/<カメラのID (12けたの16進)>/
 //     cam.json            カメラの情報 {name, apiary(蜂場id), last(最後に届いた時刻), shot(最後の写真の撮影時刻), n(通算の枚数),
 //                         bv(電池電圧), rssi, via(中継した HPX-Core のID。直接なら ''), iv(撮影の間隔・分), h0/h1(撮影する時間帯の始め・終わりの時), gc(古い写真を消した日)}
+//     status.csv          届くたびの 時刻epoch,電池V,電波dBm,ケース℃ (2026-12-01 から。センサページの電池のグラフ用)
 //     <YYYYMMDD>/<HHMMSS>.jpg    届いた写真 (そのまま保存)
 //     <YYYYMMDD>/<HHMMSS>_t.jpg  一覧用の小さい版 (長い辺 CAM_THUMB_PX。GD が無ければ作らず、元の写真を使う)
 //   写真はデータフォルダにあるので、ブラウザからは camera.php を通してだけ見られる (ログインして、そのカメラを見られる人だけ)
@@ -96,6 +97,22 @@ function cam_missing_check(string $uid, int $now): void
                 "HPX-CAM からの写真がまた届くようになりました。\n\nカメラ: $where\n最後に届いた写真: " . date('Y-m-d H:i', $last) . "\n$url\n");
         hpx_alert_flush(account_site_dir($uid), apiary_alert_to($uid, $aid !== '' ? [$aid] : [], 'device'));
     }
+}
+
+// 電池電圧の記録 [[epoch, V], ...] (status.csv から、古い順)。$since より前は読まない
+function cam_batt_series(string $dir, int $since = 0): array
+{
+    $out = [];
+    $fh = @fopen($dir . '/status.csv', 'rb');
+    if (!$fh) return $out;
+    while (($ln = fgets($fh)) !== false) {
+        $r = explode(',', trim($ln));
+        $e = (int)($r[0] ?? 0);
+        if ($e < $since || $e <= 0 || !is_numeric($r[1] ?? '') || (float)$r[1] <= 0) continue;
+        $out[] = [$e, (float)$r[1]];
+    }
+    fclose($fh);
+    return $out;
 }
 
 // 写真の一覧 (その日の、古い順)。返すのは "HHMMSS" の配列
