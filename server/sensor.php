@@ -350,6 +350,11 @@ if (isset($_GET['batt']) && $hub) {
     if ($key === 'core') {
         $title = $hub['name'] . ' (HPX-Core 本体)';
         $pts = read_volts($hub['dir'], $since)['vbat'];
+    } elseif (strncmp($key, 'cam:', 4) === 0 && cam_id_ok(substr($key, 4)) && is_file(cam_dir($UID, substr($key, 4)) . '/cam.json')) {
+        // HPX-CAM の電池 (cam_upload.php が status.csv に残す。2026-12-01 より前の記録は無い)
+        $cid = substr($key, 4);
+        $title = cam_name(cam_load($UID, $cid), $cid);
+        $pts = cam_batt_series(cam_dir($UID, $cid), $since);
     } elseif (isset($sens[$key]) && is_array($sens[$key])) {
         $s = $sens[$key];
         $kind = (string)($s['kind'] ?? 'th');
@@ -384,7 +389,8 @@ if (isset($_GET['batt']) && $hub) {
     foreach (D_BATT_PERIODS as $v => $lb) echo '<a href="#" data-bp="' . $v . '"' . ($bp === $v ? ' class="on"' : '') . '>' . h($lb) . '</a>';
     echo '</div>';
     if (!$pts) {
-        echo '<p class="muted">' . ($bp > 0 ? 'この期間の' : '') . '電池の記録はありません。' . ($bp > 0 ? '「全期間」も見てください。' : '電池の値を送らない機器もあります。') . '</p>';
+        echo '<p class="muted">' . ($bp > 0 ? 'この期間の' : '') . '電池の記録はありません。' . ($bp > 0 ? '「全期間」も見てください。' : '電池の値を送らない機器もあります。')
+            . (strncmp($key, 'cam:', 4) === 0 ? '<br>カメラの電池の記録は、2026年12月1日のサーバーの更新のあとに届いた分から残しています。' : '') . '</p>';
         exit;
     }
     $from = $bp > 0 ? $since : max(0, min((int)$pts[0][0], $now - 86400));
@@ -886,6 +892,34 @@ if (!$byKind['fa']) {
         echo '</table></div>';
     }
     echo '</details>';
+}
+// ---- カメラ (HPX-CAM) の表 (2026-12-01 TARO 要望。写真は出さない。写真はメニューの「カメラ」で見る) ----
+//   カメラは HPX-Core を通らずにルーターから直接送ることもあるので、どの HPX-Core を選んでいても、このアカウントのカメラをすべて出す
+$myCams = [];
+foreach (glob(cams_dir($UID) . '/*/cam.json') ?: [] as $p) {
+    $cid = basename(dirname($p));
+    if (cam_id_ok($cid)) $myCams[$cid] = json_load($p);
+}
+if ($myCams) {
+    uasort($myCams, fn($a, $b) => strcmp(cam_name($a, ''), cam_name($b, '')));
+    echo '<h2 id="camera">カメラ (HPX-CAM)</h2>'
+        . '<p class="muted">カメラはどの HPX-Core を選んでいても、すべて出します。写真はメニューの「カメラ」で見られます。</p>'
+        . '<div class="wrap"><table><tr><th>名前</th><th>蜂場</th><th>つなぎ方</th><th>ケースの温度</th><th>電池</th><th>最後の記録</th></tr>';
+    foreach ($myCams as $cid => $c) {
+        $aid = (string)($c['apiary'] ?? '');
+        $via = (string)($c['via'] ?? '');
+        $le = (int)($c['last'] ?? 0);
+        $late = cam_late($c, $now);
+        echo '<tr><td>' . h(cam_name($c, (string)$cid)) . '</td>'
+            . '<td>' . (isset($siteAp[$aid]) ? '<a href="' . h('apiary.php?' . http_build_query(['a' => $aid]) . '#a-' . $aid) . '">' . h((string)($siteAp[$aid]['name'] ?? '')) . '</a>' : '<span class="muted">-</span>') . '</td>'
+            . '<td>' . ($via !== '' ? h((isset($hubs[$via]) ? $hubs[$via]['name'] : $via)) . ' 経由' : 'Wi-Fi (直接)')
+                . (isset($c['rssi']) && $via === '' ? '<br>' . rssi_text((int)$c['rssi']) : '') . '</td>'
+            . '<td class="n">' . (isset($c['tc']) ? h(number_format((float)$c['tc'], 1) . ' ℃') . (!empty($c['hotq']) ? '<br><span class="ng">熱くなっています</span>' : '') : '-') . '</td>'
+            . '<td class="n">' . $battBtn('cam:' . $cid, isset($c['bv']) && (float)$c['bv'] > 0 ? h(number_format((float)$c['bv'], 2) . ' V') : '-') . '</td>'
+            . '<td>' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-')
+            . ($late > 0 ? '<br><span class="ng">届いていません</span>' : '') . '</td></tr>';
+    }
+    echo '</table></div>';
 }
 $mails = read_mail_log($dir . '/mail.log');
 $fails = count(array_filter($mails, fn($ln) => (explode(' ', $ln, 4)[2] ?? '') !== 'sent'));
