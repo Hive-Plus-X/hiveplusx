@@ -7,9 +7,10 @@ kb.json を作る。さくらのサーバーで PDF を読むのは重いので�
 
 使い方:
   pip install pymupdf          (文字が画像の PDF も読むなら tesseract と日本語データ jpn も)
-  python3 kb_build.py docs.json PDFのフォルダ 出力の kb.json [OCRの控えフォルダ]
+  python3 kb_build.py docs.json PDFのフォルダ 出力の kb.json [OCRの控えフォルダ] [ウェブページのフォルダ]
 
   docs.json の file が PDF のファイル名。PDF は docs.json の url から先にダウンロードしておく。
+  kind が web の項目は協会サイトのページ。kb_web.py で本文を保存し、docs.json の web の項目も作る。
   PDF の文章そのものは協会の著作物なので、kb.json は GitHub には入れない (data/ は .gitignore 済み)。
 
 ページ番号:
@@ -131,6 +132,22 @@ def printed_numbers(cs):
     return out
 
 
+WEB_CHUNK = 2500   # ウェブページを区切る長さ (文字)
+
+
+def split_text(t, n):
+    """行の切れ目で n 文字ほどずつに区切る"""
+    out, cur = [], ''
+    for line in t.split('\n'):
+        if cur and len(cur) + len(line) > n:
+            out.append(cur)
+            cur = ''
+        cur += ('\n' if cur else '') + line
+    if cur:
+        out.append(cur)
+    return out
+
+
 def main():
     if len(sys.argv) < 4:
         print(__doc__)
@@ -139,7 +156,15 @@ def main():
     cache = sys.argv[4] if len(sys.argv) > 4 else None
     meta = json.load(open(docs_json, encoding='utf-8'))
     docs, pages = [], []
+    web_dir = sys.argv[5] if len(sys.argv) > 5 else pdf_dir
     for d in meta['docs']:
+        if d.get('kind') == 'web':   # 協会サイトのページ (kb_web.py で保存した本文)。長いページは区切る
+            t = clean(open(os.path.join(web_dir, d['file']), encoding='utf-8').read())
+            parts = split_text(t, WEB_CHUNK)
+            for i, x in enumerate(parts):
+                pages.append({'d': d['id'], 'p': i + 1, 'n': '', 't': x})
+            docs.append({k: d[k] for k in ('id', 'kind', 'title', 'year', 'updated', 'url', 'from')} | {'pages': len(parts)})
+            continue
         doc = fitz.open(os.path.join(pdf_dir, d['file']))
         n_ocr = 0
         texts, cs = [], []
