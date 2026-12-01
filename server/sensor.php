@@ -46,6 +46,9 @@ function page_head(string $title, bool $refresh = false): void
         . '.danger{border-color:#e0b4b4;background:#fff7f7}'
         . 'a.admbtn{display:inline-block;padding:6px 14px;margin:0 6px 4px 0;border-radius:6px;background:#234;color:#fff;text-decoration:none}'
         . 'a.admbtn.sub{background:#fff;color:#234;border:1px solid #234}'
+        . 'button.bbtn{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:right;border-bottom:1px dashed #1565c0}button.bbtn:hover{background:#eef4fb}'
+        . 'dialog.bdlg{width:min(640px,94vw);max-height:90vh;border:1px solid #b9c0c8;border-radius:8px;padding:10px 14px;box-shadow:0 6px 30px rgba(0,0,0,.25)}dialog.bdlg::backdrop{background:rgba(20,24,28,.45)}'
+        . '.bdlgh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.bdlgx{border:0;background:none;font-size:1.6em;line-height:1;padding:0 4px;cursor:pointer;color:#555}'
         . 'body{padding-top:0}nav{position:sticky;top:0;background:#234;margin:0 -16px;padding:8px 16px;z-index:5;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}'
         . 'nav a{color:#fff;text-decoration:none;padding:4px 2px}nav a.on{border-bottom:2px solid #ffd54f;font-weight:bold}nav .r{margin-left:auto;font-size:.85em}'
         . '.badge{display:inline-block;background:#c62828;color:#fff;border-radius:10px;padding:0 7px;font-size:.8em;margin-left:3px}.badge.soon{background:#b26a00}'
@@ -53,7 +56,7 @@ function page_head(string $title, bool $refresh = false): void
     if ($refresh) {
         // 5分ごとに読み直す(入力中は読み直さない)
         echo '<script>setInterval(function(){var a=document.activeElement;'
-            . 'if(!a||(a.tagName!=="INPUT"&&a.tagName!=="SELECT"))location.reload();},300000);</script>';
+            . 'if((!a||(a.tagName!=="INPUT"&&a.tagName!=="SELECT"))&&!document.querySelector("dialog[open]"))location.reload();},300000);</script>';   // 電池のグラフを開いているあいだも読み直さない
     }
     echo '</head><body>';
 }
@@ -116,7 +119,7 @@ function chart_svg(array $series, int $from, int $to, string $unit, float $minSp
     $pad = ($max - $min) * 0.08; $min -= $pad; $max += $pad;
     $x = fn(int $e) => $L + ($e - $from) / max(1, $to - $from) * ($W - $L - $R);
     $y = fn(float $v) => $T + ($max - $v) / ($max - $min) * ($H - $T - $B);
-    $o = '<svg viewBox="0 0 ' . $W . ' ' . $H . '" xmlns="http://www.w3.org/2000/svg" font-size="15" font-family="system-ui,sans-serif">';
+    $o = '<svg viewBox="0 0 ' . $W . ' ' . $H . '" xmlns="http://www.w3.org/2000/svg" font-size="15" font-family="\'Hiragino Kaku Gothic ProN\',Meiryo,\'Yu Gothic\',system-ui,sans-serif">';
     // 横線と目盛り
     $step = 50;
     foreach ([0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50] as $st) { $step = $st; if (($max - $min) / $st <= 6) break; }
@@ -260,10 +263,11 @@ foreach (['pt', 'ph', 'pw', 'pv'] as $k) {
     $per[$k] = array_key_exists($v, D_PERIODS) ? $v : D_PERIOD_DEFAULT;
 }
 // 12V バッテリー・パネル電圧の記録 (HPX-Core 有線LAN＋電圧チェック版)。状態の履歴 reports-YYYY-MM.jsonl から読む
-// 返り値: ['vb' => [[epoch, V], ...], 'vpv' => [[epoch, V], ...]]
+// 返り値: ['vb' => [[epoch, V], ...], 'vpv' => [[epoch, V], ...], 'vbat' => [[epoch, V], ...]]
+//   vbat は HPX-Core 本体の電池電圧 (電池で動かす版。センサページの電池のグラフ用)
 function read_volts(string $dir, int $since): array
 {
-    $out = ['vb' => [], 'vpv' => []];
+    $out = ['vb' => [], 'vpv' => [], 'vbat' => []];
     $files = glob($dir . '/reports-*.jsonl') ?: [];
     sort($files);
     foreach ($files as $f) {
@@ -272,13 +276,14 @@ function read_volts(string $dir, int $since): array
         $fh = @fopen($f, 'r');
         if (!$fh) continue;
         while (($line = fgets($fh)) !== false) {
-            if (strpos($line, '"vb"') === false) continue;
+            if (strpos($line, '"vb"') === false && strpos($line, '"vbat"') === false) continue;
             $r = json_decode($line, true);
             if (!is_array($r)) continue;
             $e = strtotime((string)($r['rx'] ?? '')) ?: 0;
             if ($e < $since) continue;
             if (is_numeric($r['vb'] ?? null)) $out['vb'][] = [$e, (float)$r['vb']];
             if (is_numeric($r['vpv'] ?? null)) $out['vpv'][] = [$e, (float)$r['vpv']];
+            if (is_numeric($r['vbat'] ?? null) && (float)$r['vbat'] > 0) $out['vbat'][] = [$e, (float)$r['vbat']];
         }
         fclose($fh);
     }
@@ -324,6 +329,79 @@ if (isset($_GET['download']) && $hub) {
     fputcsv($out, $head);
     foreach ($lines as $line) fputcsv($out, $line);
     fclose($out);
+    exit;
+}
+
+// ====================================================================
+// 電池のグラフ (2026-12-01 TARO 要望): 表の「電池」の値を押すと、これまでの電圧・残量の移り変わりをポップアップで出す
+//   sensor.php?hub=<機器>&batt=<センサの mac か core>&bp=<日数、0 = 全期間> を開くと、ポップアップの中身の HTML だけを返す (下の JS が読み込む)
+//   センサの電池は ble.csv (batt_v = 電圧、battery_pct = 残量%)、HPX-Core 本体の電池は状態の履歴 reports-*.jsonl の vbat から
+// ====================================================================
+const D_BATT_PERIODS = [7 => '7日', 30 => '30日', 90 => '90日', 0 => '全期間'];
+if (isset($_GET['batt']) && $hub) {
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: no-store');
+    $key = (string)$_GET['batt'];
+    $bp = (int)($_GET['bp'] ?? 0);
+    if (!isset(D_BATT_PERIODS[$bp])) $bp = 0;
+    $since = $bp > 0 ? $now - $bp * 86400 : 0;
+    $sens = is_array($hub['st']['sensors'] ?? null) ? $hub['st']['sensors'] : [];
+    $pts = []; $unit = 'V'; $limit = null; $title = '';
+    if ($key === 'core') {
+        $title = $hub['name'] . ' (HPX-Core 本体)';
+        $pts = read_volts($hub['dir'], $since)['vbat'];
+    } elseif (isset($sens[$key]) && is_array($sens[$key])) {
+        $s = $sens[$key];
+        $kind = (string)($s['kind'] ?? 'th');
+        $title = (string)(($s['name'] ?? '') !== '' ? $s['name'] : $key);
+        $d = read_ble($hub['dir'] . '/ble.csv', $since);
+        $v = []; $pc = [];   // 電圧 (V) と残量 (%)。機種によってどちらかが届く (HPX-TH・HPX-W・HPX-F は電圧、Inkbird・SwitchBot・BroodMinder は%)
+        if ($kind === 'w') {
+            foreach ($d['w'][$key] ?? [] as $r) {
+                if ($r[4] !== null && $r[4] > 0) $v[] = [$r[0], $r[4]];
+                elseif (($r[5] ?? null) !== null) $pc[] = [$r[0], $r[5]];
+            }
+        } elseif ($kind === 'fa') {
+            foreach ($d['fa'] as $r) if ($r[2] === $key && ($r[5] ?? null) !== null && $r[5] > 0) $v[] = [$r[0], $r[5]];
+        } else {
+            foreach ($d['th'][$key] ?? [] as $r) {
+                if (($r[4] ?? null) !== null && $r[4] > 0) $v[] = [$r[0], $r[4]];
+                elseif ($r[3] !== null) $pc[] = [$r[0], $r[3]];
+            }
+        }
+        if ($v && count($v) >= count($pc)) {
+            $pts = $v;
+            $limit = $kind === 'w' ? D_W_LOW_BV : ($kind === 'th' ? D_TH_LOW_V : null);
+        } elseif ($pc) {
+            $pts = $pc; $unit = '%';
+            $limit = $kind === 'th' ? 20.0 : null;   // 温湿度計は 20% 以下で「交換」(表と同じ)
+        }
+    } else {
+        echo '<p class="ng">センサが見つかりません。ページを開き直してください。</p>';
+        exit;
+    }
+    echo '<p style="margin:0 0 6px"><b>' . h($title) . '</b> の電池' . ($pts ? ($unit === 'V' ? 'の電圧' : 'の残り (%)') : '') . '</p><div class="per">';
+    foreach (D_BATT_PERIODS as $v => $lb) echo '<a href="#" data-bp="' . $v . '"' . ($bp === $v ? ' class="on"' : '') . '>' . h($lb) . '</a>';
+    echo '</div>';
+    if (!$pts) {
+        echo '<p class="muted">' . ($bp > 0 ? 'この期間の' : '') . '電池の記録はありません。' . ($bp > 0 ? '「全期間」も見てください。' : '電池の値を送らない機器もあります。') . '</p>';
+        exit;
+    }
+    $from = $bp > 0 ? $since : max(0, min((int)$pts[0][0], $now - 86400));
+    $dec = $unit === 'V' ? 2 : 0;
+    $series = [['電池' . ($unit === 'V' ? 'の電圧' : 'の残り'), '#2e7d32', $pts]];
+    if ($limit !== null) $series[] = ['交換の目安', '#c62828', [[$from, $limit], [$now, $limit]], '6 4'];
+    echo chart_svg($series, $from, $now, $unit, $unit === 'V' ? 0.3 : 20, $dec);
+    $vals = array_column($pts, 1);
+    $last = $pts[count($pts) - 1];
+    $fmt = fn(float $x) => number_format($x, $dec) . ' ' . $unit;
+    echo '<p style="margin:4px 0">いちばん新しい値 <b>' . h($fmt((float)$last[1])) . '</b> <span class="muted">(' . h(date('Y-m-d H:i', (int)$last[0])) . ')</span><br>'
+        . 'この期間の最高 ' . h($fmt((float)max($vals))) . '、最低 ' . h($fmt((float)min($vals))) . '</p>';
+    echo '<p class="muted" style="margin:4px 0">' . ($unit === 'V'
+            ? '電池は使うにつれて少しずつ電圧が下がり、終わり近くで急に下がります。寒い日や夜は一時的に下がることもあります。'
+            : '残り (%) は機器が電圧から計算した目安です。寒い日や夜は一時的に下がることもあります。')
+        . ($limit !== null ? '赤い点線は「交換」を出す目安 (' . h($fmt($limit)) . ') です。' : '')
+        . '線にさわる (マウスを乗せる) と、その時の値が出ます。</p>';
     exit;
 }
 
@@ -538,6 +616,10 @@ $perLinks = function (string $key, string $anchor) use ($per): string {
     return $o . '</div>';
 };
 
+// 表の「電池」の値を押せるボタンにする (押すと電池のグラフのポップアップ。下の JS)。値が無い (-) ときはそのまま
+$battBtn = fn(string $key, string $html): string => $html === '-' ? $html
+    : '<button type="button" class="bbtn" data-batt="' . h($key) . '" title="押すと電池の移り変わりのグラフが出ます">' . $html . '</button>';
+
 // ---- 機器の情報 ----
 // 設置場所: 蜂場管理ページ(apiary.php)でこのハブを紐づけた蜂場
 $place = ''; $placeId = '';
@@ -615,7 +697,7 @@ echo '<div class="card"><dl class="info">'
     . '<dt>最終受信日時</dt><dd>' . h($lastRx ? date('Y-m-d H:i', $lastRx) . ' (' . ago_text($lastRx, $now) . ')' : '-') . ' '
         . ($rxOk ? '<span class="ok">受信中</span>' : '<span class="ng">届いていません</span>') . '</dd>'
     . '<dt>ファームウェア</dt><dd>' . h($fw !== '' ? $fw : '-') . '</dd>'
-    . ($vbat !== '' ? '<dt>電池電圧</dt><dd>' . h($vbat) . '</dd>' : '')   // HPX-Core が電池電圧を送るときだけ出す
+    . ($vbat !== '' ? '<dt>電池電圧</dt><dd>' . $battBtn('core', h($vbat)) . '</dd>' : '')   // HPX-Core が電池電圧を送るときだけ出す
     . $vbRow
     . ((($st['net'] ?? '') === 'lan')
         ? '<dt>通信</dt><dd>有線LAN</dd>'
@@ -646,7 +728,7 @@ if (!$byKind['th']) {
             . '<td class="n">' . h($last ? number_format($last[1], 1) . ' ℃' : '-')
             . ($last && ($last[5] ?? null) !== null ? '<br><small class="muted">本体温度 ' . h(number_format($last[5], 1)) . ' ℃</small>' : '') . '</td>'
             . '<td class="n">' . h($last && $last[2] !== null ? number_format($last[2], 1) . ' %' : '-') . '</td>'
-            . '<td class="n">' . ($last && $last[3] !== null ? h((int)$last[3] . ' %') . ($last[3] <= 20 ? ' <span class="warn">交換</span>' : '')
+            . '<td class="n">' . $battBtn((string)$mac, $last && $last[3] !== null ? h((int)$last[3] . ' %') . ($last[3] <= 20 ? ' <span class="warn">交換</span>' : '')
                 : ($last && ($last[4] ?? null) !== null ? h(number_format($last[4], 2) . ' V') . ($last[4] < D_TH_LOW_V ? ' <span class="warn">交換</span>' : '') : '-')) . '</td>'
             . '<td>' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-')
             . ($le > 0 && $now - $le >= D_TH_MISSING_S ? '<br><span class="ng">受信できていません</span>' : '') . '</td></tr>';
@@ -720,8 +802,8 @@ if (!$byKind['w']) {
             . '<td class="n">' . ($last ? ($calOk ? '<b>' . h(kg_text($kg)) . '</b>' : '<span class="warn">較正前</span>')
                 . '<br><span class="muted">' . ($isBm ? 'BroodMinder' : '生の値 ' . h((string)$last[1])) . '</span>' : '-') . '</td>'
             . '<td class="n">' . ($diff === null ? '-' : '<span class="' . ($diff >= 0 ? 'ok' : 'warn') . '">' . h(($diff >= 0 ? '+' : '') . number_format($diff, 2)) . ' kg</span>') . '</td>'
-            . '<td class="n">' . h($last && $last[4] !== null ? number_format($last[4], 2) . ' V'
-                : ($last && ($last[5] ?? null) !== null ? (int)$last[5] . ' %' : '-')) . '</td>'   // BroodMinder は電池% (電圧は届かない)
+            . '<td class="n">' . $battBtn((string)$mac, h($last && $last[4] !== null ? number_format($last[4], 2) . ' V'
+                : ($last && ($last[5] ?? null) !== null ? (int)$last[5] . ' %' : '-'))) . '</td>'   // BroodMinder は電池% (電圧は届かない)
             . '<td>' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-')
             . ($seen > 0 && $now - $seen >= D_W_MISSING_S ? '<br><span class="ng">受信できていません</span>' : '') . '</td></tr>';
 
@@ -786,7 +868,7 @@ if (!$byKind['fa']) {
             . '<td>' . (isset($s['fence_state']) ? state_html((int)$s['fence_state']) : '-')
             . ($le > 0 && $now - $le >= $nodeLimit ? '<br><span class="ng">受信できていません</span>' : '') . '</td>'
             . '<td class="n">' . h((string)($s['fence_events'] ?? '-')) . '</td>'
-            . '<td class="n">' . (isset($s['fence_bv']) ? h(number_format((float)$s['fence_bv'], 2) . ' V')
+            . '<td class="n">' . $battBtn((string)$mac, isset($s['fence_bv']) ? h(number_format((float)$s['fence_bv'], 2) . ' V')
                 . (!empty($s['batt_notified']) ? ' <span class="warn">交換</span>' : '') : '-') . '</td>'
             . '<td>' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-') . '</td></tr>';
     }
@@ -929,4 +1011,17 @@ if ($moves) {
     }
     echo '</table></div></details>';
 }
+// ---- 電池のグラフのポップアップ (表の電池の値を押すと開く) ----
+echo '<dialog id="bdlg" class="bdlg"><div class="bdlgh"><b>電池の移り変わり</b><button type="button" class="bdlgx" aria-label="閉じる">×</button></div><div id="bdlgb"></div></dialog>'
+    . '<script>(function(){'
+    . 'var dlg=document.getElementById("bdlg"),body=document.getElementById("bdlgb"),cur="",base=' . json_encode('sensor.php?' . http_build_query(['hub' => $hubId])) . ';'
+    . 'function load(key,bp){cur=key;body.innerHTML="<p class=\"muted\">読み込み中…</p>";'
+    . 'fetch(base+"&batt="+encodeURIComponent(key)+"&bp="+bp,{credentials:"same-origin",cache:"no-store"}).then(function(r){'
+    . 'if(r.redirected)throw "login";if(!r.ok)throw "ng";return r.text();}).then(function(t){if(cur!==key)return;body.innerHTML=t;if(window.hpxTipInit)window.hpxTipInit(body);})'
+    . '.catch(function(e){body.innerHTML=e==="login"?"<p class=\"ng\">ログインが切れました。ページを開き直してください。</p>":"<p class=\"ng\">読み込めませんでした。電波の状態を確かめて、もう一度押してください。</p>";});}'
+    . 'document.addEventListener("click",function(ev){var b=ev.target.closest(".bbtn");if(b){ev.preventDefault();if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","");load(b.getAttribute("data-batt"),0);return;}'
+    . 'var a=ev.target.closest("#bdlgb a[data-bp]");if(a){ev.preventDefault();load(cur,a.getAttribute("data-bp"));}});'
+    . 'dlg.querySelector(".bdlgx").addEventListener("click",function(){dlg.close();});'
+    . 'dlg.addEventListener("click",function(ev){if(ev.target===dlg)dlg.close();});'
+    . '})();</script>';
 echo chart_tip_js() . '</body></html>';

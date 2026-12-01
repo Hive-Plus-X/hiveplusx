@@ -1047,7 +1047,9 @@ function chart_tip_js(): string
   function near(p, e){ var lo = 0, hi = p.length - 1; while (hi - lo > 1){ var m = (lo + hi) >> 1; if (p[m][0] < e) lo = m; else hi = m; } return Math.abs(p[lo][0] - e) <= Math.abs(p[hi][0] - e) ? p[lo] : p[hi]; }
   function two(n){ return (n < 10 ? '0' : '') + n; }
   function esc(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-  document.querySelectorAll('.tipw').forEach(function(w){
+  // 後から入れたグラフ (センサページの電池のグラフのポップアップ) にも使えるように window.hpxTipInit(親の要素) を用意する
+  function init(w){
+    if (w.getAttribute('data-tipon')) return; w.setAttribute('data-tipon', '1');
     var d = JSON.parse(w.getAttribute('data-tip')); if (!d.s.length) return;
     var svg = w.querySelector('svg'), g = document.createElementNS(NS, 'g'), box = document.createElement('div');
     box.className = 'tip'; w.appendChild(box); svg.appendChild(g); g.style.display = 'none';
@@ -1079,7 +1081,9 @@ function chart_tip_js(): string
     w.addEventListener('pointerdown', show);
     w.addEventListener('pointerleave', function(ev){ if (ev.pointerType === 'mouse') hide(); });
     document.addEventListener('pointerdown', function(ev){ if (!w.contains(ev.target)) hide(); });
-  });
+  }
+  window.hpxTipInit = function(root){ (root || document).querySelectorAll('.tipw').forEach(init); };
+  window.hpxTipInit(document);
 })();
 </script>
 JS;
