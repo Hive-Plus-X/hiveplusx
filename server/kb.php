@@ -46,11 +46,11 @@ if (!$kb) {
     exit;
 }
 
-echo '<p class="muted">日本養蜂協会が公開している養蜂マニュアル・養蜂技術指導手引書の中だけから AI が答えます。ほかのサイトは見ません。'
-    . '答えには出典 (資料名・年・ページ) が付き、押すと元の PDF のそのページが開きます。同じことが複数の資料にあるときは、新しい年の資料をもとに答えます。</p>'
+echo '<p class="muted">日本養蜂協会が公開している養蜂マニュアル・養蜂技術指導手引書を参考にして、AI が質問に答えます。他の情報は参照しないので、日本養蜂協会監修の確かな答えを得ることができます。'
+    . '答えるために使った資料名・年・ページ、元の PDFへのリンクも示されます。複数の資料に情報があるときは、新しい年情報をもとに答えます。</p>'
     . '<form method="post" class="card form">' . csrf_field() . '<input type="hidden" name="act" value="ask">'
     . '<p><textarea name="q" rows="3" maxlength="' . KB_Q_MAX . '" data-voice placeholder="例: ヘギイタダニの寄生率はどうやって調べる? / 越冬前の給餌の量は? / 電気柵の電圧はどのくらい必要?">' . h((string)($_SESSION['kb_q'] ?? '')) . '</textarea></p>'
-    . '<button type="submit" onclick="this.disabled=true;this.textContent=\'資料を探して答えています… (30秒ほど)\';this.form.submit()">資料に聞く</button> '
+    . '<button type="submit" onclick="this.disabled=true;this.textContent=\'資料を探して答えています… (30秒ほど)\';this.form.submit()">質問をする</button> '
     . '<span class="muted">(質問は AI (Claude) に送られます。AIメモ・記録と合わせて1日 ' . ai_day_max() . '回まで)</span></form>';
 echo voice_js();
 
