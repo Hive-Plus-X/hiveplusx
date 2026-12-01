@@ -136,6 +136,804 @@
    "year": 2020,
    "url": "https://beekeeping.or.jp/wp-content/uploads/2025/06/HACCP_A4-1.pdf",
    "from": "https://beekeeping.or.jp/council/tebikisho/"
+  },
+  {
+   "id": "d101",
+   "file": "101.pdf",
+   "title": "養蜂振興法（改正後）",
+   "year": 2012,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2025/06/sinkouhou-new.pdf",
+   "from": "https://beekeeping.or.jp/institution/"
+  },
+  {
+   "id": "d102",
+   "file": "102.pdf",
+   "title": "養蜂振興法施行規則（改正後）",
+   "year": 2012,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2025/06/sinkouhou_kisoku.pdf",
+   "from": "https://beekeeping.or.jp/institution/"
+  },
+  {
+   "id": "d103",
+   "file": "103.pdf",
+   "title": "養蜂振興法の施行について（農林水産省畜産局長通知、令和5年11月30日一部改正）",
+   "year": 2023,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2025/06/bee-51.pdf",
+   "from": "https://beekeeping.or.jp/institution/"
+  },
+  {
+   "id": "d104",
+   "file": "104.pdf",
+   "title": "養蜂振興法の適切な運用について（農林水産省畜産局畜産振興課長通知、令和5年11月30日）",
+   "year": 2023,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2025/06/bee-53.pdf",
+   "from": "https://beekeeping.or.jp/institution/"
+  },
+  {
+   "id": "d105",
+   "file": "105.pdf",
+   "title": "蜂蜜中の残留農薬に関する報道について",
+   "year": 2018,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2025/06/蜂蜜中の残留農薬に関する報道について.pdf",
+   "from": "https://beekeeping.or.jp/environment/"
+  },
+  {
+   "id": "d106",
+   "file": "106.pdf",
+   "title": "ポリネーター利用実態等調査事業 報告書（平成25年度）",
+   "year": 2014,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2025/06/H25-pollinator-report.pdf",
+   "from": "https://beekeeping.or.jp/environment/domestic/"
+  },
+  {
+   "id": "d107",
+   "file": "107.pdf",
+   "title": "ポリネーター利用実態等調査事業 報告書（平成26年度）",
+   "year": 2015,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2025/06/H26houkokusho.pdf",
+   "from": "https://beekeeping.or.jp/environment/domestic/"
+  },
+  {
+   "id": "d108",
+   "file": "108.pdf",
+   "title": "機能微生物による蜜源植物増殖総合研究事業 報告書（平成27～29年度）",
+   "year": 2018,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2025/06/平成27～29年度日本中央競馬会特別振興資金助成事業報告書.pdf",
+   "from": "https://beekeeping.or.jp/environment/steps/"
+  },
+  {
+   "id": "d109",
+   "file": "109.pdf",
+   "title": "アルファルファタコゾウムシ対策マニュアル",
+   "year": 2011,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2025/06/arufam.pdf",
+   "from": "https://beekeeping.or.jp/environment/steps/"
+  },
+  {
+   "id": "d110",
+   "file": "110.pdf",
+   "title": "日本の主要蜜源パンフレット",
+   "year": 2012,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2025/06/mitsugen-pamphlet.pdf",
+   "from": "https://beekeeping.or.jp/nectarsources/"
+  },
+  {
+   "id": "d115",
+   "file": "115.pdf",
+   "title": "養蜂技術指導講習会スライド「ミツバチの生物学を養蜂に活かす」（令和6年度）",
+   "year": 2025,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2026/02/R6養蜂技術指導講習会スライド（座学講義１及び２）.pdf",
+   "from": "https://beekeeping.or.jp/council/tebikisho/r6/"
+  },
+  {
+   "id": "d116",
+   "file": "116.pdf",
+   "title": "タイラン水溶散の使用に当たっての留意事項（令和8年9月10日改訂）",
+   "year": 2026,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2026/09/タイラン水溶散の使用に当たっての留意事項［令和8年9月10日改訂］.pdf",
+   "from": "https://beekeeping.or.jp/hygienemanagement/medicine/"
+  },
+  {
+   "id": "d117",
+   "file": "117.pdf",
+   "title": "参考資料「タイラン水溶散のみつばちへの使用方法が変わります」（令和8年9月10日改訂）",
+   "year": 2026,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2026/09/参考資料「タイラン水溶散のみつばちへの使用方法が変わります」［令和8年9月10日改訂］.pdf",
+   "from": "https://beekeeping.or.jp/hygienemanagement/medicine/"
+  },
+  {
+   "id": "d118",
+   "file": "118.pdf",
+   "title": "蜜蜂被害報告マニュアル及び蜜蜂被害報告書",
+   "year": 2026,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2026/05/manyuaru.pdf",
+   "from": "https://beekeeping.or.jp/hygienemanagement/higaihokoku/"
+  },
+  {
+   "id": "d119",
+   "file": "119.pdf",
+   "title": "蜜蜂被害額算定基準",
+   "year": 2026,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2026/05/蜜蜂被害額算定基準.pdf",
+   "from": "https://beekeeping.or.jp/hygienemanagement/higaihokoku/"
+  },
+  {
+   "id": "d120",
+   "file": "120.pdf",
+   "title": "蜜蜂被害報告 参考資料",
+   "year": 2019,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2025/06/Sanko190719.pdf",
+   "from": "https://beekeeping.or.jp/hygienemanagement/higaihokoku/"
+  },
+  {
+   "id": "d121",
+   "file": "121.pdf",
+   "title": "蜜蜂の伝染病の検査等の状況等に係るアンケート結果とりまとめ",
+   "year": 2022,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2025/06/kekka.pdf",
+   "from": "https://beekeeping.or.jp/membersservices/"
+  },
+  {
+   "id": "d122",
+   "file": "122.pdf",
+   "title": "蜜蜂に対するウイルス感染等実態調査事業 報告書（平成30年度）",
+   "year": 2019,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2025/06/H30-JRAhokoku.pdf",
+   "from": "https://beekeeping.or.jp/hygienemanagement/copingprocess/virus/"
+  },
+  {
+   "id": "d123",
+   "file": "123.pdf",
+   "title": "蜜蜂のダニ寄生とウイルス感染率の実態調査 報告書（令和2年度）",
+   "year": 2021,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2025/06/R3-JRAhokoku.pdf",
+   "from": "https://beekeeping.or.jp/hygienemanagement/copingprocess/virus/"
+  },
+  {
+   "id": "d125",
+   "file": "125.pdf",
+   "title": "養蜂技術指導講習会（リモート）質疑応答（令和8年1月15日開催）",
+   "year": 2026,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2026/02/リモート講習会質疑応答（HP掲載用）最終.pdf",
+   "from": "https://beekeeping.or.jp/council/tebikisho/r7/"
+  },
+  {
+   "id": "d126",
+   "file": "126.pdf",
+   "title": "西洋蜜蜂の飼育方法に関する動画 台本（令和7年度）",
+   "year": 2026,
+   "url": "https://beekeeping.or.jp/wp-content/uploads/2026/09/養蜂技術動画シナリオ掲載用最終.pdf",
+   "from": "https://beekeeping.or.jp/council/others/r7_movie/"
+  },
+  {
+   "id": "w002",
+   "kind": "web",
+   "file": "w002.html",
+   "title": "養蜂の歴史",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/beekeeping/history/",
+   "from": "https://beekeeping.or.jp/beekeeping/history/"
+  },
+  {
+   "id": "w003",
+   "kind": "web",
+   "file": "w003.html",
+   "title": "ミツバチについて",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/honeybees/",
+   "from": "https://beekeeping.or.jp/honeybees/"
+  },
+  {
+   "id": "w005",
+   "kind": "web",
+   "file": "w005.html",
+   "title": "ハチミツ",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/products/honey/",
+   "from": "https://beekeeping.or.jp/products/honey/"
+  },
+  {
+   "id": "w007",
+   "kind": "web",
+   "file": "w007.html",
+   "title": "ハチミツの品質規格",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/products/quality/",
+   "from": "https://beekeeping.or.jp/products/quality/"
+  },
+  {
+   "id": "w008",
+   "kind": "web",
+   "file": "w008.html",
+   "title": "ハチミツQ＆A",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/products/qa/",
+   "from": "https://beekeeping.or.jp/products/qa/"
+  },
+  {
+   "id": "w009",
+   "kind": "web",
+   "file": "w009.html",
+   "title": "ローヤルゼリー",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/products/royaljelly/",
+   "from": "https://beekeeping.or.jp/products/royaljelly/"
+  },
+  {
+   "id": "w010",
+   "kind": "web",
+   "file": "w010.html",
+   "title": "プロポリス",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/products/propolis/",
+   "from": "https://beekeeping.or.jp/products/propolis/"
+  },
+  {
+   "id": "w012",
+   "kind": "web",
+   "file": "w012.html",
+   "title": "蜜蝋",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/products/mitsurou/",
+   "from": "https://beekeeping.or.jp/products/mitsurou/"
+  },
+  {
+   "id": "w013",
+   "kind": "web",
+   "file": "w013.html",
+   "title": "ミツバチの種類",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/honeybees/types/",
+   "from": "https://beekeeping.or.jp/honeybees/types/"
+  },
+  {
+   "id": "w014",
+   "kind": "web",
+   "file": "w014.html",
+   "title": "ミツバチの生態",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/honeybees/habits/",
+   "from": "https://beekeeping.or.jp/honeybees/habits/"
+  },
+  {
+   "id": "w015",
+   "kind": "web",
+   "file": "w015.html",
+   "title": "ミツバチと花のパートナーシップ",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/honeybees/partnership/",
+   "from": "https://beekeeping.or.jp/honeybees/partnership/"
+  },
+  {
+   "id": "w017",
+   "kind": "web",
+   "file": "w017.html",
+   "title": "養蜂に関する諸制度",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/institution/",
+   "from": "https://beekeeping.or.jp/institution/"
+  },
+  {
+   "id": "w019",
+   "kind": "web",
+   "file": "w019.html",
+   "title": "世界の養蜂状況",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/environment/overseas/",
+   "from": "https://beekeeping.or.jp/environment/overseas/"
+  },
+  {
+   "id": "w020",
+   "kind": "web",
+   "file": "w020.html",
+   "title": "日本の養蜂状況",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/environment/domestic/",
+   "from": "https://beekeeping.or.jp/environment/domestic/"
+  },
+  {
+   "id": "w021",
+   "kind": "web",
+   "file": "w021.html",
+   "title": "蜜源の減少と対策",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/environment/steps/",
+   "from": "https://beekeeping.or.jp/environment/steps/"
+  },
+  {
+   "id": "w022",
+   "kind": "web",
+   "file": "w022.html",
+   "title": "園芸農家の方へ",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/farmer/",
+   "from": "https://beekeeping.or.jp/farmer/"
+  },
+  {
+   "id": "w023",
+   "kind": "web",
+   "file": "w023.html",
+   "title": "ハウスで利用する場合の留意事項",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/farmer/consideration/",
+   "from": "https://beekeeping.or.jp/farmer/consideration/"
+  },
+  {
+   "id": "w024",
+   "kind": "web",
+   "file": "w024.html",
+   "title": "イチゴ",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/farmer/strawberry/",
+   "from": "https://beekeeping.or.jp/farmer/strawberry/"
+  },
+  {
+   "id": "w025",
+   "kind": "web",
+   "file": "w025.html",
+   "title": "ナス",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/farmer/eggapple/",
+   "from": "https://beekeeping.or.jp/farmer/eggapple/"
+  },
+  {
+   "id": "w026",
+   "kind": "web",
+   "file": "w026.html",
+   "title": "メロン・スイカ",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/farmer/melon/",
+   "from": "https://beekeeping.or.jp/farmer/melon/"
+  },
+  {
+   "id": "w028",
+   "kind": "web",
+   "file": "w028.html",
+   "title": "日本の主要蜜源植物",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/nectarsources/",
+   "from": "https://beekeeping.or.jp/nectarsources/"
+  },
+  {
+   "id": "w029",
+   "kind": "web",
+   "file": "w029.html",
+   "title": "衛生管理",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/hygienemanagement/",
+   "from": "https://beekeeping.or.jp/hygienemanagement/"
+  },
+  {
+   "id": "w031",
+   "kind": "web",
+   "file": "w031.html",
+   "title": "養蜂マニュアル",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/council/manual/",
+   "from": "https://beekeeping.or.jp/council/manual/"
+  },
+  {
+   "id": "w032",
+   "kind": "web",
+   "file": "w032.html",
+   "title": "養蜂の技術書「近代養蜂」",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/book/kindaiyoho/",
+   "from": "https://beekeeping.or.jp/book/kindaiyoho/"
+  },
+  {
+   "id": "w033",
+   "kind": "web",
+   "file": "w033.html",
+   "title": "学問の立場からの養蜂学「養蜂の科学」",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/book/yohonokagaku/",
+   "from": "https://beekeeping.or.jp/book/yohonokagaku/"
+  },
+  {
+   "id": "w034",
+   "kind": "web",
+   "file": "w034.html",
+   "title": "蜜源植物について",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/book/mitsugen/",
+   "from": "https://beekeeping.or.jp/book/mitsugen/"
+  },
+  {
+   "id": "w035",
+   "kind": "web",
+   "file": "w035.html",
+   "title": "養蜂技術指導手引書",
+   "year": 2026,
+   "updated": "2026-03-18",
+   "url": "https://beekeeping.or.jp/council/tebikisho/",
+   "from": "https://beekeeping.or.jp/council/tebikisho/"
+  },
+  {
+   "id": "w036",
+   "kind": "web",
+   "file": "w036.html",
+   "title": "養蜂技術指導手引書（平成30年度）",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/council/tebikisho/h30/",
+   "from": "https://beekeeping.or.jp/council/tebikisho/h30/"
+  },
+  {
+   "id": "w037",
+   "kind": "web",
+   "file": "w037.html",
+   "title": "養蜂技術指導手引書（平成31年度）",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/council/tebikisho/h31/",
+   "from": "https://beekeeping.or.jp/council/tebikisho/h31/"
+  },
+  {
+   "id": "w038",
+   "kind": "web",
+   "file": "w038.html",
+   "title": "養蜂技術指導手引書（令和2年度）",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/council/tebikisho/r2/",
+   "from": "https://beekeeping.or.jp/council/tebikisho/r2/"
+  },
+  {
+   "id": "w039",
+   "kind": "web",
+   "file": "w039.html",
+   "title": "養蜂技術指導手引書（令和3年度）",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/council/tebikisho/r3/",
+   "from": "https://beekeeping.or.jp/council/tebikisho/r3/"
+  },
+  {
+   "id": "w040",
+   "kind": "web",
+   "file": "w040.html",
+   "title": "養蜂技術指導手引書（令和4年度）",
+   "year": 2026,
+   "updated": "2026-05-20",
+   "url": "https://beekeeping.or.jp/council/tebikisho/r4/",
+   "from": "https://beekeeping.or.jp/council/tebikisho/r4/"
+  },
+  {
+   "id": "w041",
+   "kind": "web",
+   "file": "w041.html",
+   "title": "養蜂技術指導手引書（令和5年度）",
+   "year": 2026,
+   "updated": "2026-03-18",
+   "url": "https://beekeeping.or.jp/council/tebikisho/r5/",
+   "from": "https://beekeeping.or.jp/council/tebikisho/r5/"
+  },
+  {
+   "id": "w042",
+   "kind": "web",
+   "file": "w042.html",
+   "title": "養蜂技術指導手引書（令和6年度）",
+   "year": 2026,
+   "updated": "2026-02-20",
+   "url": "https://beekeeping.or.jp/council/tebikisho/r6/",
+   "from": "https://beekeeping.or.jp/council/tebikisho/r6/"
+  },
+  {
+   "id": "w043",
+   "kind": "web",
+   "file": "w043.html",
+   "title": "一般的な衛生管理",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/hygienemanagement/general/",
+   "from": "https://beekeeping.or.jp/hygienemanagement/general/"
+  },
+  {
+   "id": "w044",
+   "kind": "web",
+   "file": "w044.html",
+   "title": "ミツバチにおける病気の種類と管理方法",
+   "year": 2026,
+   "updated": "2026-04-22",
+   "url": "https://beekeeping.or.jp/hygienemanagement/copingprocess/",
+   "from": "https://beekeeping.or.jp/hygienemanagement/copingprocess/"
+  },
+  {
+   "id": "w045",
+   "kind": "web",
+   "file": "w045.html",
+   "title": "ポジティブリスト制度（残留農薬基準）と未承認医薬品の使用禁止の徹底",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/hygienemanagement/positivelist/",
+   "from": "https://beekeeping.or.jp/hygienemanagement/positivelist/"
+  },
+  {
+   "id": "w046",
+   "kind": "web",
+   "file": "w046.html",
+   "title": "ミツバチの薬（動物用医薬品）",
+   "year": 2026,
+   "updated": "2026-09-10",
+   "url": "https://beekeeping.or.jp/hygienemanagement/medicine/",
+   "from": "https://beekeeping.or.jp/hygienemanagement/medicine/"
+  },
+  {
+   "id": "w047",
+   "kind": "web",
+   "file": "w047.html",
+   "title": "蜜蜂の採蜜・衛生管理台帳",
+   "year": 2026,
+   "updated": "2026-01-16",
+   "url": "https://beekeeping.or.jp/hygienemanagement/ledger/",
+   "from": "https://beekeeping.or.jp/hygienemanagement/ledger/"
+  },
+  {
+   "id": "w048",
+   "kind": "web",
+   "file": "w048.html",
+   "title": "捕食性天敵",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/hygienemanagement/natural-enemy/",
+   "from": "https://beekeeping.or.jp/hygienemanagement/natural-enemy/"
+  },
+  {
+   "id": "w049",
+   "kind": "web",
+   "file": "w049.html",
+   "title": "蜜蜂被害報告マニュアル及び蜜蜂被害報告書",
+   "year": 2026,
+   "updated": "2026-06-05",
+   "url": "https://beekeeping.or.jp/hygienemanagement/higaihokoku/",
+   "from": "https://beekeeping.or.jp/hygienemanagement/higaihokoku/"
+  },
+  {
+   "id": "w050",
+   "kind": "web",
+   "file": "w050.html",
+   "title": "はちみつの瓶詰め等の製造におけるHACCP（ハサップ）導入の手引書",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/hygienemanagement/haccp/",
+   "from": "https://beekeeping.or.jp/hygienemanagement/haccp/"
+  },
+  {
+   "id": "w051",
+   "kind": "web",
+   "file": "w051.html",
+   "title": "日蜂通信",
+   "year": 2026,
+   "updated": "2026-03-16",
+   "url": "https://beekeeping.or.jp/journal/",
+   "from": "https://beekeeping.or.jp/journal/"
+  },
+  {
+   "id": "w052",
+   "kind": "web",
+   "file": "w052.html",
+   "title": "2025年（令和7年）目次",
+   "year": 2026,
+   "updated": "2026-02-16",
+   "url": "https://beekeeping.or.jp/journal/r7/",
+   "from": "https://beekeeping.or.jp/journal/r7/"
+  },
+  {
+   "id": "w053",
+   "kind": "web",
+   "file": "w053.html",
+   "title": "2024年（令和6年）目次",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/journal/r6/",
+   "from": "https://beekeeping.or.jp/journal/r6/"
+  },
+  {
+   "id": "w054",
+   "kind": "web",
+   "file": "w054.html",
+   "title": "2023年（令和5年）目次",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/journal/r5/",
+   "from": "https://beekeeping.or.jp/journal/r5/"
+  },
+  {
+   "id": "w055",
+   "kind": "web",
+   "file": "w055.html",
+   "title": "2022年（令和4年）目次",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/journal/r4/",
+   "from": "https://beekeeping.or.jp/journal/r4/"
+  },
+  {
+   "id": "w066",
+   "kind": "web",
+   "file": "w066.html",
+   "title": "法定伝染病",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/hygienemanagement/copingprocess/official-disease/",
+   "from": "https://beekeeping.or.jp/hygienemanagement/copingprocess/official-disease/"
+  },
+  {
+   "id": "w067",
+   "kind": "web",
+   "file": "w067.html",
+   "title": "届出伝染病",
+   "year": 2026,
+   "updated": "2026-04-22",
+   "url": "https://beekeeping.or.jp/hygienemanagement/copingprocess/notifiable-infectious-disease/",
+   "from": "https://beekeeping.or.jp/hygienemanagement/copingprocess/notifiable-infectious-disease/"
+  },
+  {
+   "id": "w068",
+   "kind": "web",
+   "file": "w068.html",
+   "title": "そのほかの病気 ウィルス病",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/hygienemanagement/copingprocess/virus/",
+   "from": "https://beekeeping.or.jp/hygienemanagement/copingprocess/virus/"
+  },
+  {
+   "id": "w069",
+   "kind": "web",
+   "file": "w069.html",
+   "title": "要注意病害虫類",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/hygienemanagement/copingprocess/pest/",
+   "from": "https://beekeeping.or.jp/hygienemanagement/copingprocess/pest/"
+  },
+  {
+   "id": "w072",
+   "kind": "web",
+   "file": "w072.html",
+   "title": "平成25年度産地収益力向上支援事業",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/council/manual/council/h25/",
+   "from": "https://beekeeping.or.jp/council/manual/council/h25/"
+  },
+  {
+   "id": "w073",
+   "kind": "web",
+   "file": "w073.html",
+   "title": "平成24年度産地収益力向上支援事業",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/council/manual/council/h24/",
+   "from": "https://beekeeping.or.jp/council/manual/council/h24/"
+  },
+  {
+   "id": "w074",
+   "kind": "web",
+   "file": "w074.html",
+   "title": "平成23年度産地収益力向上支援事業",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/council/manual/council/h23/",
+   "from": "https://beekeeping.or.jp/council/manual/council/h23/"
+  },
+  {
+   "id": "w075",
+   "kind": "web",
+   "file": "w075.html",
+   "title": "平成22年度産地収益力向上支援事業",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/council/manual/council/h22/",
+   "from": "https://beekeeping.or.jp/council/manual/council/h22/"
+  },
+  {
+   "id": "w076",
+   "kind": "web",
+   "file": "w076.html",
+   "title": "みつばち協議会",
+   "year": 2025,
+   "updated": "2025-09-05",
+   "url": "https://beekeeping.or.jp/council/manual/council/",
+   "from": "https://beekeeping.or.jp/council/manual/council/"
+  },
+  {
+   "id": "w080",
+   "kind": "web",
+   "file": "w080.html",
+   "title": "養蜂技術指導手引書（令和7年度）",
+   "year": 2026,
+   "updated": "2026-02-27",
+   "url": "https://beekeeping.or.jp/council/tebikisho/r7/",
+   "from": "https://beekeeping.or.jp/council/tebikisho/r7/"
+  },
+  {
+   "id": "w081",
+   "kind": "web",
+   "file": "w081.html",
+   "title": "2026年（令和8年）目次",
+   "year": 2026,
+   "updated": "2026-08-05",
+   "url": "https://beekeeping.or.jp/journal/2026%e5%b9%b4%ef%bc%88%e4%bb%a4%e5%92%8c8%e5%b9%b4%ef%bc%89%e7%9b%ae%e6%ac%a1/",
+   "from": "https://beekeeping.or.jp/journal/2026%e5%b9%b4%ef%bc%88%e4%bb%a4%e5%92%8c8%e5%b9%b4%ef%bc%89%e7%9b%ae%e6%ac%a1/"
+  },
+  {
+   "id": "w083",
+   "kind": "web",
+   "file": "w083.html",
+   "title": "その他成果物や報告等",
+   "year": 2026,
+   "updated": "2026-11-26",
+   "url": "https://beekeeping.or.jp/council/others/",
+   "from": "https://beekeeping.or.jp/council/others/"
+  },
+  {
+   "id": "w084",
+   "kind": "web",
+   "file": "w084.html",
+   "title": "令和７年度国庫補助事業 養蜂等振興強化推進（全国公募事業） 概要",
+   "year": 2026,
+   "updated": "2026-05-22",
+   "url": "https://beekeeping.or.jp/%e4%bb%a4%e5%92%8c%ef%bc%97%e5%b9%b4%e5%ba%a6%e5%9b%bd%e5%ba%ab%e8%a3%9c%e5%8a%a9%e4%ba%8b%e6%a5%ad-%e9%a4%8a%e8%9c%82%e7%ad%89%e6%8c%af%e8%88%88%e5%bc%b7%e5%8c%96%e6%8e%a8%e9%80%b2/",
+   "from": "https://beekeeping.or.jp/%e4%bb%a4%e5%92%8c%ef%bc%97%e5%b9%b4%e5%ba%a6%e5%9b%bd%e5%ba%ab%e8%a3%9c%e5%8a%a9%e4%ba%8b%e6%a5%ad-%e9%a4%8a%e8%9c%82%e7%ad%89%e6%8c%af%e8%88%88%e5%bc%b7%e5%8c%96%e6%8e%a8%e9%80%b2/"
+  },
+  {
+   "id": "w085",
+   "kind": "web",
+   "file": "w085.html",
+   "title": "低評価蜂蜜の新規用途開発事業で製作したレシピ動画やリーフレット（令和7年度）",
+   "year": 2026,
+   "updated": "2026-05-27",
+   "url": "https://beekeeping.or.jp/council/others/r7_recipe/",
+   "from": "https://beekeeping.or.jp/council/others/r7_recipe/"
+  },
+  {
+   "id": "w087",
+   "kind": "web",
+   "file": "w087.html",
+   "title": "令和７年度　蜜源植物安定生産技術実証・普及事業　検討委員会の概要",
+   "year": 2026,
+   "updated": "2026-06-17",
+   "url": "https://beekeeping.or.jp/council/others/r7_kcouncil/",
+   "from": "https://beekeeping.or.jp/council/others/r7_kcouncil/"
+  },
+  {
+   "id": "w092",
+   "kind": "web",
+   "file": "w092.html",
+   "title": "西洋蜜蜂の飼育方法に関する動画について（令和7年度）",
+   "year": 2026,
+   "updated": "2026-09-25",
+   "url": "https://beekeeping.or.jp/council/others/r7_movie/",
+   "from": "https://beekeeping.or.jp/council/others/r7_movie/"
   }
  ]
 }

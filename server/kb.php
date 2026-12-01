@@ -1,5 +1,5 @@
 <?php
-// 資料に聞く: 日本養蜂協会が公開している養蜂マニュアル・手引書の中だけから AI が答えるページ (メニュー「AI」の中)。
+// 質問をする (旧名 資料に聞く): 日本養蜂協会のウェブサイトと、公開している養蜂マニュアル・手引書などの中だけから AI が答えるページ (メニュー「AI」の中)。
 //   答えには「資料名 (年) ◯ページ」の出典と、元の PDF のそのページを開くリンクを付ける。しくみは hpx_kb.php。
 //   使えるのは HPX-note にログインした人だけ。config.php の $HPX_AI_KEY が空、または data/kb/kb.json が無いと使えない。
 declare(strict_types=1);
@@ -46,8 +46,8 @@ if (!$kb) {
     exit;
 }
 
-echo '<p class="muted">日本養蜂協会が公開している養蜂マニュアル・養蜂技術指導手引書を参考にして、AI が質問に答えます。他の情報は参照しないので、日本養蜂協会監修の確かな答えを得ることができます。'
-    . '答えるために使った資料名・年・ページ、元の PDFへのリンクも示されます。複数の資料に情報があるときは、新しい年情報をもとに答えます。</p>'
+echo '<p class="muted">日本養蜂協会のウェブサイトと、協会が公開している養蜂マニュアル・養蜂技術指導手引書などの資料を参考にして、AI が質問に答えます。他の情報は参照しないので、日本養蜂協会監修の確かな答えを得ることができます。'
+    . '答えるために使った資料名・年・ページ、元の PDF やウェブページへのリンクも示されます。複数の資料に情報があるときは、新しい年情報をもとに答えます。</p>'
     . '<form method="post" class="card form">' . csrf_field() . '<input type="hidden" name="act" value="ask">'
     . '<p><textarea name="q" rows="3" maxlength="' . KB_Q_MAX . '" data-voice placeholder="例: ヘギイタダニの寄生率はどうやって調べる? / 越冬前の給餌の量は? / 電気柵の電圧はどのくらい必要?">' . h((string)($_SESSION['kb_q'] ?? '')) . '</textarea></p>'
     . '<button type="submit" onclick="this.disabled=true;this.textContent=\'資料を探して答えています… (30秒ほど)\';this.form.submit()">質問をする</button> '
@@ -62,7 +62,7 @@ foreach ($hist as $k => $x) {
         . '<p style="margin:.5em 0;line-height:1.9"><b>A.</b> ' . nl((string)($a['answer'] ?? '')) . '</p>';
     $cites = (array)($a['cites'] ?? []);
     if ($cites) {
-        echo '<p class="muted" style="margin:.4em 0 .1em">出典 (押すと元の PDF のそのページが開きます)</p><ul style="margin:.1em 0 .4em">';
+        echo '<p class="muted" style="margin:.4em 0 .1em">出典 (押すと元の PDF のそのページやウェブページが開きます)</p><ul style="margin:.1em 0 .4em">';
         foreach ($cites as $c) echo '<li><a href="' . h((string)($c[1] ?? '')) . '" target="_blank" rel="noopener">' . h((string)($c[0] ?? '')) . '</a></li>';
         echo '</ul>';
     }
@@ -77,6 +77,10 @@ echo '<p class="muted" style="margin-top:1.5em">AI の答えはまちがうこ�
 echo '<details><summary>答えのもとにしている資料 (' . count($kb['docs']) . ')</summary><ul>';
 $docs = $kb['docs'];
 usort($docs, fn($a, $b) => (int)$b['year'] <=> (int)$a['year']);
-foreach ($docs as $d) echo '<li><a href="' . h((string)$d['url']) . '" target="_blank" rel="noopener">' . h((string)$d['title']) . '</a> (' . (int)$d['year'] . '年)</li>';
+$li = fn(array $d) => '<li><a href="' . h((string)$d['url']) . '" target="_blank" rel="noopener">' . h((string)$d['title']) . '</a> (' . (($d['kind'] ?? '') === 'web' ? h(substr((string)($d['updated'] ?? ''), 0, 7)) . ' 更新' : (int)$d['year'] . '年') . ')</li>';
+$pdfs = array_filter($docs, fn($d) => ($d['kind'] ?? '') !== 'web');
+$webs = array_filter($docs, fn($d) => ($d['kind'] ?? '') === 'web');
+echo '<li>PDF の資料 (' . count($pdfs) . ')<ul>' . implode('', array_map($li, $pdfs)) . '</ul></li>';
+if ($webs) echo '<li>協会のウェブサイトのページ (' . count($webs) . ')<ul>' . implode('', array_map($li, $webs)) . '</ul></li>';
 echo '</ul><p class="muted">発行: ' . h((string)($kb['publisher'] ?? '')) . '。資料は ' . h(substr((string)($kb['built'] ?? ''), 0, 10)) . ' に取り込みました。</p></details>';
 echo '</body></html>';
