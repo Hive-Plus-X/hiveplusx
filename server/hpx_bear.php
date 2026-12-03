@@ -9,10 +9,12 @@
 //
 // しくみ:
 //   ・API キーは運用者ごとにくまっぷと契約して、HPX-note の「サーバーの設定」の「クマの出没情報 (くまっぷ)」で入れる ($HPX_KUMAP_KEY、config.php に書いてもよい)。空ならこの機能は何も出さない
-//   ・取り込みは定期実行 (hpx_cron.php の bear_cron)。今のくまっぷ API は緯度経度で絞れないので、
-//     蜂場とその周り10kmの都道府県ごとに取って、距離はこちらで計算する (都道府県は国土地理院の住所検索で調べる)。
-//     都道府県ごとに、過去3年分を1日1回取り直し、直近の分を1時間に1回足す。1回の定期実行で使う時間には上限を設ける
-//   ・取り込んだ点: データフォルダの kumap/pref_<都道府県番号>.json (サーバーで1つ。どのアカウントも同じ情報を使う)
+//   ・取り込みは定期実行 (hpx_cron.php の bear_cron)。くまっぷ API の「near」(中心の緯度経度と半径で絞る、2026-12 追加) で、
+//     蜂場の場所ごとに半径11km以内だけを取る (蜂場の緯度経度を0.01度 (約1km) に丸めた場所を中心にして、近くの蜂場どうしは同じ取り込みを使う。
+//     丸めたずれは1km未満なので、10kmの円は必ず入る)。距離はこちらで蜂場の緯度経度から計算する。
+//     場所ごとに、過去3年分を1日1回取り直し、直近の分を1時間に1回足す。1回の定期実行で使う時間には上限を設ける
+//     (2026-12-03 まで: near が無かったので都道府県ごとに取り、都道府県は国土地理院の住所検索で調べていた。そのときのファイルは消す)
+//   ・取り込んだ点: データフォルダの kumap/near_<緯度>_<経度>.json (サーバーで1つ。どのアカウントも同じ情報を使う)
 //   ・蜂場ごとの結果: 蜂場の持ち主の site/bear.json (ページはこれを読むだけ)
 declare(strict_types=1);
 require_once __DIR__ . '/hpx_weather.php';   // apiary_latlng()
@@ -27,16 +29,10 @@ const B_INC_S = 3600;          // 直近の分を取る間隔
 const B_INC_DAYS = 45;         // 直近の分として取る日数
 const B_BUDGET_S = 12;         // 1回の定期実行で取り込みに使う時間の上限 (外部の定期実行サービスは30秒ほどで打ち切るため)
 const B_PAGE = 1000;           // 1回に取る件数 (API の上限)
-const B_GEO_RETRY_S = 86400;   // 都道府県を調べられなかったとき、次に調べるまで
+const B_SPOT_KM = 11.0;        // 1か所の取り込みの半径 (黄色の10km + 丸めたずれの分)
+const B_SPOT_KEEP_S = 7 * 86400;   // 蜂場が無くなった場所の取り込みを消すまで
 const B_MAIL_MAX = 10;         // 1通のお知らせに書く件数
 
-const B_PREFS = ['01' => '北海道', '02' => '青森県', '03' => '岩手県', '04' => '宮城県', '05' => '秋田県', '06' => '山形県', '07' => '福島県',
-    '08' => '茨城県', '09' => '栃木県', '10' => '群馬県', '11' => '埼玉県', '12' => '千葉県', '13' => '東京都', '14' => '神奈川県',
-    '15' => '新潟県', '16' => '富山県', '17' => '石川県', '18' => '福井県', '19' => '山梨県', '20' => '長野県', '21' => '岐阜県',
-    '22' => '静岡県', '23' => '愛知県', '24' => '三重県', '25' => '滋賀県', '26' => '京都府', '27' => '大阪府', '28' => '兵庫県',
-    '29' => '奈良県', '30' => '和歌山県', '31' => '鳥取県', '32' => '島根県', '33' => '岡山県', '34' => '広島県', '35' => '山口県',
-    '36' => '徳島県', '37' => '香川県', '38' => '愛媛県', '39' => '高知県', '40' => '福岡県', '41' => '佐賀県', '42' => '長崎県',
-    '43' => '熊本県', '44' => '大分県', '45' => '宮崎県', '46' => '鹿児島県', '47' => '沖縄県'];
 const B_KINDS = ['witness' => '目撃', 'trace' => '痕跡', 'injury' => '人身被害', 'damage' => '被害'];
 
 function bear_on(): bool { return trim((string)($GLOBALS['HPX_KUMAP_KEY'] ?? '')) !== ''; }
@@ -61,59 +57,10 @@ function bear_dir8(float $la1, float $lo1, float $la2, float $lo2): string
     return ['北', '北東', '東', '南東', '南', '南西', '西', '北西'][((int)round(($deg + 360) / 45)) % 8];
 }
 
-// ---- 蜂場の周りの都道府県 (国土地理院の住所検索。蜂場と、周り10kmの8か所) ----
+// ---- 取り込む場所 (蜂場の緯度経度を0.01度に丸めたところ) ----
 function bear_geo_key(float $lat, float $lng): string { return sprintf('%.4f,%.4f', $lat, $lng); }
-
-// 緯度経度の地点の都道府県番号 ('05' など)。海の上などで分からなければ ''、つながらなければ null
-function bear_geo_pref(float $lat, float $lng, int $timeout = 5): ?string
-{
-    $url = 'https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?' . http_build_query(['lat' => round($lat, 5), 'lon' => round($lng, 5)]);
-    $raw = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => $timeout, 'header' => "User-Agent: HPX-note\r\n"]]));
-    if (!is_string($raw)) return null;
-    $j = json_decode($raw, true);
-    if (!is_array($j)) return null;
-    $cd = preg_replace('/\D/', '', (string)($j['results']['muniCd'] ?? ''));
-    if ($cd === '') return '';
-    $pc = substr(str_pad($cd, 5, '0', STR_PAD_LEFT), 0, 2);
-    return isset(B_PREFS[$pc]) ? $pc : '';
-}
-
-// 蜂場の住所に都道府県名があれば、その番号
-function bear_addr_pref(string $addr): string
-{
-    foreach (B_PREFS as $pc => $n) if (mb_strpos($addr, $n) !== false) return (string)$pc;   // 配列のキーは数になることがあるので文字に
-    return '';
-}
-
-// 調べた結果を返す。まだなら調べる (時間の上限 $until を過ぎたら調べない)。分からなければ住所の都道府県だけ
-function bear_area_prefs(float $lat, float $lng, string $addr, float $until): array
-{
-    $path = bear_dir() . '/geo.json';
-    $geo = json_load($path);
-    $k = bear_geo_key($lat, $lng);
-    $g = $geo[$k] ?? null;
-    if (is_array($g) && !empty($g['ok'])) return (array)$g['prefs'];
-    if ((!is_array($g) || time() - (int)($g['at'] ?? 0) >= B_GEO_RETRY_S) && microtime(true) < $until) {
-        $prefs = []; $fail = 0;
-        $pts = [[$lat, $lng]];
-        $dLat = B_YEL_KM / 111.0; $dLng = B_YEL_KM / (111.0 * max(0.2, cos(deg2rad($lat))));
-        foreach ([[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]] as [$a, $b]) {
-            $f = ($a && $b) ? M_SQRT1_2 : 1.0;   // 斜めも10kmの円の上に
-            $pts[] = [$lat + $a * $dLat * $f, $lng + $b * $dLng * $f];
-        }
-        foreach ($pts as [$la, $lo]) {
-            $pc = microtime(true) < $until ? bear_geo_pref($la, $lo) : null;   // 時間が来たら残りは次の回に
-            if ($pc === null) $fail++; elseif ($pc !== '') $prefs[$pc] = 1;
-        }
-        $ap = bear_addr_pref($addr);
-        if ($ap !== '') $prefs[$ap] = 1;
-        $g = ['prefs' => array_map('strval', array_keys($prefs)), 'ok' => $fail === 0 && $prefs !== [], 'at' => time()];
-        json_update($path, function (array $all) use ($k, $g) { $all[$k] = $g; return $all; });
-        return array_map('strval', $g['prefs']);
-    }
-    $ap = bear_addr_pref($addr);
-    return array_values(array_unique(array_merge(array_map('strval', (array)($g['prefs'] ?? [])), $ap !== '' ? [$ap] : [])));
-}
+function bear_spot_key(float $lat, float $lng): string { return sprintf('%.2f,%.2f', round($lat, 2), round($lng, 2)); }
+function bear_spot_ll(string $spot): array { [$la, $lo] = array_map('floatval', explode(',', $spot) + [1 => '0']); return [$la, $lo]; }
 
 // ---- くまっぷから取る ----
 // 1ページ取る。返す値: [点の配列, エラー文 (成功なら '')]
@@ -155,25 +102,26 @@ function bear_pack(array $p): ?array
         mb_substr(trim((string)($p['content'] ?? '')), 0, 200)];
 }
 
-function bear_pref_path(string $pc): string { return bear_dir() . '/pref_' . $pc . '.json'; }
-function bear_pref_load(string $pc): array
+function bear_spot_path(string $spot): string { return bear_dir() . '/near_' . str_replace(',', '_', $spot) . '.json'; }
+function bear_spot_load(string $spot): array
 {
-    $c = json_decode((string)@file_get_contents(bear_pref_path($pc)), true);
+    $c = json_decode((string)@file_get_contents(bear_spot_path($spot)), true);
     return is_array($c) ? $c + ['full' => 0, 'inc' => 0, 'pts' => []] : ['full' => 0, 'inc' => 0, 'pts' => []];
 }
-function bear_pref_save(string $pc, array $c): void
+function bear_spot_save(string $spot, array $c): void
 {
     @mkdir(bear_dir(), 0755, true);
-    $p = bear_pref_path($pc);
+    $p = bear_spot_path($spot);
     if (@file_put_contents($p . '.tmp', json_encode($c, JSON_UNESCAPED_UNICODE)) !== false) @rename($p . '.tmp', $p);
 }
 
-// 1つの都道府県を取る。$full なら過去3年分 (途中で時間が来たら続きを次の回に)、そうでなければ直近の分。
+// 1つの場所の周り (半径 B_SPOT_KM) を取る。$full なら過去3年分 (途中で時間が来たら続きを次の回に)、そうでなければ直近の分。
 // 返す値: 終わったら true
-function bear_fetch_pref(string $pc, bool $full, float $until, array &$log): bool
+function bear_fetch_spot(string $spot, bool $full, float $until, array &$log): bool
 {
     $now = time();
-    $c = bear_pref_load($pc);
+    $c = bear_spot_load($spot);
+    [$sLat, $sLng] = bear_spot_ll($spot);
     $job = $full ? (array)($c['job'] ?? []) : [];
     if ($full && !$job) $job = ['after' => date('c', $now - B_YEL_DAYS * 86400 - 86400), 'offset' => 0, 'pts' => [], 'started' => $now];
     $after = $full ? (string)$job['after'] : date('c', $now - B_INC_DAYS * 86400);
@@ -181,18 +129,19 @@ function bear_fetch_pref(string $pc, bool $full, float $until, array &$log): boo
     $got = $full ? (array)$job['pts'] : [];
     while (true) {
         if (microtime(true) >= $until) {
-            if ($full) { $c['job'] = ['after' => $after, 'offset' => $offset, 'pts' => $got, 'started' => (int)$job['started']]; bear_pref_save($pc, $c); }
-            $log[] = B_PREFS[$pc] . ' 途中まで (' . count($got) . '件)';
+            if ($full) { $c['job'] = ['after' => $after, 'offset' => $offset, 'pts' => $got, 'started' => (int)$job['started']]; bear_spot_save($spot, $c); }
+            $log[] = $spot . ' 途中まで (' . count($got) . '件)';
             return false;
         }
-        [$rows, $err] = bear_api_list(['limit' => B_PAGE, 'offset' => $offset, 'prefecture' => B_PREFS[$pc], 'event_time_after' => $after,
+        [$rows, $err] = bear_api_list(['limit' => B_PAGE, 'offset' => $offset, 'near' => ['lat' => $sLat, 'lng' => $sLng, 'radius_m' => (int)(B_SPOT_KM * 1000)],
+            'event_time_after' => $after,
             'status' => 'active', 'sort_key' => 'event_time', 'sort_order' => 'asc']);
         if ($err !== '') {
             $c['err'] = date('Y-m-d H:i') . ' ' . $err;
             if ($full) $c['job'] = ['after' => $after, 'offset' => $offset, 'pts' => $got, 'started' => (int)$job['started']];
             $c[$full ? 'full_try' : 'inc'] = $now;   // しばらく取りに行かない (くまっぷに負担をかけないように)
-            bear_pref_save($pc, $c);
-            $log[] = B_PREFS[$pc] . ' 取れませんでした: ' . $err;
+            bear_spot_save($spot, $c);
+            $log[] = $spot . ' 取れませんでした: ' . $err;
             return false;
         }
         foreach ($rows as $p) if (is_array($p) && ($x = bear_pack($p))) $got[(string)$p['id']] = $x;
@@ -211,27 +160,23 @@ function bear_fetch_pref(string $pc, bool $full, float $until, array &$log): boo
     $cut = $now - B_YEL_DAYS * 86400;
     $c['pts'] = array_filter($c['pts'], fn($x) => (int)$x[0] >= $cut);
     unset($c['err']);
-    bear_pref_save($pc, $c);
-    $log[] = B_PREFS[$pc] . ($full ? ' 3年分 ' : ' 直近 ') . count($got) . '件';
+    bear_spot_save($spot, $c);
+    $log[] = $spot . ($full ? ' 3年分 ' : ' 直近 ') . count($got) . '件';
     return true;
 }
 
 // ---- 蜂場ごとの結果 ----
-// 点の一覧から、蜂場の近くの情報を数える。$data: [都道府県番号 => 取っておいた点の一覧]
+// 取り込んだ点 (蜂場の場所の周り11km) から、蜂場の近くの情報を数える。距離は蜂場の緯度経度から計算する
 // 返す値: [黄色の範囲の数, 赤色の範囲の数, 5km以内の点 [id => [距離, 点]] (新しい順), 黄色の範囲の出典の一覧]
-function bear_near(float $lat, float $lng, array $prefs, int $now, array $data): array
+function bear_near(float $lat, float $lng, int $now, array $pts): array
 {
     $nY = 0; $nR = 0; $near = []; $srcs = [];
-    $dLat = B_YEL_KM / 110.0; $dLng = B_YEL_KM / (110.0 * max(0.2, cos(deg2rad($lat))));
-    foreach ($prefs as $pc) {
-        foreach ((array)($data[(string)$pc]['pts'] ?? []) as $id => $x) {
-            if (abs($x[1] - $lat) > $dLat || abs($x[2] - $lng) > $dLng) continue;   // 先に大まかに外す
-            $km = bear_km($lat, $lng, (float)$x[1], (float)$x[2]);
-            $age = $now - (int)$x[0];
-            if ($km <= B_YEL_KM && $age <= B_YEL_DAYS * 86400) { $nY++; if ((string)$x[5] !== '') $srcs[(string)$x[5]] = 1; }
-            if ($km <= B_RED_KM && $age <= B_RED_DAYS * 86400) $nR++;
-            if ($km <= B_RED_KM) $near[(string)$id] = [round($km, 2), $x];
-        }
+    foreach ($pts as $id => $x) {
+        $km = bear_km($lat, $lng, (float)$x[1], (float)$x[2]);
+        $age = $now - (int)$x[0];
+        if ($km <= B_YEL_KM && $age <= B_YEL_DAYS * 86400) { $nY++; if ((string)$x[5] !== '') $srcs[(string)$x[5]] = 1; }
+        if ($km <= B_RED_KM && $age <= B_RED_DAYS * 86400) $nR++;
+        if ($km <= B_RED_KM) $near[(string)$id] = [round($km, 2), $x];
     }
     uasort($near, fn($a, $b) => $b[1][0] <=> $a[1][0]);
     return [$nY, $nR, $near, array_keys($srcs)];
@@ -252,36 +197,38 @@ function bear_cron(): string
     $now = time();
     $log = [];
 
-    // 1. 緯度・経度のある蜂場と、その周りの都道府県
-    $aps = [];   // [持ち主, 蜂場id, 蜂場, 緯度, 経度, 都道府県]
+    // 1. 緯度・経度のある蜂場と、取り込む場所
+    $aps = [];   // [持ち主, 蜂場id, 蜂場, 緯度, 経度, 取り込む場所]
     foreach (users_all() as $uid => $u) {
         if (($u['status'] ?? '') !== 'active' || !is_uid((string)$uid)) continue;
         $site = json_load(account_site_dir((string)$uid) . '/site.json');
         foreach ((array)($site['apiaries'] ?? []) as $aid => $a) {
             if (!is_array($a) || !($ll = apiary_latlng($a))) continue;
-            $aps[] = [(string)$uid, (string)$aid, $a, $ll[0], $ll[1], bear_area_prefs($ll[0], $ll[1], (string)($a['address'] ?? ''), $start + B_BUDGET_S / 2)];   // 都道府県調べは時間の半分まで (くまっぷから取る時間を残す)
+            $aps[] = [(string)$uid, (string)$aid, $a, $ll[0], $ll[1], bear_spot_key($ll[0], $ll[1])];
         }
     }
     $need = [];
-    foreach ($aps as $x) foreach ($x[5] as $pc) $need[(string)$pc] = 1;
+    foreach ($aps as $x) $need[$x[5]] = 1;
+    bear_cleanup($need, $now);
 
-    // 2. 都道府県ごとに取る (3年分が古いものを先に。取れなかった直後は1時間あける)
+    // 2. 場所ごとに取る (3年分が古いものを先に。取れなかった直後は1時間あける)
     $todo = [];
-    foreach (array_keys($need) as $pc) {
-        $c = bear_pref_load((string)$pc);
+    foreach (array_keys($need) as $spot) {
+        $spot = (string)$spot;
+        $c = bear_spot_load($spot);
         if ($now - (int)($c['full_try'] ?? 0) < B_INC_S) continue;
-        if (!empty($c['job']) || $now - (int)$c['full'] >= B_FULL_S) $todo[] = [(string)$pc, true, (int)$c['full']];
-        elseif ($now - (int)$c['inc'] >= B_INC_S) $todo[] = [(string)$pc, false, (int)$c['full']];
+        if (!empty($c['job']) || $now - (int)$c['full'] >= B_FULL_S) $todo[] = [$spot, true, (int)$c['full']];
+        elseif ($now - (int)$c['inc'] >= B_INC_S) $todo[] = [$spot, false, (int)$c['full']];
     }
     usort($todo, fn($a, $b) => [$b[1], $a[2]] <=> [$a[1], $b[2]]);
-    foreach ($todo as [$pc, $full]) {
+    foreach ($todo as [$spot, $full]) {
         if (microtime(true) >= $until) break;
-        bear_fetch_pref($pc, $full, $until, $log);
+        bear_fetch_spot($spot, $full, $until, $log);
     }
 
-    // 3. 蜂場ごとの結果。周りの都道府県を一度も取り終えていない蜂場は、まだ数えない (全部が「新しい」になるので)
+    // 3. 蜂場ごとの結果。場所の3年分を一度も取り終えていない蜂場は、まだ数えない (全部が「新しい」になるので)
     $data = [];
-    foreach (array_keys($need) as $pc) $data[(string)$pc] = bear_pref_load((string)$pc);
+    foreach (array_keys($need) as $spot) $data[(string)$spot] = bear_spot_load((string)$spot);
     $byOwner = [];
     foreach ($aps as $x) $byOwner[$x[0]][] = $x;
     $sent = 0;
@@ -289,13 +236,12 @@ function bear_cron(): string
         $path = account_site_dir($owner) . '/bear.json';
         $old = json_load($path);
         $out = [];
-        foreach ($list as [, $aid, $a, $lat, $lng, $prefs]) {
-            $ready = $prefs !== [];
-            foreach ($prefs as $pc) if ((int)($data[(string)$pc]['full'] ?? 0) === 0) $ready = false;
+        foreach ($list as [, $aid, $a, $lat, $lng, $spot]) {
+            $ready = (int)($data[$spot]['full'] ?? 0) > 0;
             $k = bear_geo_key($lat, $lng);
             $prev = (is_array($old[$aid] ?? null) && ($old[$aid]['ll'] ?? '') === $k) ? $old[$aid] : null;   // 場所を変えたら初めから
-            if (!$ready) { $out[$aid] = $prev ?: ['ll' => $k, 'pending' => 1, 'prefs' => $prefs]; continue; }   // まだ数えられない (ページで「取り込み中」と出す)
-            [$nY, $nR, $near, $srcs] = bear_near($lat, $lng, $prefs, $now, $data);
+            if (!$ready) { $out[$aid] = $prev ?: ['ll' => $k, 'pending' => 1]; continue; }   // まだ数えられない (ページで「取り込み中」と出す)
+            [$nY, $nR, $near, $srcs] = bear_near($lat, $lng, $now, (array)($data[$spot]['pts'] ?? []));
             $seen = $prev ? array_flip((array)($prev['seen'] ?? [])) : null;
             $new = [];
             if ($seen !== null) {
@@ -309,7 +255,7 @@ function bear_cron(): string
             }
             $out[$aid] = ['ll' => $k, 'at' => $now, 'n10' => $nY, 'n5' => $nR, 'new_at' => $newAt,
                 'new_ids' => $new ? array_keys($new) : (array)($prev['new_ids'] ?? []), 'recent' => $recent, 'srcs' => $srcs,
-                'seen' => array_keys($near), 'prefs' => $prefs];
+                'seen' => array_keys($near), 'spot' => $spot];
             // お知らせ (デモ用アカウントには送らない)
             if ($new && $owner !== demo_uid()) {
                 $name = (string)($a['name'] ?? '');
@@ -332,7 +278,17 @@ function bear_cron(): string
         }
         json_save($path, $out);
     }
-    return count($aps) . ' apiaries, ' . count($need) . ' prefs' . ($log ? ' (' . implode(' / ', $log) . ')' : '') . ($sent ? ", $sent alerts" : '');
+    return count($aps) . ' apiaries, ' . count($need) . ' spots' . ($log ? ' (' . implode(' / ', $log) . ')' : '') . ($sent ? ", $sent alerts" : '');
+}
+
+// 使わなくなったファイルを消す: 前のしくみ (都道府県ごと) のファイルと、蜂場が無くなって7日たった場所
+function bear_cleanup(array $need, int $now): void
+{
+    foreach (array_merge(glob(bear_dir() . '/pref_*.json') ?: [], glob(bear_dir() . '/geo.json') ?: []) as $p) @unlink($p);
+    foreach (glob(bear_dir() . '/near_*.json') ?: [] as $p) {
+        if (!preg_match('/near_(-?[\d.]+)_(-?[\d.]+)\.json$/', $p, $m) || isset($need[$m[1] . ',' . $m[2]])) continue;
+        if ($now - (int)@filemtime($p) >= B_SPOT_KEEP_S) @unlink($p);
+    }
 }
 
 // ---- ページ用 ----
@@ -395,11 +351,7 @@ function bear_detail_html(string $siteDir, string $aid, array $a, int $now): str
     if (!apiary_latlng($a)) return '<dt' . $id . '>クマの出没情報</dt><dd><span class="muted">「緯度・経度」を入れると、くまっぷの情報で近くの出没を数えます</span></dd>';
     $b = bear_state($siteDir, $aid, $a);
     if (!$b) return '<dt' . $id . '>クマの出没情報</dt><dd><span class="muted">くまっぷから取り込み中です (しばらくすると出ます)</span></dd>';
-    if (!empty($b['pending'])) {
-        $ps = array_map(fn($pc) => B_PREFS[sprintf('%02d', (int)$pc)] ?? '', (array)($b['prefs'] ?? []));
-        return '<dt' . $id . '>クマの出没情報</dt><dd><span class="muted">' . ($ps ? 'くまっぷから取り込み中です (' . h(implode('・', $ps)) . '。しばらくすると出ます)'
-            : 'どの都道府県か分かりませんでした。蜂場の「所在地」に都道府県名 (例: 秋田県…) を入れてください') . '</span></dd>';
-    }
+    if (!empty($b['pending'])) return '<dt' . $id . '>クマの出没情報</dt><dd><span class="muted">くまっぷから取り込み中です (しばらくすると出ます)</span></dd>';
     $o = '<dt' . $id . '>クマの出没情報</dt><dd>'
         . '過去1年・' . (int)B_RED_KM . 'km以内 <b>' . (int)$b['n5'] . '件</b>、過去3年・' . (int)B_YEL_KM . 'km以内 <b>' . (int)$b['n10'] . '件</b>';
     if (bear_level($b, $now) === 'blink') $o .= '<br><span class="ng">' . h(date('n/j', (int)$b['new_at'])) . ' に ' . (int)B_RED_KM . 'km以内の新しい情報がありました</span>';
@@ -422,23 +374,21 @@ function bear_detail_html(string $siteDir, string $aid, array $a, int $now): str
     return $o;
 }
 
-// 「サーバーの設定」に出す取り込み状況 (都道府県ごとの件数・取った時刻・エラー)
+// 「サーバーの設定」に出す取り込み状況 (場所ごとの件数・取った時刻・エラー)
 function bear_status_html(): string
 {
     if (!bear_on()) return '<p class="muted">API キーを入れると、ここに取り込みの状況が出ます。</p>';
     $rows = [];
-    foreach (glob(bear_dir() . '/pref_*.json') ?: [] as $p) {
-        if (!preg_match('/pref_(\d\d)\.json$/', $p, $m) || !isset(B_PREFS[$m[1]])) continue;
-        $c = bear_pref_load($m[1]);
+    foreach (glob(bear_dir() . '/near_*.json') ?: [] as $p) {
+        if (!preg_match('/near_(-?[\d.]+)_(-?[\d.]+)\.json$/', $p, $m)) continue;
+        $spot = $m[1] . ',' . $m[2];
+        $c = bear_spot_load($spot);
         $st = (int)$c['full'] > 0 ? count((array)$c['pts']) . '件' : '<span class="muted">まだ</span>';
         if (!empty($c['job'])) $st .= ' <span class="muted">(取り直し中 ' . count((array)$c['job']['pts']) . '件まで)</span>';
-        $rows[] = '<tr><td>' . h(B_PREFS[$m[1]]) . '</td><td>' . $st . '</td><td>' . ((int)$c['full'] ? h(date('n/j H:i', (int)$c['full'])) : '-') . '</td><td>'
+        $rows[] = '<tr><td>' . h($spot) . '</td><td>' . $st . '</td><td>' . ((int)$c['full'] ? h(date('n/j H:i', (int)$c['full'])) : '-') . '</td><td>'
             . ((int)$c['inc'] ? h(date('n/j H:i', (int)$c['inc'])) : '-') . '</td><td>' . (($c['err'] ?? '') !== '' ? '<span class="ng">' . h((string)$c['err']) . '</span>' : '') . '</td></tr>';
     }
-    $geo = json_load(bear_dir() . '/geo.json');
-    $ng = count(array_filter($geo, fn($g) => is_array($g) && empty($g['ok'])));
-    return '<p style="margin-bottom:2px"><b>取り込みの状況</b> <span class="muted">(定期実行のたびに進みます。1回12秒まで)</span></p>'
-        . ($rows ? '<table class="nw"><tr><th>都道府県</th><th>3年分の件数</th><th>3年分を取った</th><th>直近を取った</th><th>エラー</th></tr>' . implode('', $rows) . '</table>'
-            : '<p class="muted">まだ取り込んでいません。緯度・経度のある蜂場があれば、次の定期実行から始まります。</p>')
-        . ($ng ? '<p class="muted">周りの都道府県を国土地理院で調べきれていない蜂場の場所: ' . $ng . 'か所 (住所の都道府県だけで取り込み中。あとで調べ直します)</p>' : '');
+    return '<p style="margin-bottom:2px"><b>取り込みの状況</b> <span class="muted">(蜂場の場所 (緯度・経度を約1kmに丸めたところ) ごとに、半径' . (int)B_SPOT_KM . 'km以内を取ります。定期実行のたびに進みます。1回12秒まで)</span></p>'
+        . ($rows ? '<table class="nw"><tr><th>場所 (緯度,経度)</th><th>3年分の件数</th><th>3年分を取った</th><th>直近を取った</th><th>エラー</th></tr>' . implode('', $rows) . '</table>'
+            : '<p class="muted">まだ取り込んでいません。緯度・経度のある蜂場があれば、次の定期実行から始まります。</p>');
 }
