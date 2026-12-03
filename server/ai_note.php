@@ -41,11 +41,11 @@ if (is_post()) {
     $act = (string)($_POST['act'] ?? '');
     if ($act === 'photo') {   // 手書きの記録の写真から文字を読み取る
         if (!ai_key_on()) redirect(AN_PAGE);
-        if (is_demo($ME)) redirect(AN_PAGE, 'デモ用アカウントでは AI の読み取りは使えません。');
+        if (is_demo($ME) && !demo_editing()) redirect(AN_PAGE, 'デモ用アカウントでは写真の読み取りは使えません。');
         if (!$site['apiaries']) redirect(AN_PAGE, '先に蜂場を登録してください。');
         $f = $_FILES['photo'] ?? null;
         if (!is_array($f) || (int)($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) redirect(AN_PAGE, '写真を選んでください (大きすぎる写真は送れません)。');
-        if (!ai_quota_use($UID)) redirect(AN_PAGE, '今日 AI で読み取れる回数 (' . ai_day_max() . '回) を使い切りました。');
+        if (!ai_quota_use($UID)) redirect(AN_PAGE, ai_over_text($ME));
         if (!ln_photo_store($UID, (string)$f['tmp_name'])) redirect(AN_PAGE, 'この写真は読めませんでした (JPEG・PNG・WebP で 20MB まで)。');
         [$ph, $err] = ln_photo_read($site, $UID);
         if ($ph === null) redirect(AN_PAGE, 'いま写真を読み取れませんでした。少し待ってもう一度送ってください。');
@@ -67,10 +67,10 @@ if (is_post()) {
     if ($act === 'parse') {
         $text = str_in('text', LN_TEXT_MAX);
         if (!ai_key_on()) redirect(AN_PAGE);
-        if (is_demo($ME)) redirect(AN_PAGE, 'デモ用アカウントでは AI の読み取りは使えません。');
+        if (is_demo($ME) && !ai_demo_on()) redirect(AN_PAGE, 'デモ用アカウントでは AI の読み取りは使えません。');
         if ($text === '') redirect(AN_PAGE, '文を入れてください。');
         if (!$site['apiaries']) redirect(AN_PAGE, '先に蜂場を登録してください。');
-        if (!ai_quota_use($UID)) { $_SESSION['ai_note_text'] = $text; redirect(AN_PAGE, '今日 AI で読み取れる回数 (' . ai_day_max() . '回) を使い切りました。メモ・記録のページで入力してください。'); }
+        if (!ai_quota_use($UID)) { $_SESSION['ai_note_text'] = $text; redirect(AN_PAGE, ai_over_text($ME) . 'メモ・記録のページで入力してください。'); }
         [$recs, $notRec, $note] = ln_parse($site, $hasPhoto ? ln_photo_src($text) : $text);
         @file_put_contents(data_dir() . '/line_note.log', date('c') . " {$UID} web " . ($recs === null ? 'AI FAILED ' . $note : 'records=' . count($recs)) . "\n", FILE_APPEND);
         $_SESSION['ai_note_text'] = $text;
@@ -80,6 +80,8 @@ if (is_post()) {
         $_SESSION['ai_note'] = ['recs' => $recs, 'note' => $note, 'src' => $hasPhoto ? ln_photo_src($text) : $text, 'ai' => $recs, 'photo' => $hasPhoto];
         redirect(AN_PAGE . '#check');
     }
+    // デモ用アカウントはみんなで使うので、覚えたこと・覚えた例は使わない
+    if (is_demo($ME) && in_array($act, ['rule_set', 'learn_del'], true)) redirect(AN_PAGE);
     if ($act === 'rule_set') {   // 覚えたこと: 足す (id 空)・直す・消す (rule 空)・すべて消す (id *)
         $id = (string)($_POST['id'] ?? '');
         $del = !empty($_POST['del']);
@@ -148,7 +150,7 @@ if (is_post()) {
         if ($withPhoto) ln_photo_clear($UID);
         // 直した例として残す (次からの読み取りの見本になる)。AI の読み取りと同じなら「直さなかった例」
         $newRules = 0;
-        if (empty($_POST['learn_off'])) {
+        if (empty($_POST['learn_off']) && !is_demo($ME)) {
             ln_learn_add($UID, $site, (string)($draft['src'] ?? ''), (array)($draft['ai'] ?? []), $save, 'ai');
             $newRules = ln_rules_update($UID);   // 直したところがあれば、AI が「覚えたこと」にまとめる
         }
@@ -174,10 +176,12 @@ $text = (string)($_SESSION['ai_note_text'] ?? '');
 echo '<p class="muted">話し言葉のままで書いてください (🎤 音声入力も使えます)。AI がどの蜂場・巣箱か、メモか作業記録かタスク (これからやること) か、作業の種類・時間・作業した人、タスクの期限・担当者を読み取ります。記録する前に、ここで確かめて直せます。</p>'
     . '<form method="post" class="card form">' . csrf_field() . '<input type="hidden" name="act" value="parse">'
     . '<p><textarea name="text" rows="5" data-voice placeholder="例: 山の蜂場の1番、女王いた、卵あり、王台なし。Aさんと2人で給餌、糖液を全部の巣箱に、1時間。来週の土曜までに継箱を用意、Bさん担当">' . h($text) . '</textarea></p>'
-    . '<button type="submit">AI で読み取る</button> <span class="muted">(送った文は読み取りのため AI (Claude) に送られます。1日 ' . ai_day_max() . '回まで)</span></form>';
+    . '<button type="submit">AI で読み取る</button> <span class="muted">(送った文は読み取りのため AI (Claude) に送られます。' . ai_limit_text($ME) . ')</span></form>';
 
 // 手書きの記録の写真から
-if ($hasPhoto) {
+if (is_demo($ME) && !demo_editing()) {
+    echo '<p class="muted">デモ用アカウントでは、手書きの記録の写真からの読み取りと、AI が覚える機能は使えません。記録した内容は毎日初期状態に戻ります。</p>';
+} elseif ($hasPhoto) {
     $unsure = (array)($_SESSION['ai_note_unsure'] ?? []);
     echo '<div class="card"><p><b>📷 手書きの記録の写真から読み取った文です。</b> 上の欄で直してから「AI で読み取る」を押してください。記録したメモには、この写真を付けます。</p>'
         . '<p><img src="ai_note.php?img=1" alt="送った写真" style="max-width:100%;max-height:360px;border:1px solid #ccc"></p>';
@@ -257,12 +261,13 @@ if ($draft) {
         echo '<p><label>' . ($isWork ? 'メモ' : '内容の文') . '</label><textarea name="text[' . $i . ']" rows="3">' . h($r['text']) . '</textarea></p></div>';
     }
     if (!empty($draft['photo']) && $hasPhoto) echo '<p><label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" name="photo_attach" value="1" checked> 手書きの写真をメモに付ける</label></p>';
-    echo '<p><label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" name="learn_off" value="1"> この結果は AI に覚えさせない</label></p>'
-        . '<p><button type="submit">チェックした記録を記録する</button></p></form>'
+    if (!is_demo($ME)) echo '<p><label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" name="learn_off" value="1"> この結果は AI に覚えさせない</label></p>';
+    echo '<p><button type="submit">チェックした記録を記録する</button></p></form>'
         . '<form method="post" class="inl">' . csrf_field() . '<input type="hidden" name="act" value="reset"><button type="submit" class="link">読み取った結果を捨てる</button></form>';
 }
-// 3. 覚えたこと (決まりの一覧。毎回すべて AI に渡す)
-$rules = ln_rules_all($UID);
+// 3. 覚えたこと (決まりの一覧。毎回すべて AI に渡す)。デモ用アカウントでは出さない
+$rules = is_demo($ME) ? [] : ln_rules_all($UID);
+if (!is_demo($ME)) {
 echo '<h2 id="rules">AI が覚えたこと (' . count($rules) . '件)</h2>'
     . '<p class="muted">記録するときに直したところを、AI が「『いちばん』は 山の蜂場 / 1番 のこと」のような短い決まりにまとめて、ここにためます。読み取るたびに、すべて AI に渡します。'
     . 'まちがっている決まりは直すか消してください。自分で足すこともできます (' . LN_RULES_MAX . '件まで。古いものから消えます)。</p><div class="card form">';
@@ -277,9 +282,10 @@ if ($rules) echo '<form method="post" onsubmit="return window.confirm(\'覚え�
     . '<input type="hidden" name="act" value="rule_set"><input type="hidden" name="id" value="*"><button type="submit" class="link">すべて消す</button></form>';
 echo '</div>';
 
+}
 // 4. AI が覚えた例 (直した例。次からの読み取りの見本になる)
-$learn = array_reverse(ln_learn_all($UID));
-echo '<h2 id="learn">AI が覚えた例 (' . count($learn) . '件)</h2>'
+$learn = is_demo($ME) ? [] : array_reverse(ln_learn_all($UID));
+if (!is_demo($ME)) echo '<h2 id="learn">AI が覚えた例 (' . count($learn) . '件)</h2>'
     . '<p class="muted">記録するときに直した内容を覚えておき、次から読み取るとき、今回の文と似ている例 (直したものを先に ' . LN_LEARN_USE . '件まで) を見本として AI に渡します。'
     . 'あなたの書き方や巣箱の呼び方に、だんだん合ってきます。例はあなたの読み取りにだけ使います (チームのほかの人には使いません)。いらない例は消せます。</p>';
 if ($learn) {

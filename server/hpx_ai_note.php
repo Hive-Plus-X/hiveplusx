@@ -18,21 +18,43 @@ function ai_key_on(): bool
 }
 
 // 1人が1日に AI を使える回数を数える (画面と LINE の合計)。使えれば true
+//   デモ用アカウントは誰でも使えるので、デモ全体の回数 ($HPX_DEMO_AI_DAY_MAX) と 1つのブラウザの回数 ($HPX_DEMO_AI_USER_MAX、セッションで数える) の両方で止める
 function ai_quota_use(string $uid): bool
 {
-    global $HPX_AI_DAY_MAX;
-    $max = (int)($HPX_AI_DAY_MAX ?? 0) ?: 50;
-    $ok = false;
+    $demo = is_demo(user_get($uid));
+    $max = $demo ? ai_demo_day_max() : ai_day_max();
     $today = date('Y-m-d');
+    if ($demo) {
+        $s = $_SESSION['ai_demo_count'] ?? null;
+        $mine = is_array($s) && ($s[0] ?? '') === $today ? (int)($s[1] ?? 0) : 0;
+        if ($mine >= ai_demo_user_max()) return false;
+    }
+    $ok = false;
     json_update(data_dir() . '/ai_note_count.json', function (array $c) use ($uid, $max, $today, &$ok) {
         $c = array_filter($c, fn($v) => is_array($v) && ($v[0] ?? '') === $today);
         $n = (int)($c[$uid][1] ?? 0);
         if ($n < $max) { $ok = true; $c[$uid] = [$today, $n + 1]; }
         return $c;
     });
+    if ($ok && $demo) $_SESSION['ai_demo_count'] = [$today, $mine + 1];
     return $ok;
 }
 function ai_day_max(): int { global $HPX_AI_DAY_MAX; return (int)($HPX_AI_DAY_MAX ?? 0) ?: 50; }
+function ai_demo_day_max(): int { global $HPX_DEMO_AI_DAY_MAX; return max(0, (int)($HPX_DEMO_AI_DAY_MAX ?? 20)); }
+function ai_demo_user_max(): int { global $HPX_DEMO_AI_USER_MAX; return max(0, (int)($HPX_DEMO_AI_USER_MAX ?? 3)); }
+// デモ用アカウントで AI を使えるか (回数が 0 なら使えない。見るだけのときは demo_guard で止まる)
+function ai_demo_on(): bool { return ai_demo_day_max() > 0 && ai_demo_user_max() > 0; }
+// 回数の説明 (画面に出す)。$me はログイン中の人
+function ai_limit_text(?array $me): string
+{
+    return is_demo($me) ? 'デモ用アカウントでは1日 ' . ai_demo_user_max() . '回まで' : '1日 ' . ai_day_max() . '回まで';
+}
+// 回数を使い切ったときの文
+function ai_over_text(?array $me): string
+{
+    return is_demo($me) ? 'デモ用アカウントで今日 AI を使える回数を使い切りました (1人 ' . ai_demo_user_max() . '回・デモ全体で ' . ai_demo_day_max() . '回まで)。'
+        : '今日 AI を使える回数 (' . ai_day_max() . '回) を使い切りました。';
+}
 
 // 養蜂の用語集: 正しい言葉 => 音声入力で化けやすい書き方の例。AI に渡し、文を読むときに直してもらう。
 //   config.php の $HPX_AI_TERMS (同じ形の配列) で足せる。例 $HPX_AI_TERMS = ['ニホンミツバチ' => ['日本蜜蜂'], '待ち箱' => ['町箱', '待ちばこ']];

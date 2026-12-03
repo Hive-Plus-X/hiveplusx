@@ -174,20 +174,30 @@ function kb_ask(string $q): array
 
 // 質問と答えの控え (本人の分だけ、新しい順に20件)
 function kb_hist_path(string $uid): string { return account_dir($uid) . '/kb_hist.json'; }
-function kb_hist(string $uid): array { $v = json_load(kb_hist_path($uid))['h'] ?? []; return is_array($v) ? $v : []; }
-function kb_hist_add(string $uid, string $q, array $a): void
+// 質問の控え。デモ用アカウント ($sess = true) はみんなで使うので、ほかの人の質問が見えないようセッション (そのブラウザ) にだけ置く
+function kb_hist(string $uid, bool $sess = false): array
 {
-    json_update(kb_hist_path($uid), function (array $d) use ($q, $a) {
-        $h = is_array($d['h'] ?? null) ? $d['h'] : [];
+    $v = $sess ? ($_SESSION['kb_hist'] ?? []) : (json_load(kb_hist_path($uid))['h'] ?? []);
+    return is_array($v) ? $v : [];
+}
+function kb_hist_add(string $uid, string $q, array $a, bool $sess = false): void
+{
+    $add = function (array $h) use ($q, $a): array {
         array_unshift($h, ['id' => bin2hex(random_bytes(5)), 'at' => date('c'), 'q' => $q, 'a' => $a]);
-        $d['h'] = array_slice($h, 0, 20);
+        return array_slice($h, 0, 20);
+    };
+    if ($sess) { $_SESSION['kb_hist'] = $add(kb_hist($uid, true)); return; }
+    json_update(kb_hist_path($uid), function (array $d) use ($add) {
+        $d['h'] = $add(is_array($d['h'] ?? null) ? $d['h'] : []);
         return $d;
     });
 }
-function kb_hist_del(string $uid, string $id): void
+function kb_hist_del(string $uid, string $id, bool $sess = false): void
 {
-    json_update(kb_hist_path($uid), function (array $d) use ($id) {
-        $d['h'] = $id === '*' ? [] : array_values(array_filter(is_array($d['h'] ?? null) ? $d['h'] : [], fn($x) => ($x['id'] ?? '') !== $id));
+    $del = fn(array $h): array => $id === '*' ? [] : array_values(array_filter($h, fn($x) => ($x['id'] ?? '') !== $id));
+    if ($sess) { $_SESSION['kb_hist'] = $del(kb_hist($uid, true)); return; }
+    json_update(kb_hist_path($uid), function (array $d) use ($del) {
+        $d['h'] = $del(is_array($d['h'] ?? null) ? $d['h'] : []);
         return $d;
     });
 }

@@ -98,6 +98,8 @@ function hpx_settings_def(): array
         'HPX_DEMO_EMAIL' => ['g' => 'demo', 'l' => 'デモ用アカウントのメールアドレス', 't' => 'email', 'd' => '', 'hp' => 'このアカウントはパスワードを公開して誰でも試せます。空ならデモなし。'],
         'HPX_DEMO_READONLY' => ['g' => 'demo', 'l' => '見るだけにする (書き込みもできない)', 't' => 'bool', 'd' => false],
         'HPX_DEMO_RESET_HOUR' => ['g' => 'demo', 'l' => '毎日初期状態に戻す時刻', 't' => 'int', 'd' => 3, 'min' => 0, 'max' => 23, 'u' => '時'],
+        'HPX_DEMO_AI_DAY_MAX' => ['g' => 'demo', 'l' => 'デモで AI を使える回数 (デモ全体・1日)', 't' => 'int', 'd' => 20, 'min' => 0, 'max' => 1000, 'u' => '回', 'hp' => 'AIメモ・記録と質問をするの合計。0 ならデモでは AI を使えません。1回 数円〜十数円の利用料がかかります。'],
+        'HPX_DEMO_AI_USER_MAX' => ['g' => 'demo', 'l' => 'デモで1人 (1つのブラウザ) が1日に AI を使える回数', 't' => 'int', 'd' => 3, 'min' => 0, 'max' => 100, 'u' => '回'],
         'HPX_DEMO_DUMMY' => ['g' => 'demo', 'l' => 'センサの記録を見本の値で作る', 't' => 'bool', 'd' => true, 'hp' => 'オフなら届いた記録を使います。'],
         // 秘密
         'HPX_SMTP_PASS' => ['g' => 'secret', 'l' => 'メールサーバーのパスワード (Gmail ならアプリパスワード)', 't' => 'secret', 'd' => ''],

@@ -14,20 +14,20 @@ if (is_post()) {
     if ($act === 'ask') {
         $q = str_in('q', KB_Q_MAX);
         if (!ai_key_on() || !kb_load()) redirect(KB_PAGE);
-        if (is_demo($ME)) redirect(KB_PAGE, 'デモ用アカウントでは AI は使えません。');
+        if (is_demo($ME) && !ai_demo_on()) redirect(KB_PAGE, 'デモ用アカウントでは AI は使えません。');
         if ($q === '') redirect(KB_PAGE, '質問を入れてください。');
         $_SESSION['kb_q'] = $q;
-        if (!ai_quota_use($UID)) redirect(KB_PAGE, '今日 AI を使える回数 (' . ai_day_max() . '回) を使い切りました。');
+        if (!ai_quota_use($UID)) redirect(KB_PAGE, ai_over_text($ME));
         [$a, $err] = kb_ask($q);
         @file_put_contents(data_dir() . '/kb_ask.log', date('c') . " {$UID} " . ($a === null ? 'AI FAILED ' . $err : 'found=' . (int)$a['found'] . ' cites=' . count($a['cites'])) . "\n", FILE_APPEND);
         if ($a === null) redirect(KB_PAGE, 'いま AI で答えられませんでした。少し待ってもう一度押してください。');
-        kb_hist_add($UID, $q, $a);
+        kb_hist_add($UID, $q, $a, is_demo($ME));
         unset($_SESSION['kb_q']);
         redirect(KB_PAGE . '#ans');
     }
     if ($act === 'del') {
         $id = (string)($_POST['id'] ?? '');
-        if ($id === '*' || preg_match('/^[0-9a-f]{10}$/', $id)) kb_hist_del($UID, $id);
+        if ($id === '*' || preg_match('/^[0-9a-f]{10}$/', $id)) kb_hist_del($UID, $id, is_demo($ME));
         redirect(KB_PAGE, $id === '*' ? '質問の控えをすべて消しました。' : '');
     }
     redirect(KB_PAGE);
@@ -51,10 +51,10 @@ echo '<p class="muted">日本養蜂協会のウェブサイトと、協会が公
     . '<form method="post" class="card form">' . csrf_field() . '<input type="hidden" name="act" value="ask">'
     . '<p><textarea name="q" rows="3" maxlength="' . KB_Q_MAX . '" data-voice placeholder="例: ヘギイタダニの寄生率はどうやって調べる? / 越冬前の給餌の量は? / 電気柵の電圧はどのくらい必要?">' . h((string)($_SESSION['kb_q'] ?? '')) . '</textarea></p>'
     . '<button type="submit" onclick="this.disabled=true;this.textContent=\'資料を探して答えています… (30秒ほど)\';this.form.submit()">質問をする</button> '
-    . '<span class="muted">(質問は AI (Claude) に送られます。AIメモ・記録と合わせて1日 ' . ai_day_max() . '回まで)</span></form>';
+    . '<span class="muted">(質問は AI (Claude) に送られます。AIメモ・記録と合わせて' . ai_limit_text($ME) . ')</span></form>';
 echo voice_js();
 
-$hist = kb_hist($UID);
+$hist = kb_hist($UID, is_demo($ME));
 foreach ($hist as $k => $x) {
     $a = (array)($x['a'] ?? []);
     echo '<div class="card"' . ($k === 0 ? ' id="ans"' : '') . '>'
