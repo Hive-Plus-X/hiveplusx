@@ -190,6 +190,14 @@ $st = '最後に届いた写真 ' . ($last ? h(date('n/j H:i', $last)) . ' (' . 
     . (isset($c['w']) ? ' ・ ' . (int)$c['w'] . '×' . (int)$c['h'] : '')
     . (isset($c['fw']) ? ' ・ ファーム v' . intdiv((int)$c['fw'], 100) . '.' . sprintf('%02d', (int)$c['fw'] % 100) : '')
     . ' ・ ' . $iv . '分ごと ' . $h0 . '〜' . $h1 . '時';
+// 撮れなかった・撮り直した (HPX-CAM v1.12 から。今日の分だけ)
+$todayD = date('Ymd', $now);
+$errLbl = ['init' => 'カメラを始められない', 'shot' => '撮り直しても撮れない'];
+if (($c['errd'] ?? '') === $todayD && (int)($c['errn'] ?? 0) > 0)
+    $st .= ' ・ <span class="ng">今日 撮れなかった ' . (int)$c['errn'] . '回 (最後 ' . h(date('H:i', (int)($c['errt'] ?? 0))) . '、'
+        . h($errLbl[(string)($c['err'] ?? '')] ?? (string)($c['err'] ?? '')) . ')</span>';
+if (($c['rtd'] ?? '') === $todayD && (int)($c['rtn'] ?? 0) > 0)
+    $st .= ' ・ 今日 撮り直して撮れた ' . (int)$c['rtn'] . '回';
 echo '<p class="muted" style="margin:0 0 .4em">' . $st . '</p>';
 
 // 最近の大きな変化 (hpx_cam_watch.php の記録。知らせたものだけ、3日以内)
