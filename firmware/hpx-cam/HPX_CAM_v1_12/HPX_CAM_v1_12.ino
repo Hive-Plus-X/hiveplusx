@@ -39,6 +39,8 @@
 //     決まった短い値にして撮る (まっ暗で1枚に時間がかかりすぎ、4秒であきらめられていたとみられるため。写真は暗くなる)
 //   * 撮り直して撮れた写真は rt=1 を付けて送る。撮れなかったときは、写真の代わりに err=<理由> だけを送る
 //     (init = カメラを始められない、shot = 撮り直しても撮れない)。HPX-note のカメラのページに出る (cam_upload.php の新しい版が要る)
+//   * PSRAM が使えない書き込み方 (ツール → PSRAM が OPI PSRAM でない) のときは、写真の大きさを SVGA までにする
+//     (2026-12-04 TARO の書き込みで PSRAM が無く、QXGA の写真が小さい入れ物に入りきらず「FB-OVF」が続いていた)
 //   * ほかは v1.11 と同じ
 //
 // v1.11 (2026-11-30 TARO: 電池が7日でなくなった。眠っている間に約30mA 流れていた。Sense 基板を外すと 0.08mA、
@@ -544,6 +546,9 @@ void camApply()
   if (!s) return;
   framesize_t want = frameSize(shotSize());
   if (s->id.PID == OV2640_PID && want == FRAMESIZE_QXGA) want = FRAMESIZE_UXGA;
+  // v1.12: PSRAM が使えない (ツール → PSRAM が OPI PSRAM になっていない) ときは、写真の入れ物が小さいので SVGA まで
+  //        (大きいままだと入りきらず「cam_hal: FB-OVF」がずっと出て撮れない)
+  if (!psramFound() && want > FRAMESIZE_SVGA) { want = FRAMESIZE_SVGA; Serial.println("PSRAM が無いので SVGA で撮る"); }
   s->set_framesize(s, want);
   s->set_vflip(s, flipV() ? 1 : 0);
   s->set_hmirror(s, mirrorH() ? 1 : 0);   // 左右 (v1.07 から選べる)
