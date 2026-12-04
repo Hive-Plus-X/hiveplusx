@@ -4,6 +4,7 @@
 //   ・トークに6けたの連携コードが届いた → そのアカウントに LINE を連携する (返事を送る。返事は月の通数に数えられない)
 //   ・ブロックされた (unfollow) → 連携を外す
 //   ・連携した人のそれ以外の文 → AI で読み取って HPX-note のメモ・作業記録にする (hpx_line_note.php。config に $HPX_AI_KEY があるときだけ)
+//     養蜂の質問 (「質問」で始まる文や、AI が質問だと読んだ文) には、日本養蜂協会の資料の中だけから AI が短く答える (画面の「質問をする」と同じしくみ)
 //   ・連携した人の写真 → 手書きの記録として AI で文字を読み取り、確かめてもらってから記録する (同じく $HPX_AI_KEY があるときだけ)
 //   それ以外 (連携していない人・AI を使わない設定) のメッセージには何もしない (LINE公式アカウントのチャットで、人が返事できるように)。
 declare(strict_types=1);
@@ -59,9 +60,9 @@ if (!$notes) {
 
 // AI で読み取るのは数秒かかるので、先に LINE へ「受け取った」と答えてから続ける
 $hasPhoto = in_array(true, array_map(fn($n) => $n[4] !== '', $notes), true);
-foreach ($notes as [$to]) line_api('/v2/bot/chat/loading/start', ['chatId' => $to, 'loadingSeconds' => $hasPhoto ? 60 : 20]);   // トークに「…」を出す
+foreach ($notes as [$to]) line_api('/v2/bot/chat/loading/start', ['chatId' => $to, 'loadingSeconds' => 60]);   // トークに「…」を出す (60秒まで)
 ignore_user_abort(true);
-@set_time_limit($hasPhoto ? 240 : 90);   // 写真は、文字を読む + 記録に分ける の2回 AI を使うので長めに
+@set_time_limit($hasPhoto ? 240 : 200);   // 写真は、文字を読む + 記録に分ける の2回 AI を使うので長め。質問も、記録か読む + 探す言葉 + 答え の3回になることがある
 http_response_code(200);
 header('Content-Type: text/plain');
 header('Content-Length: 2');

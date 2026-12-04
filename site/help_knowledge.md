@@ -36,7 +36,7 @@ HPX-note は、HPX-Server を置いたサーバーで動くウェブアプリで
 - お問い合わせフォーム: https://hiveplusx.com/contact.php (メールでお返事します)
 - フォーラム: https://github.com/Hive-Plus-X/hiveplusx/discussions (GitHub のアカウントが必要。ほかの方の参考にもなります)
 - 不具合の報告や改良の提案: GitHub の Issue (https://github.com/Hive-Plus-X/hiveplusx/issues)
-- LINE公式アカウント (https://line.me/R/ti/p/@222xdxtk) では、トークでの質問は受け付けていません (新しい機器や更新のお知らせと、HPX-note と連携した人のお知らせ・記録に使います)
+- LINE公式アカウント (https://line.me/R/ti/p/@222xdxtk) では、HPX へのお問い合わせ (トークでの質問) は受け付けていません (新しい機器や更新のお知らせと、HPX-note と連携した人のお知らせ・記録に使います)。HPX-note と LINE を連携した人は、「質問」で始めて送ると、養蜂の質問に日本養蜂協会の資料をもとに AI が短く答えます (HPX-note の「質問をする」と同じしくみ)
 
 <!-- ここから下は、これまでの質問と答えを分類した Q&A です (2026-11-18 TARO 確認)。 -->
 

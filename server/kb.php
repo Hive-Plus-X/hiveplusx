@@ -58,7 +58,7 @@ $hist = kb_hist($UID, is_demo($ME));
 foreach ($hist as $k => $x) {
     $a = (array)($x['a'] ?? []);
     echo '<div class="card"' . ($k === 0 ? ' id="ans"' : '') . '>'
-        . '<p style="margin:.2em 0"><b>Q.</b> ' . nl((string)($x['q'] ?? '')) . ' <span class="muted">' . h(date('n/j H:i', strtotime((string)($x['at'] ?? '')) ?: time())) . '</span></p>'
+        . '<p style="margin:.2em 0"><b>Q.</b> ' . nl((string)($x['q'] ?? '')) . ' <span class="muted">' . h(date('n/j H:i', strtotime((string)($x['at'] ?? '')) ?: time())) . (($a['via'] ?? '') === 'line' ? ' LINE で質問 (短い答え)' : '') . '</span></p>'
         . '<p style="margin:.5em 0;line-height:1.9"><b>A.</b> ' . nl((string)($a['answer'] ?? '')) . '</p>';
     $cites = (array)($a['cites'] ?? []);
     if ($cites) {
@@ -66,6 +66,7 @@ foreach ($hist as $k => $x) {
         foreach ($cites as $c) echo '<li><a href="' . h((string)($c[1] ?? '')) . '" target="_blank" rel="noopener">' . h((string)($c[0] ?? '')) . '</a></li>';
         echo '</ul>';
     }
+    if (($a['via'] ?? '') === 'line') echo '<button type="button" class="link" data-q="' . h((string)($x['q'] ?? '')) . '" onclick="var t=document.querySelector(\'textarea[name=q]\');t.value=this.dataset.q;t.focus();window.scrollTo(0,0)">画面でくわしく聞き直す</button> ';
     echo '<form method="post" class="inl">' . csrf_field() . '<input type="hidden" name="act" value="del"><input type="hidden" name="id" value="' . h((string)($x['id'] ?? '')) . '">'
         . '<button type="submit" class="link">この質問を消す</button></form></div>';
     if ($k === 0 && count($hist) > 1) echo '<h2>前の質問</h2>';

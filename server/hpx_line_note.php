@@ -9,6 +9,8 @@
 //   ・巣箱が分からない・作業の時間が分からないときは、記録する前に LINE で聞き返す (番号や「30分」で答える)
 //   ・「取り消し」と送ると、LINE で最後に記録したものを消す (30分以内)
 //   ・「使い方」と送ると、送り方の例を返す
+//   ・養蜂の質問 (「質問」で始める、または AI が質問だと読んだ文) には、画面の「質問をする」(hpx_kb.php) と同じしくみで、
+//     日本養蜂協会の資料の中だけから AI が答える。LINE では画面より短く (150字くらい) 答え、出典を後ろに付ける。答えは画面の「質問をする」の控えにも残す
 //   ・手書きの記録の写真を送ると、AI が文字を読み取り、読み取った文と記録する内容を返す。「OK」と送るまで記録しない
 //     (直すところは文で送る → 読み直す。読みにくかった所は一覧にして確かめてもらう。記録したメモには元の写真を付ける)
 //   ・書き先は、ふつうの画面と同じ (蜂場の持ち主のフォルダ)。記録には via = 'line' を付ける
@@ -20,11 +22,13 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/hpx_ai_note.php';
+require_once __DIR__ . '/hpx_kb.php';
 
 const LN_PENDING_MIN = 30;    // 聞き返したことに答えられる時間 (分)
 const LN_UNDO_MIN = 30;       // 「取り消し」できる時間 (分)
 const LN_ASK_MAX = 20;        // 聞き返すときに並べる候補の数の上限
 const LN_PHOTO_MIN = 60;      // 写真の読み取りを「OK」で記録できる時間 (分)
+const LN_Q_CITES = 2;        // LINE の答えに付ける出典の数の上限
 const LN_OK_WORDS = ['ok', 'オーケー', 'おけ', 'はい', 'いいよ', 'いいです', 'よい', '良い', 'よし', '記録', '記録する', '記録して', '保存', 'お願いします', 'おねがいします', '👍'];
 
 function ln_state_path(): string { return data_dir() . '/line_note_state.json'; }
@@ -141,7 +145,9 @@ function ln_help(): string
     return "LINE で送った文を、HPX-note のメモ・作業記録・タスクにします。\n話し言葉のままで大丈夫です (スマホのキーボードのマイクで声を文字にして送れます)。\n\n"
         . "送り方の例:\n・山の蜂場の1番、女王いた、卵あり、王台なし、30分\n・きのう里の蜂場で給餌、糖液を全部の巣箱に、1時間\n・2番の巣箱の前にスズメバチが10匹くらい\n・来週の土曜までに山の蜂場に継箱を用意、鈴木さん担当 (タスク)\n\n"
         . "手書きの記録 (ノートや記録用紙) は、写真を送ってください。文字を読み取って、記録する前に確かめてもらいます。\n\n"
-        . "蜂場や巣箱が分からないときは聞き返します。\n「取り消し」… 最後に記録したものを消す (" . LN_UNDO_MIN . "分以内)\n「使い方」… この説明\n\n"
+        . "蜂場や巣箱が分からないときは聞き返します。\n\n"
+        . "養蜂の質問もできます。日本養蜂協会の資料の中から、AI が短く答えます。\n「質問」を先に付けると、記録とまちがえません。\n・質問 ダニの寄生率はどう調べる?\n・質問 越冬前の給餌の量は?\n\n"
+        . "「取り消し」… 最後に記録したものを消す (" . LN_UNDO_MIN . "分以内)\n「使い方」… この説明\n\n"
         . "記録した内容は HPX-note で見られます。\n" . site_url('memo.php');
 }
 
@@ -158,6 +164,11 @@ function line_note_handle(string $to, string $raw): string
     $pending = (is_array($st['pending'] ?? null) && (int)($st['pexp'] ?? 0) > time()) ? $st['pending'] : null;
 
     if (in_array($cmd, ['使い方', 'つかいかた', 'ヘルプ', 'help'], true)) return ln_help();
+    // 「質問」で始まる文は質問として答える (聞き返し中・写真の確認中でも、そのまま続けられるように状態は変えない)
+    if (($q = ln_question_of($text)) !== null) {
+        if ($q === '') return "「質問 ダニの寄生率はどう調べる?」のように、「質問」の後ろに聞きたいことを続けて送ってください。";
+        return line_question($q, false) . ($pending ? "\n\n(前の" . (!empty($pending['confirm']) ? '写真の確認' : '聞き返し') . "は、そのまま続けられます)" : '');
+    }
     if (in_array($cmd, ['取り消し', '取消', '取消し', 'とりけし', '取り消す', '消して'], true)) {
         $last = (is_array($st['last'] ?? null) && (int)($st['lexp'] ?? 0) > time()) ? $st['last'] : [];
         if (!$last) return "取り消せる記録がありません (LINE で記録してから " . LN_UNDO_MIN . "分以内だけ取り消せます)。\n前の記録は HPX-note の画面で消してください。";
@@ -226,17 +237,49 @@ function line_note_handle(string $to, string $raw): string
     // AI を使う回数の上限 (1人1日。画面の AIメモ・記録と合わせて)
     if (!ai_quota_use($UID)) return "今日 AI で記録できる回数 (" . ai_day_max() . "回) を使い切りました。HPX-note の画面で入力してください。\n" . site_url('memo.php');
 
-    [$recs, $notRec, $note] = ln_parse($site, $text);
+    [$recs, $notRec, $note, $isQ] = ln_parse($site, $text);
     if ($recs === null) {
         @file_put_contents(data_dir() . '/line_note.log', date('c') . " {$UID} AI FAILED {$note}\n", FILE_APPEND);
         return "ごめんなさい、いま読み取りができませんでした。少し待ってもう一度送るか、HPX-note の画面で入力してください。\n" . site_url('memo.php');
     }
     @file_put_contents(data_dir() . '/line_note.log', date('c') . " {$UID} records=" . count($recs) . "\n", FILE_APPEND);
+    // 記録が無く、養蜂の質問だった → 質問として答える (AI の回数は、上で数えた1回だけ)
+    if (!$recs && $isQ) return line_question(mb_substr($text, 0, KB_Q_MAX), true);
     if (!$recs) {
-        return $notRec ? "メモや作業記録として送るときは、どの蜂場・巣箱で、何を見た・何をしたかを書いてください。\n送り方の例は「使い方」と送ると出ます。"
+        return $notRec ? "メモや作業記録として送るときは、どの蜂場・巣箱で、何を見た・何をしたかを書いてください。\n養蜂の質問は「質問」を先に付けて送ってください (例「質問 越冬前の給餌の量は?」)。\n送り方の例は「使い方」と送ると出ます。"
             : "記録にする内容が読み取れませんでした。" . ($note !== '' ? "\n(" . $note . ')' : '') . "\n送り方の例は「使い方」と送ると出ます。";
     }
-    return ln_finish($to, $site, $recs, $note, $text, $recs);
+    $msg = ln_finish($to, $site, $recs, $note, $text, $recs);
+    // 記録と質問が一緒だったら、記録だけにして、質問は分けて送ってもらう (1通で2つ答えると長くなるので)
+    return $isQ ? $msg . "\n\n質問も入っていたようです。答えてほしいときは「質問」を先に付けて、質問だけを送ってください。" : $msg;
+}
+
+// ====================================================================
+// 養蜂の質問に答える (画面の「質問をする」と同じしくみ、答えは短く)
+// ====================================================================
+
+// 「質問」「Q」で始まる文なら、その後ろ (質問の文) を返す。ちがえば null
+function ln_question_of(string $text): ?string
+{
+    if (!preg_match('/^(?:質問|しつもん|[QＱqｑ](?=[\s:：.、。]|$))[\s:：.、。!！]*(.*)$/us', $text, $m)) return null;
+    return mb_substr(trim($m[1]), 0, KB_Q_MAX);
+}
+
+// 質問に答えて、LINE の返事の文を返す。$counted: AI の回数をもう数えたか (記録として読んだ後に質問と分かったとき)
+function line_question(string $q, bool $counted): string
+{
+    global $UID;
+    if (!kb_load()) return "質問に答えるための資料が、このサーバーにまだ入っていません。\n(サーバー管理者が資料のデータを入れると使えます)";
+    if (!$counted && !ai_quota_use($UID)) return "今日 AI を使える回数 (" . ai_day_max() . "回) を使い切りました。明日また送ってください。";
+    [$a, $err] = kb_ask($q, true);
+    @file_put_contents(data_dir() . '/kb_ask.log', date('c') . " {$UID} line " . ($a === null ? 'AI FAILED ' . $err : 'found=' . (int)$a['found'] . ' cites=' . count($a['cites'])) . "\n", FILE_APPEND);
+    if ($a === null) return "ごめんなさい、いま答えられませんでした。少し待ってもう一度送ってください。";
+    $a['via'] = 'line';
+    kb_hist_add($UID, $q, $a);   // 画面の「質問をする」の控えにも残す (画面からくわしく聞き直せる)
+    $o = (string)$a['answer'];
+    $cites = array_slice((array)$a['cites'], 0, LN_Q_CITES);
+    if ($cites) $o .= "\n\n📖 出典\n・" . implode("\n・", array_map(fn($c) => (string)$c[0], $cites));
+    return $o . "\n\nくわしい答え・出典のページは画面で:\n" . site_url('kb.php');
 }
 
 // 決まっていないことがあれば聞き返し、全部決まれば書いて返事をする

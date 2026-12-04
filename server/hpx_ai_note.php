@@ -223,7 +223,7 @@ function ln_schema(array $codes, array $workTypes, array $memoTags, array $pcode
         'task_due' => ['type' => 'string'],
         'task_tags' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => $taskTags ?: ['']]],
     ]);
-    return $obj(['records' => ['type' => 'array', 'items' => $rec], 'not_a_record' => ['type' => 'boolean'], 'note' => ['type' => 'string']]);
+    return $obj(['records' => ['type' => 'array', 'items' => $rec], 'not_a_record' => ['type' => 'boolean'], 'question' => ['type' => 'boolean'], 'note' => ['type' => 'string']]);
 }
 
 function ln_system(): string
@@ -264,6 +264,7 @@ function ln_system(): string
 - ダニの調査 (シュガーロールなど) の数は mite_method・mite_bees (調べた蜂の数)・mite_count (ダニの数)。無ければ空文字と 0。
 - minutes はかかった分。「1時間半」なら 90。start・end は HH:MM (言っていなければ空)。メモ (kind=memo) でも、出来事の時刻 (「朝9時ごろスズメバチが来た」など) が分かれば start に入れる。people は作業した人数 (workers の数より多いこともある。分からなければ 0)。honey_kg は採蜜量 kg (無ければ 0)。
 - 記録ではない文 (あいさつ・質問・お礼など) なら records を空にして not_a_record を true にする。
+- question は、文の中に養蜂についての質問 (やり方・原因・時期などを聞いている。例「ダニの寄生率はどう調べる?」「王台があったらどうしたらいい?」) があれば true。記録と質問が両方あれば、記録は records に入れて question も true。あいさつ・お礼・アプリの使い方を聞くだけなら false。
 - note には、読み取れなかったことや迷ったことがあれば一言で書く (無ければ空)。
 
 この人について覚えたこと・前に確かめた例:
@@ -287,7 +288,7 @@ function ln_terms_text(): string
     return $o;
 }
 
-// AI で読み取る。[記録の配列 または null, 記録ではない文か, 説明]
+// AI で読み取る。[記録の配列 または null, 記録ではない文か, 説明, 養蜂の質問が入っているか (LINE で質問に答えるのに使う)]
 function ln_parse(array $site, string $text): array
 {
     $targets = ln_targets($site);
@@ -308,10 +309,10 @@ function ln_parse(array $site, string $text): array
         . (($ex = ln_learn_text($GLOBALS['UID'], $text)) !== '' ? "\nこの人の前の例 (今回の文と似ているもの):\n" . $ex : '')
         . "\n送られた文:\n" . mb_substr($text, 0, LN_TEXT_MAX);
     [$j, $err] = ai_json(ln_system(), $user, ln_schema(array_keys($targets), $workTypes, $memoTags, array_keys($people), $taskTags));
-    if ($j === null) return [null, false, $err];
+    if ($j === null) return [null, false, $err, false];
     $recs = [];
     foreach ((array)($j['records'] ?? []) as $r) if (is_array($r)) $recs[] = ln_clean($r, $targets, $workTypes, $people, $taskTags);
-    return [$recs, !empty($j['not_a_record']), trim((string)($j['note'] ?? ''))];
+    return [$recs, !empty($j['not_a_record']), trim((string)($j['note'] ?? '')), !empty($j['question'])];
 }
 
 // AI の答えを確かめて、記録の形にする (対象は蜂場id・巣箱id に戻す)
