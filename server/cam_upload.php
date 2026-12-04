@@ -6,6 +6,9 @@
 //   返事 (JSON): {"ok":true, "saved":1, "iv":10, "h0":5, "h1":19, "now":<サーバーの時刻>}
 //     iv = 撮影の間隔 (分)、h0〜h1 = 撮影する時間帯 (時)。カメラのページで変えられ、次の撮影から使う。now は時計合わせ用
 //     sz = 写真の大きさ (0=SVGA 1=XGA 2=UXGA 3=QXGA)。カメラのページで選んだときだけ付ける。無ければカメラの管理画面の設定のまま
+//   撮れなかったとき (HPX-CAM v1.12 から): 本文なしで &err=<理由> (init = カメラを始められない、shot = 撮り直しても撮れない)。
+//     cam.json に err・errt・errn (その日の回数)・errd を残し、カメラのページに出す。返事は同じ (時計・撮影の間隔)
+//   撮り直して撮れた写真には &rt=1 が付く。cam.json に rtn (その日の回数)・rtd を残す
 //   同じカメラ・同じ撮影時刻の写真がもうあれば、保存せずに ok を返す (送り直しで二重にならない)
 declare(strict_types=1);
 require __DIR__ . '/hpx_cam.php';
@@ -49,6 +52,28 @@ $reply = function (int $saved) use (&$c, $now): string {
 
 // デモ用アカウントには保存しない (カメラには受け取ったと返す)
 if ($uid === demo_uid()) { echo $reply(0); exit; }
+
+// --- 撮れなかった知らせ (HPX-CAM v1.12 から。写真なし) ---
+$err = preg_replace('/[^a-z0-9_-]/', '', strtolower((string)($_GET['err'] ?? ''))) ?? '';
+if ($err !== '') {
+    if (!is_dir($dir)) { echo $reply(0); exit; }   // まだ写真が一度も届いていないカメラは記録しない
+    $tc = isset($_GET['tc']) && is_numeric($_GET['tc']) ? round((float)$_GET['tc'], 1) : null;
+    if ($tc !== null && ($tc < -40 || $tc > 125)) $tc = null;
+    $today = date('Ymd', $now);
+    cam_update($uid, $id, function (array $x) use (&$c, $now, $err, $today) {
+        $x['err'] = substr($err, 0, 16);
+        $x['errt'] = $now;
+        $x['errn'] = (($x['errd'] ?? '') === $today ? (int)($x['errn'] ?? 0) : 0) + 1;
+        $x['errd'] = $today;
+        if (isset($_GET['bv']) && is_numeric($_GET['bv'])) $x['bv'] = round((float)$_GET['bv'], 2);
+        if (isset($_GET['fw']) && ctype_digit((string)$_GET['fw']) && (int)$_GET['fw'] > 0 && (int)$_GET['fw'] < 100000) $x['fw'] = (int)$_GET['fw'];
+        $c = $x;
+        return $x;
+    });
+    @file_put_contents($dir . '/status.csv', $now . ',' . ($c['bv'] ?? '') . ',' . (isset($_GET['rssi']) && is_numeric($_GET['rssi']) ? (int)$_GET['rssi'] : '') . ',' . ($tc ?? '') . "\n", FILE_APPEND);
+    echo $reply(0);
+    exit;
+}
 
 // --- 本文 (JPEG) ---
 $raw = file_get_contents('php://input', false, null, 0, CAM_MAX_BYTES + 1);
@@ -107,6 +132,12 @@ cam_update($uid, $id, function (array $x) use (&$c, &$hotMsg, $now, $t, $core, $
     } else unset($x['tc'], $x['tct']);
     if (($x['name'] ?? '') === '' && $name !== '') $x['name'] = mb_substr($name, 0, 30);   // 名前はページで付けたものを優先
     if (!isset($x['created'])) $x['created'] = $now;
+    // 撮り直して撮れた (HPX-CAM v1.12 から)。その日の回数
+    if (!empty($_GET['rt'])) {
+        $td = date('Ymd', $now);
+        $x['rtn'] = (($x['rtd'] ?? '') === $td ? (int)($x['rtn'] ?? 0) : 0) + 1;
+        $x['rtd'] = $td;
+    }
     // 古い写真の整理は1日1回
     if (($x['gc'] ?? '') !== date('Ymd', $now)) { cam_gc($dir, $now); $x['gc'] = date('Ymd', $now); }
     $c = $x;
