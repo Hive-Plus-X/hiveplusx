@@ -51,7 +51,7 @@ echo '<p class="muted">日本養蜂協会のウェブサイトと、協会が公
     . '<form method="post" class="card form">' . csrf_field() . '<input type="hidden" name="act" value="ask">'
     . '<p><textarea name="q" rows="3" maxlength="' . KB_Q_MAX . '" data-voice placeholder="例: ヘギイタダニの寄生率はどうやって調べる? / 越冬前の給餌の量は? / 電気柵の電圧はどのくらい必要?">' . h((string)($_SESSION['kb_q'] ?? '')) . '</textarea></p>'
     . '<button type="submit" onclick="this.disabled=true;this.textContent=\'資料を探して答えています… (30秒ほど)\';this.form.submit()">質問をする</button> '
-    . '<span class="muted">(質問は AI (Claude) に送られます。AIメモ・記録と合わせて' . ai_limit_text($ME) . ')</span></form>';
+    . '<span class="muted">(質問は AI (Claude) に送られます。AIメモ・記録と合わせて' . ai_limit_text($ME) . ')</span>' . line_hint_html() . '</form>';
 echo voice_js();
 
 $hist = kb_hist($UID, is_demo($ME));

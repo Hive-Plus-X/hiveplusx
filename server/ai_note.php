@@ -176,7 +176,7 @@ $text = (string)($_SESSION['ai_note_text'] ?? '');
 echo '<p class="muted">話し言葉のままで書いてください (🎤 音声入力も使えます)。AI がどの蜂場・巣箱か、メモか作業記録かタスク (これからやること) か、作業の種類・時間・作業した人、タスクの期限・担当者を読み取ります。記録する前に、ここで確かめて直せます。</p>'
     . '<form method="post" class="card form">' . csrf_field() . '<input type="hidden" name="act" value="parse">'
     . '<p><textarea name="text" rows="5" data-voice placeholder="例: 山の蜂場の1番、女王いた、卵あり、王台なし。Aさんと2人で給餌、糖液を全部の巣箱に、1時間。来週の土曜までに継箱を用意、Bさん担当">' . h($text) . '</textarea></p>'
-    . '<button type="submit">AI で読み取る</button> <span class="muted">(送った文は読み取りのため AI (Claude) に送られます。' . ai_limit_text($ME) . ')</span></form>';
+    . '<button type="submit">AI で読み取る</button> <span class="muted">(送った文は読み取りのため AI (Claude) に送られます。' . ai_limit_text($ME) . ')</span>' . line_hint_html() . '</form>';
 
 // 手書きの記録の写真から
 if (is_demo($ME) && !demo_editing()) {

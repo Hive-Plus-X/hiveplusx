@@ -439,7 +439,7 @@ echo '<div id="todo"></div>';
 $open = todo_sort(array_values(array_filter($works['todos'], fn($t) => empty($t['done']) && ($fa === '' || in_array($t['apiary'] ?? '', [$fa, ''], true)))));
 $nt = parse_target($site, (string)($_GET['new_todo'] ?? ''));
 echo '<details id="todo-form"' . ($nt ? ' open' : '') . '><summary><b>＋ タスクを追加</b></summary><div class="card">'
-    . todo_form($nt ? ['apiary' => $nt[0], 'hive' => $nt[1]] : ['apiary' => $fa], $site, $selfUrl([], 'todo')) . '</div></details>';
+    . todo_form($nt ? ['apiary' => $nt[0], 'hive' => $nt[1]] : ['apiary' => $fa], $site, $selfUrl([], 'todo')) . line_hint_html() . '</div></details>';
 // コピー(「コピー」を押したときだけ出す)
 $cp = null;
 foreach ($works['todos'] as $t) if (($t['id'] ?? '') === (string)($_GET['copy'] ?? '')) $cp = $t;
@@ -621,7 +621,7 @@ echo '<div id="log"></div>';
 $nl = parse_target($site, (string)($_GET['new_log'] ?? ''));
 echo '<details id="log-form"' . ($nl ? ' open' : '') . '><summary><b>＋ 作業を記録</b></summary><div class="card">'
     . log_form($nl ? ['apiary' => $nl[0], 'hive' => $nl[1], 'note' => mb_substr((string)($_GET['note'] ?? ''), 0, 200)] : ['apiary' => $fa], $site, $selfUrl([], 'log'))
-    . '</div></details>';
+    . line_hint_html() . '</div></details>';
 
 if ($month === 'all') {   // すべての月: 今月へ戻るボタンと「すべて」
     $curM = date('Y-m', $now);

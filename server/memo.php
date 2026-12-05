@@ -384,7 +384,7 @@ $fromQr = isset($site['hives'][$qr]);
 if ($fromQr) $nt = $site['hives'][$qr]['apiary'] . '|' . $qr;
 $pre = parse_target($site, $nt) ?? ['', ''];   // 対象の初期は「すべて」(蜂場・巣箱のページから来たときはその対象)
 echo '<details id="memo-form"' . ($nt !== '' ? ' open' : '') . '><summary>＋ メモを書く</summary><div class="card">'
-    . memo_form(['apiary' => $pre[0], 'hive' => $pre[1], 'type' => $fromQr ? '内検' : ''], $site, $selfUrl()) . '</div></details>';
+    . memo_form(['apiary' => $pre[0], 'hive' => $pre[1], 'type' => $fromQr ? '内検' : ''], $site, $selfUrl()) . line_hint_html() . '</div></details>';
 if ($fromQr) echo '<script>document.getElementById("memo-form").scrollIntoView();</script>';
 
 // ---- メモ検索(蜂場・巣箱はプルダウン。選んだらすぐ絞り込む) ----
