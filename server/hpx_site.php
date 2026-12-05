@@ -716,7 +716,7 @@ function voice_js(): string
     var msg = document.createElement('span'); msg.className = 'vmsg';
     btn.onclick = function(){ start(ta, btn, msg); };
     row.appendChild(btn); row.appendChild(msg);
-    ta.parentNode.insertBefore(row, ta);
+    ta.parentNode.insertBefore(row, ta.hasAttribute('data-voice-below') ? ta.nextSibling : ta);   // data-voice-below なら欄の下に (AIメモ・記録)
   });
   // 保存するときは止める
   document.addEventListener('submit', stop, true);
