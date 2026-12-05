@@ -348,8 +348,7 @@ function memo_mite_chart(array $site, array $memos, string $fa, string $fh, int 
     foreach (M_MITE_PERIODS as $d => $lb) $o .= '<a href="' . $sel(['mp' => $d === 365 ? '' : (string)$d]) . '"' . ($d === $days ? ' class="on"' : '') . '>' . $lb . '</a>';
     $o .= '</div>';
     if (!$groups) {
-        return $o . '<p class="muted">検査ミツバチ数とダニ数を入れたダニ調査の記録が、この期間にはありません。'
-            . '内容「内検」のメモの「ダニ調査」に両方入れるとグラフになります。</p></div></details>';
+        return $o . '<p class="muted">ダニ調査の記録がこの期間にありません。</p></div></details>';
     }
     // 名前: 巣箱で絞り込んだときは巣箱名だけ、蜂場で絞り込んだときは巣箱名、すべてのときは「蜂場 / 巣箱」
     $series = []; $leg = ''; $i = 0; $first = $now;
