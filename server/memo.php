@@ -375,7 +375,7 @@ function memo_mite_chart(array $site, array $memos, string $fa, string $fh, int 
 }
 
 page_head('メモ - ' . S_TITLE, 'memo.php');
-echo '<p class="muted" style="font-size:.85em;margin:0 0 .5em">内検の記録、蜂の異常、外敵、開花植物などについて記載</p>' . flash_html();
+echo '<p class="muted" style="font-size:.85em;margin:0 0 .5em">ミツバチと自然のことについて記載・内検記録も</p>' . flash_html();
 
 // ---- 新しいメモ ----
 $nt = (string)($_GET['new'] ?? '');
