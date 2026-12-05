@@ -694,8 +694,8 @@ foreach ($tiles as $aid => $a) {
     }
     echo '<dt>蜂場の温湿度</dt><dd>' . ($thTxt ? implode('<br>', $thTxt) : '<span class="muted">未設定</span>') . '</dd>';
     echo bear_detail_html(site_dir_of((string)$a['_o']), (string)$aid, $a, $now);
+    if (($a['note'] ?? '') !== '') echo '<dt>蜂場の説明・備考</dt><dd>' . nl((string)$a['note']) . '</dd>';
     echo '</dl>';
-    if (($a['note'] ?? '') !== '') echo '<p>' . nl((string)$a['note']) . '</p>';
 
     echo '<h3 style="margin-top:.8em">最近のメモ</h3>';
     $mine = array_slice(array_values(array_filter($memos, fn($m) => ($m['apiary'] ?? '') === $aid)), 0, 3);
