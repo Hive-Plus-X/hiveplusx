@@ -212,7 +212,7 @@ function apiary_form(array $a, string $id, array $hubs, array $sensors, array $s
         . '<p><label>緯度・経度 (「地図で選ぶ」を押して地図上の蜂場の場所を押すと入ります。Googleマップでコピーした「35.6812, 139.7671」などを貼り付けてもかまいません)</label>'
         . '<input type="text" name="map_q" placeholder="35.6812, 139.7671" value="' . h((string)($a['map_q'] ?? '')) . '" oninput="mapPickSync(this)">'
         . ' <button type="button" onclick="mapPick(this)" data-c="' . h($pickC) . '">🗺 地図で選ぶ</button></p>'
-        . '<p><label>天気予報のページ (空でもかまいません。Yahoo!天気・tenki.jp など好きな天気予報サービスで蜂場のある場所のページを開き、その URL を貼り付けると、天気予報のイラストを押したときにそのページが開きます。空なら Yahoo!天気の雨雲レーダーが蜂場の場所で開きます)</label>'
+        . '<p><label>天気予報マークをクリックしたときに開くページ。空の場合は Yahoo!天気の雨雲レーダーが開きます。</label>'
         . '<input type="url" name="wx_url" maxlength="500" placeholder="https://..." value="' . h((string)($a['wx_url'] ?? '')) . '"></p>'
         . '<p><label>蜂場の写真</label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" onchange="shrinkPhoto(this)">'
         . (($a['photo'] ?? '') !== '' ? ' <label style="display:inline"><input type="checkbox" name="photo_del" value="1"> 写真を外す</label>' : '') . '</p>'
