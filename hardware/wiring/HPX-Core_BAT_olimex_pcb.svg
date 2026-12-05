@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="2990" viewBox="0 0 1500 2990">
 <rect width="100%" height="100%" fill="#fffdf6"/>
 <rect x="0" y="0" width="1500" height="70" rx="0" fill="#1f3a2a" stroke="none" stroke-width="2"/>
-<text x="30" y="45" font-size="26" text-anchor="start" font-weight="bold" fill="#ffffff" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">【Olimex で作るとき】HPX-Core ＋防水＆電池駆動の配線図</text>
+<text x="30" y="45" font-size="26" text-anchor="start" font-weight="bold" fill="#ffffff" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">【Olimex で作るとき】HPX-Core 電池版の配線図</text>
 <text x="1470" y="45" font-size="15" text-anchor="end" font-weight="normal" fill="#f5c542" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">PCB36-47（横置き）／ Olimex ESP32-DEVKIT-LIPO（縦）／ 単三リチウム ×3 → 5V 端子</text>
 <rect x="398" y="448" width="704" height="544" rx="10" fill="#c8a165" stroke="#8d6e3f" stroke-width="2"/>
 <rect x="404" y="454" width="692" height="532" rx="6" fill="#e8d3a8" stroke="#b08d57" stroke-width="1.5"/>
