@@ -965,8 +965,8 @@ echo '<div class="card"><b>データダウンロード</b><br><span class="muted
     . '。</span><br>'
     . dl_form($hubId, ble_guess_step($data)) . '</div>';
 echo '<details><summary><b>データクリア</b></summary><div class="card danger">'
-    . '<p>' . h($hub['name']) . ' の記録 (温湿度・重量・電柵)、状態の履歴、アラート送信ログを消します。<b>先に CSV をダウンロードしてください。</b><br>'
-    . '<span class="muted">消したファイルは、サーバーのデータフォルダの中の cleared/ に日時の名前で残ります。重量の較正と機器の設定は消えません。</span></p>'
+    . '<p>' . h($hub['name']) . ' の全記録を消します。<b>先に CSV をダウンロードしてください。</b><br>'
+    . '<span class="muted">重量較正とセンサ登録設定は消えません。</span></p>'
     . '<form method="post" onsubmit="return window.confirm(\'' . h($hub['name']) . ' のデータをクリアします。よろしいですか?\')">'
     . '<input type="hidden" name="action" value="clear"><input type="hidden" name="csrf" value="' . h($csrf) . '"><input type="hidden" name="hub" value="' . h($hubId) . '">'
     . '<p>確認のため、機器名 <b>' . h($hub['name']) . '</b> を入れてください<br><input type="text" name="confirm_name" autocomplete="off" required></p>'
