@@ -172,6 +172,8 @@
   .photos figure[hidden] { display:none; }
   .photos img { display:block; width:100%; height:auto; aspect-ratio:1/1; object-fit:cover; }
   .photos figcaption { padding:10px 14px; font-size:14px; color:var(--sub); }
+  h3.steps { font-size:18px; margin-top:32px; }
+  p.step { margin-top:16px; font-size:15px; }
   .soonbox { margin-top:24px; padding:22px 24px; border:1px dashed var(--line); border-radius:14px; color:var(--sub); background:var(--panel); }
   .back { display:inline-block; margin-top:16px; font-size:14px; text-decoration:none; border-bottom:2px solid var(--honey); font-weight:600; }
   .back-top { margin-top:0; margin-bottom:18px; }
@@ -285,6 +287,17 @@
         <thead><tr><th>部品</th><th>数</th><th>置き場所・メモ</th></tr></thead>
         <tbody><tr><td>Seeed Studio XIAO ESP32S3 Sense（カメラ OV3660・microSD 枠付き。付属の外付けアンテナを付ける）</td><td>1</td><td>C1〜I7 のソケットに差す。USB-C を上（基板の外）に向ける</td></tr><tr><td>ピンヘッダ 7ピン×2（XIAO 付属）＋ 分割ロングピンソケット 7ピン×2（基板側）</td><td>1組</td><td>C1〜C7・I1〜I7</td></tr><tr><td>（交換用・任意）OV5640 カメラ（XIAO ESP32S3 Sense 用、自動ピント）</td><td>1</td><td>近い巣門にピントを合わせたいとき。カメラの差し込み口で付け替える</td></tr><tr><td>microSD カード 32GB 以下（FAT32。例: LAZOS 8GB）</td><td>1</td><td>Sense 基板の枠に差す。写真をためる</td></tr><tr><td>ショットキーバリアダイオード 40V1A 1N5819</td><td>1</td><td>F10（アノード）〜J10（カソード、帯の側）。寝かせて付ける</td></tr><tr><td>金属皮膜抵抗 100kΩ 1%</td><td>2</td><td>E10〜E12、E14〜E16（縦に寝かせて付ける）</td></tr><tr><td>積層セラミックコンデンサー 0.1µF 50V C0G 5mm</td><td>1</td><td>F13・F15（測る点のノイズよけ）</td></tr><tr><td>絶縁ラジアルリード型積層セラミックコンデンサー 100µF 6.3V 5mm</td><td>1</td><td>H9・J9（Wi-Fi で送る瞬間の電圧の下がりよけ）</td></tr><tr><td>ターミナルブロック 2P 緑（5.08mm、秋月電子 20円）</td><td>1</td><td>F19（電池＋）・H19（電池−）。線を入れる口を下に向ける</td></tr><tr><td>被覆線（ジャンパー線）</td><td>少し</td><td>表で E9 → D9 → D17 → F17 と這わせる</td></tr><tr><td>単3×3 電池ボックス（リード線・フタ・スイッチ付）／ 単三リチウム電池</td><td>1／3</td><td>＋の線を端子台の F19、−の線を H19 にねじで留める</td></tr><tr><td>ユニバーサル基板 共立プロダクツ KP-1228D（穴 12×28、2.54mm。モノタロウ 159円）・すずめっき線</td><td>1</td><td>縦に置く。四隅の 2×2 はねじ止めで使わない</td></tr><tr><td>ケース タカチ BCAP091207T（透明ふた、内寸 66×96×56.6mm）</td><td>1</td><td>カメラをふたに近づける</td></tr><tr><td>ポール取付金具 タカチ SSK-S1</td><td>1</td><td>ケースを杭やポールに留める</td></tr><tr><td>屋外用ルーフ タカチ BRF-90G</td><td>1</td><td>ケースの上に付ける雨・日よけ（中が熱くなりにくい）</td></tr><tr><td>乾燥剤（小袋）</td><td>少し</td><td>くもり止め</td></tr></tbody>
       </table></div></div>
+      <h3 class="steps">組み立て手順</h3>
+      <p class="step">1.基板にパーツをはんだ付けし、裏面に配線する。</p>
+      <div class="photos">
+        <figure><a href="img/photo/cam_build_1_l.webp" target="_blank" rel="noopener"><img src="img/photo/cam_build_1.webp" alt="HPX-CAM 表面に部品をはんだ付けしたところ" width="640" height="640" loading="lazy"></a><figcaption>表面に部品をはんだ付けしたところ</figcaption></figure>
+        <figure><a href="img/photo/cam_build_2_l.webp" target="_blank" rel="noopener"><img src="img/photo/cam_build_2.webp" alt="HPX-CAM 裏面の配線" width="640" height="640" loading="lazy"></a><figcaption>裏面の配線</figcaption></figure>
+      </div>
+      <p class="step">2.SDカードを挿して、クッション材などでカメラを固定する。</p>
+      <p class="step">3.ケースに基板台（適当な木材など）を取り付ける。</p>
+      <p class="step">4.基板台に基板をクイックロック貼付スペーサーで固定する。スペーサーが基板裏の配線と干渉する場合はスペーサーを適宜削る。</p>
+      <p class="step">5.電池ケースが動かないようにクッション材などを張り付ける。<br>※写真は電池ケース2つの場合。基板が干渉する場合は基板を少しカットする必要がある。</p>
+      <p class="step">6.ケース裏面にポール取付金具を取り付ける。</p>
       <a class="back" href="devices.html">機器の一覧へ戻る</a>
     </div>
   </section>
