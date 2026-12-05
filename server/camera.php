@@ -344,15 +344,18 @@ if ($cam['own']) {
     echo '<details id="set" class="card form" style="margin-top:1.4em"><summary>⚙ このカメラの設定</summary>'
         . '<form method="post">' . csrf_field() . '<input type="hidden" name="c" value="' . h($cid) . '"><input type="hidden" name="act" value="save">'
         . '<p><label>名前</label><input type="text" name="name" value="' . h((string)($c['name'] ?? '')) . '" maxlength="30" placeholder="' . h('HPX-CAM ' . substr($cid, -4)) . '"></p>'
-        . '<p><label>置いている蜂場 (チームで共有した蜂場なら、メンバーも写真を見られます)</label><select name="apiary"><option value="">(選ばない)</option>';
+        . '<p><label>設置蜂場</label><select name="apiary" id="camA" onchange="camHv()"><option value="">(選ばない)</option>';
     foreach ($own as $k => $a) echo '<option value="' . h((string)$k) . '"' . ((string)$k === $aid ? ' selected' : '') . '>' . h((string)$a['name']) . '</option>';
-    echo '</select></p><p><label>撮っている巣箱 (選ぶと巣箱のページにもリンクが出ます。蜂場全体を撮るときは選ばない)</label><select name="hive"><option value="">(選ばない)</option>';
+    echo '</select></p><p><label>巣箱・蜂場用の指定</label><select name="hive" id="camH"><option value="">(蜂場全体)</option>';
     $hvSel = (string)($c['hive'] ?? '');
     foreach (site_of_owner($site, $UID)['hives'] as $k => $x) {
         if (!isset($own[(string)($x['apiary'] ?? '')])) continue;
-        echo '<option value="' . h((string)$k) . '"' . ((string)$k === $hvSel ? ' selected' : '') . '>' . h($own[(string)$x['apiary']]['name'] . ' / ' . (string)($x['name'] ?? '')) . '</option>';
+        echo '<option value="' . h((string)$k) . '" data-a="' . h((string)$x['apiary']) . '"' . ((string)$k === $hvSel ? ' selected' : '') . '>' . h((string)($x['name'] ?? '')) . '</option>';
     }
-    echo '</select></p><p><label>撮影の間隔</label><select name="iv">';
+    // 巣箱は、上で選んだ蜂場の巣箱だけ出す (蜂場を変えたら、ほかの蜂場の巣箱は外す)
+    echo '</select></p><script>function camHv(){var a=document.getElementById("camA").value,h=document.getElementById("camH");'
+        . 'for(var i=1;i<h.options.length;i++){var o=h.options[i],ok=a!==""&&o.getAttribute("data-a")===a;o.hidden=!ok;o.disabled=!ok;if(!ok&&o.selected)h.value="";}}camHv();</script>'
+        . '<p><label>撮影の間隔</label><select name="iv">';
     foreach (CAM_IVS as $v) echo $opt($v, $iv, $v . '分ごと');
     echo '</select></p><p><label>撮影する時間帯 (夜は暗くて写らないので、昼だけにすると電池と通信量が節約できます)</label><select name="h0">';
     for ($v = 0; $v <= 23; $v++) echo $opt($v, $h0, $v . '時');
