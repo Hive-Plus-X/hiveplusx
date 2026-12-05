@@ -256,9 +256,9 @@ $hubId = (string)($_GET['hub'] ?? $_POST['hub'] ?? '');
 if (!isset($hubs[$hubId])) $hubId = (string)(array_key_first(array_filter($hubs, fn($hb) => !is_file($hb['dir'] . '/.retired'))) ?? array_key_first($hubs) ?? '');
 $hub = $hubs[$hubId] ?? null;
 
-// グラフごとの期間(pt=温度 ph=湿度 pw=重量 pv=バッテリー・パネル電圧)
+// グラフごとの期間(pt=温度 ph=湿度 pw=重量)
 $per = [];
-foreach (['pt', 'ph', 'pw', 'pv'] as $k) {
+foreach (['pt', 'ph', 'pw'] as $k) {
     $v = (int)($_GET[$k] ?? $_POST[$k] ?? D_PERIOD_DEFAULT);
     $per[$k] = array_key_exists($v, D_PERIODS) ? $v : D_PERIOD_DEFAULT;
 }
@@ -347,9 +347,16 @@ if (isset($_GET['batt']) && $hub) {
     $since = $bp > 0 ? $now - $bp * 86400 : 0;
     $sens = is_array($hub['st']['sensors'] ?? null) ? $hub['st']['sensors'] : [];
     $pts = []; $unit = 'V'; $limit = null; $title = '';
+    $what = '';   // 見出しの「〇〇の電池の電圧」の代わり (12V バッテリー・パネル電圧のとき)
     if ($key === 'core') {
         $title = $hub['name'] . ' (HPX-Core 本体)';
         $pts = read_volts($hub['dir'], $since)['vbat'];
+    } elseif ($key === 'vb' || $key === 'vpv') {
+        // 12V バッテリー・パネル電圧 (有線LAN＋電圧チェック版・LTE-M＆ソーラー版。2026-12-05 TARO: ページ下のグラフをやめて、値を押すとポップアップ)
+        $title = $hub['name'];
+        $what = $key === 'vb' ? 'バッテリー電圧' : 'パネル電圧';
+        $pts = read_volts($hub['dir'], $since)[$key];
+        if ($key === 'vb') $limit = (float)($HPX_BATT12_WARN_V ?? 12.0);
     } elseif (strncmp($key, 'cam:', 4) === 0 && cam_id_ok(substr($key, 4)) && is_file(cam_dir($UID, substr($key, 4)) . '/cam.json')) {
         // HPX-CAM の電池 (cam_upload.php が status.csv に残す。2026-12-01 より前の記録は無い)
         $cid = substr($key, 4);
@@ -385,24 +392,29 @@ if (isset($_GET['batt']) && $hub) {
         echo '<p class="ng">センサが見つかりません。ページを開き直してください。</p>';
         exit;
     }
-    echo '<p style="margin:0 0 6px"><b>' . h($title) . '</b> の電池' . ($pts ? ($unit === 'V' ? 'の電圧' : 'の残り (%)') : '') . '</p><div class="per">';
+    echo '<p style="margin:0 0 6px"><b>' . h($title) . '</b> の' . ($what !== '' ? h($what) : '電池' . ($pts ? ($unit === 'V' ? 'の電圧' : 'の残り (%)') : '')) . '</p><div class="per">';
     foreach (D_BATT_PERIODS as $v => $lb) echo '<a href="#" data-bp="' . $v . '"' . ($bp === $v ? ' class="on"' : '') . '>' . h($lb) . '</a>';
     echo '</div>';
     if (!$pts) {
-        echo '<p class="muted">' . ($bp > 0 ? 'この期間の' : '') . '電池の記録はありません。' . ($bp > 0 ? '「全期間」も見てください。' : '電池の値を送らない機器もあります。')
+        echo '<p class="muted">' . ($bp > 0 ? 'この期間の' : '') . ($what !== '' ? $what : '電池') . 'の記録はありません。' . ($bp > 0 ? '「全期間」も見てください。' : '電池の値を送らない機器もあります。')
             . (strncmp($key, 'cam:', 4) === 0 ? '<br>カメラの電池の記録は、2026年12月1日のサーバーの更新のあとに届いた分から残しています。' : '') . '</p>';
         exit;
     }
     $from = $bp > 0 ? $since : max(0, min((int)$pts[0][0], $now - 86400));
     $dec = $unit === 'V' ? 2 : 0;
-    $series = [['電池' . ($unit === 'V' ? 'の電圧' : 'の残り'), '#2e7d32', $pts]];
-    if ($limit !== null) $series[] = ['交換の目安', '#c62828', [[$from, $limit], [$now, $limit]], '6 4'];
-    echo chart_svg($series, $from, $now, $unit, $unit === 'V' ? 0.3 : 20, $dec);
+    $series = [[$what !== '' ? $what : '電池' . ($unit === 'V' ? 'の電圧' : 'の残り'), $key === 'vpv' ? '#1565c0' : '#2e7d32', $pts]];
+    if ($limit !== null) $series[] = [$key === 'vb' ? '「低い」の目安' : '交換の目安', '#c62828', [[$from, $limit], [$now, $limit]], '6 4'];
+    echo chart_svg($series, $from, $now, $unit, $key === 'vpv' ? 2 : ($unit === 'V' ? 0.3 : 20), $dec);
     $vals = array_column($pts, 1);
     $last = $pts[count($pts) - 1];
     $fmt = fn(float $x) => number_format($x, $dec) . ' ' . $unit;
     echo '<p style="margin:4px 0">いちばん新しい値 <b>' . h($fmt((float)$last[1])) . '</b> <span class="muted">(' . h(date('Y-m-d H:i', (int)$last[0])) . ')</span><br>'
         . 'この期間の最高 ' . h($fmt((float)max($vals))) . '、最低 ' . h($fmt((float)min($vals))) . '</p>';
+    if ($what !== '') {
+        echo '<p class="muted" style="margin:4px 0">' . ($key === 'vb' ? '昼は充電中なので電圧が高く出ます。' . ($limit !== null ? '赤い点線は「低い」を出す目安 (' . h($fmt($limit)) . ') です。' : '') : '夜や日かげでは 0V 近くになります。')
+            . '線にさわる (マウスを乗せる) と、その時の値が出ます。</p>';
+        exit;
+    }
     echo '<p class="muted" style="margin:4px 0">' . ($unit === 'V'
             ? '電池は使うにつれて少しずつ電圧が下がり、終わり近くで急に下がります。寒い日や夜は一時的に下がることもあります。'
             : '残り (%) は機器が電圧から計算した目安です。寒い日や夜は一時的に下がることもあります。')
@@ -658,17 +670,17 @@ if (isset($st['vb']) && is_numeric($st['vb'])) {
     $dawnFrom = strtotime(date('Y-m-d', $now - ((int)date('G', $now) < 6 ? 86400 : 0)) . ' 03:00:00');
     $dawn = null;
     foreach (read_volts($dir, $dawnFrom)['vb'] as [$e, $v]) if ($e < $dawnFrom + 3 * 3600 && $v >= 5) $dawn = $dawn === null ? $v : min($dawn, $v);
-    $vbRow = '<dt>バッテリー電圧</dt><dd>' . ($vbNow < 5 ? '<span class="ng">' . h(number_format($vbNow, 2)) . ' V (測れていません。線を確かめてください)</span>'
-            : h(number_format($vbNow, 2)) . ' V' . ($vbNow < $warnV ? ' <span class="ng">低い</span>' : ''))
-        . ($dawn !== null ? '<br><small>今朝 (' . h(date('n/j', $dawnFrom)) . ' 3〜6時) の電圧 ' . h(number_format($dawn, 2)) . ' V → 残りの目安 約 ' . lead_pct($dawn) . '%</small>' : '')
-        . '<br><small class="muted">昼は充電中なので電圧が高く出ます。残りの目安は、充電していない夜明け前の電圧から出しています (鉛バッテリーの場合)。</small></dd>'
-        . ($vpvNow !== null ? '<dt>パネル電圧</dt><dd>' . h(number_format($vpvNow, 2)) . ' V'
-            . ($vpvNow < 1 ? ' <span class="muted">(発電していません。夜・日かげ、または線が外れています)</span>' : ' <span class="muted">(日が当たっています)</span>') . '</dd>' : '');
+    $vbRow = '<dt>バッテリー電圧</dt><dd>' . ($vbNow < 5 ? $battBtn('vb', '<span class="ng">' . h(number_format($vbNow, 2)) . ' V</span>') . ' <span class="ng">(測れていません。線を確かめてください)</span>'
+            : $battBtn('vb', h(number_format($vbNow, 2)) . ' V') . ($vbNow < $warnV ? ' <span class="ng">低い</span>' : ''))
+        . ($dawn !== null ? '<br><small>今朝 (' . h(date('n/j', $dawnFrom)) . ' 3〜6時) の電圧 ' . h(number_format($dawn, 2)) . ' V → 残量の目安 約 ' . lead_pct($dawn) . '%</small>' : '')
+        . '<br><small class="muted">昼は充電中なので電圧が高く出ます。残量の目安は、充電していない夜明け前の電圧から算出しています (鉛バッテリーの場合)。</small></dd>'
+        . ($vpvNow !== null ? '<dt>パネル電圧</dt><dd>' . $battBtn('vpv', h(number_format($vpvNow, 2)) . ' V')
+            . ($vpvNow < 1 ? ' <span class="muted">（発電していないか、チャージャーコントローラーが非対応機種です）</span>' : ' <span class="muted">(日が当たっています)</span>') . '</dd>' : '');
 } elseif (isset($st['vpv']) && is_numeric($st['vpv'])) {
     // ＋LTE-M＆ソーラー版 (HPX-Core v1.24〜): 電池は 18650 (上の「電池電圧」)、パネルは 5V パネル
     $vpvNow = (float)$st['vpv'];
-    $vbRow = '<dt>パネル電圧</dt><dd>' . h(number_format($vpvNow, 2)) . ' V'
-        . ($vpvNow < 1 ? ' <span class="muted">(発電していません。夜・日かげ、または線が外れています)</span>' : ' <span class="muted">(日が当たっています)</span>') . '</dd>';
+    $vbRow = '<dt>パネル電圧</dt><dd>' . $battBtn('vpv', h(number_format($vpvNow, 2)) . ' V')
+        . ($vpvNow < 1 ? ' <span class="muted">（発電していないか、チャージャーコントローラーが非対応機種です）</span>' : ' <span class="muted">(日が当たっています)</span>') . '</dd>';
 }
 $isLte = ($st['net'] ?? '') === 'lte';
 $fw = trim((string)($st['fw'] ?? '') . ((int)($st['build'] ?? 0) ? ' (build ' . (int)$st['build'] . ')' : ''));
@@ -678,16 +690,13 @@ $admHost = (string)($st['host'] ?? '');
 $admLanAp = (string)($st['lanap'] ?? '');
 if ($admIp !== '' || $admHost !== '') {
     $adm = ($admIp !== '' ? '<a class="admbtn" href="' . h('http://' . $admIp . '/') . '" target="_blank" rel="noopener">管理画面を開く</a>' : '')
-        . ($admHost !== '' ? '<a class="admbtn sub" href="' . h('http://' . $admHost . '.local/') . '" target="_blank" rel="noopener">名前で開く (' . h($admHost) . '.local)</a>' : '')
         . '<br><small class="muted">'
-        . ($admIp !== '' ? 'アドレス: http://' . h($admIp) . '/<br>' : '')
-        . '<b>スマートフォンやPCを、HPX-Core と同じネットワーク (同じ Wi-Fi・同じルーター) につないでいるときだけ開けます。</b>'
-        . '外出先や携帯電話の回線 (4G/5G) からは開けません。'
+        . '管理画面URL: ' . implode('　', array_filter([$admIp !== '' ? 'http://' . h($admIp) . '/' : '', $admHost !== '' ? 'http://' . h($admHost) . '.local/' : ''])) . '<br>'
+        . 'スマートフォンやPCを、HPX-Core と同じネットワーク につないでアクセスしてください。<br>'
         . (($st['net'] ?? '') === 'lan' && $admLanAp !== ''
-            ? 'このHPX-Coreは有線LANなので、HPX-Core が出している Wi-Fi「' . h($admLanAp) . '」につないで http://192.168.4.1/ を開く方法もあります。'
+            ? 'このHPX-Coreは有線LANなので、HPX-Core が出している Wi-Fi「' . h($admLanAp) . '」につないで http://192.168.4.1/ を開く方法もあります。<br>'
             : '')
-        . (($st['pm'] ?? '') === 'sleep' ? 'ディープスリープ (電池) で動かしているときは、HPX-Core の RESET ボタンを押してから約10分間だけ開けます。' : '')
-        . 'アドレスは最後にデータが届いたときのものです。ルーターの都合で変わることがあります。名前で開くボタンは iPhone・Mac・Windows 向けで、Android では開けないことがあります。'
+        . 'ディープスリープ モード設定の場合は、HPX-Core の電源を入れなおして、10分以内にアクセスしてください。'
         . '</small>';
 } elseif ($isLte) {
     // LTE-M の IP アドレスは携帯の回線の中のものなので、管理画面には使えない
@@ -806,7 +815,7 @@ if (!$byKind['w']) {
         echo '<tr><td style="white-space:nowrap"><span style="color:' . $color . '">■</span> ' . h($nm) . $note . '</td>'
             . $whereTd((string)$mac)
             . '<td class="n">' . ($last ? ($calOk ? '<b>' . h(kg_text($kg)) . '</b>' : '<span class="warn">較正前</span>')
-                . '<br><span class="muted">' . ($isBm ? 'BroodMinder' : '生の値 ' . h((string)$last[1])) . '</span>' : '-') . '</td>'
+                . ($isBm ? '<br><span class="muted">BroodMinder</span>' : '') : '-') . '</td>'
             . '<td class="n">' . ($diff === null ? '-' : '<span class="' . ($diff >= 0 ? 'ok' : 'warn') . '">' . h(($diff >= 0 ? '+' : '') . number_format($diff, 2)) . ' kg</span>') . '</td>'
             . '<td class="n">' . $battBtn((string)$mac, h($last && $last[4] !== null ? number_format($last[4], 2) . ' V'
                 : ($last && ($last[5] ?? null) !== null ? (int)$last[5] . ' %' : '-'))) . '</td>'   // BroodMinder は電池% (電圧は届かない)
@@ -951,15 +960,6 @@ echo '<h2 id="g-temp">温度のグラフ</h2>' . $perLinks('pt', 'g-temp');
 echo $tS ? chart_svg($tS, $range($per['pt']), $now, '℃', 2) : '<p class="muted">温湿度計の記録はまだありません。</p>';
 echo '<h2 id="g-hum">湿度のグラフ</h2>' . $perLinks('ph', 'g-hum');
 echo $hS ? chart_svg($hS, $range($per['ph']), $now, '%', 5, 0) : '<p class="muted">温湿度計の記録はまだありません。</p>';
-if ($vbRow !== '') {   // 有線LAN＋電圧チェック版のときだけ
-    $fv = $range($per['pv']);
-    $vs = read_volts($dir, $fv);
-    $vS = [];
-    if ($vs['vb']) $vS[] = ['バッテリー電圧', '#c62828', $vs['vb']];
-    if ($vs['vpv']) $vS[] = ['パネル電圧', '#1565c0', $vs['vpv'], '6 4'];
-    echo '<h2 id="g-volt">バッテリー・パネル電圧のグラフ</h2>' . $perLinks('pv', 'g-volt');
-    echo $vS ? chart_svg($vS, $fv, $now, 'V', 2, 2) : '<p class="muted">この期間の記録はありません。</p>';
-}
 
 // データダウンロードの選択 (定時記録データ / 全データ と間隔)。GET で sensor.php?download=1 を開く
 function dl_form(string $hubId, int $guess): string
