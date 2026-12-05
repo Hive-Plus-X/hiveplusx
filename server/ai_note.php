@@ -1,12 +1,12 @@
 <?php
 // AIメモ・記録: 話し言葉で書いた文 (🎤 音声入力でもよい) を AI (Claude) で読み取り、メモ・作業記録にするページ。
-//   1. 文を書いて「AI で読み取る」
+//   1. 文を書いて「AIに送る」
 //   2. 読み取った記録が並ぶので、対象・日付・内容・時間・作業した人を確かめて直す (いらないものはチェックを外す)
 //   3. 「記録する」でメモ・作業記録に保存 (データには via = 'ai' が付く。あとはふつうのメモ・作業記録と同じ)
 //   読み取りのしくみは hpx_ai_note.php (LINE で記録するのと同じ)。config.php の $HPX_AI_KEY が空なら使えない。
 //   読み取った結果は、記録するまでセッションに置く (ai_note)。
-//   手書きの記録の写真から: 「📷 写真から文字を読み取る」で写真の文字を 1 の文の欄に入れる (読みにくい所は 〔 〕? と一覧)。
-//     直してから「AI で読み取る」。記録したメモには元の写真を付ける。LINE で送った写真の文は ?photo=line で読み込む。
+//   手書きの記録の写真から: 「📷 画像入力」→「画像から文字を読み取る」で写真の文字を 1 の文の欄に入れる (読みにくい所は 〔 〕? と一覧)。
+//     直してから「AIに送る」。記録したメモには元の写真を付ける。LINE で送った写真の文は ?photo=line で読み込む。
 declare(strict_types=1);
 require __DIR__ . '/hpx_site.php';
 require __DIR__ . '/hpx_ai_note.php';
@@ -33,7 +33,7 @@ if (($_GET['photo'] ?? '') === 'line') {
     $_SESSION['ai_note_text'] = (string)$info['text'];
     $_SESSION['ai_note_unsure'] = (array)($info['unsure'] ?? []);
     $_SESSION['ai_note_photo'] = true;
-    redirect(AN_PAGE, 'LINE で送った写真から読み取った文を入れました。〔 〕? の所を確かめて直してから「AI で読み取る」を押してください。');
+    redirect(AN_PAGE, 'LINE で送った写真から読み取った文を入れました。〔 〕? の所を確かめて直してから「AIに送る」を押してください。');
 }
 $hasPhoto = !empty($_SESSION['ai_note_photo']) && is_file(ln_photo_path($UID));
 
@@ -57,7 +57,7 @@ if (is_post()) {
         $_SESSION['ai_note_text'] = $ph['text'];
         $_SESSION['ai_note_unsure'] = $ph['unsure'];
         $_SESSION['ai_note_photo'] = true;
-        redirect(AN_PAGE, '写真から文字を読み取りました。〔 〕? の所を確かめて直してから「AI で読み取る」を押してください。' . ($ph['note'] !== '' ? ' (' . $ph['note'] . ')' : ''));
+        redirect(AN_PAGE, '写真から文字を読み取りました。〔 〕? の所を確かめて直してから「AIに送る」を押してください。' . ($ph['note'] !== '' ? ' (' . $ph['note'] . ')' : ''));
     }
     if ($act === 'photo_clear') {
         ln_photo_clear($UID);
@@ -171,27 +171,34 @@ if (!ai_key_on()) {
     exit;
 }
 
-// 1. 文を書く
+// 1. 文を書く (写真の読み取りも同じ欄から。押したボタンで act が決まる)
 $text = (string)($_SESSION['ai_note_text'] ?? '');
-echo '<p class="muted">話し言葉のままで書いてください (🎤 音声入力も使えます)。AI がどの蜂場・巣箱か、メモか作業記録かタスク (これからやること) か、作業の種類・時間・作業した人、タスクの期限・担当者を読み取ります。記録する前に、ここで確かめて直せます。</p>'
-    . '<form method="post" class="card form">' . csrf_field() . '<input type="hidden" name="act" value="parse">'
-    . '<p><textarea name="text" rows="5" data-voice placeholder="例: 山の蜂場の1番、女王いた、卵あり、王台なし。Aさんと2人で給餌、糖液を全部の巣箱に、1時間。来週の土曜までに継箱を用意、Bさん担当">' . h($text) . '</textarea></p>'
-    . '<button type="submit">AI で読み取る</button> <span class="muted">(送った文は読み取りのため AI (Claude) に送られます。' . ai_limit_text($ME) . ')</span>' . line_hint_html() . '</form>';
+$photoOk = !(is_demo($ME) && !demo_editing()) && !$hasPhoto;   // 写真を選べるとき (デモ・読み取った写真があるときは出さない)
+echo '<style>.animg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 10px}.animg .anx{display:contents}.animg .anx[hidden]{display:none}'
+    . '.animg input[type=file]{padding:2px 0}button.anread{background:#c8e6c9;border-color:#81c784;color:#1b5e20}button.anread:hover{background:#b2dbb5}'
+    . 'button.ansend{font-size:1.2em;padding:7px 14px}</style>';
+echo '<p class="muted">入力内容をAIが判断して、メモ、タスク、記録に入力します。</p>'
+    . '<form method="post"' . ($photoOk ? ' enctype="multipart/form-data"' : '') . ' class="card form">' . csrf_field()
+    . '<p style="margin-bottom:4px"><textarea name="text" rows="5" data-voice placeholder="例: 山の蜂場の1番、女王いた、卵あり、王台なし。Aさんと2人で給餌、糖液を全部の巣箱に、1時間。来週の土曜までに継箱を用意、Bさん担当">' . h($text) . '</textarea></p>';
+if ($photoOk) {
+    echo '<div class="animg"><button type="button" class="vbtn" onclick="var x=document.getElementById(\'anx\');x.hidden=!x.hidden">📷 画像入力</button>'
+        . '<span class="muted">手書きの記録から文字を読み取ります。</span>'
+        . '<span class="anx" id="anx" hidden><input type="file" name="photo" accept="image/*" onchange="anPhoto(this)">'
+        . '<button type="submit" name="act" value="photo" class="anread" formnovalidate>画像から文字を読み取る</button></span></div>';
+}
+echo '<p style="margin:6px 0 0"><button type="submit" name="act" value="parse" class="ansend">AIに送る</button> <span class="muted">' . h(ai_limit_text($ME)) . '</span></p>'
+    . line_hint_html() . '</form>';
 
 // 手書きの記録の写真から
 if (is_demo($ME) && !demo_editing()) {
     echo '<p class="muted">デモ用アカウントでは、手書きの記録の写真からの読み取りと、AI が覚える機能は使えません。記録した内容は毎日初期状態に戻ります。</p>';
 } elseif ($hasPhoto) {
     $unsure = (array)($_SESSION['ai_note_unsure'] ?? []);
-    echo '<div class="card"><p><b>📷 手書きの記録の写真から読み取った文です。</b> 上の欄で直してから「AI で読み取る」を押してください。記録したメモには、この写真を付けます。</p>'
+    echo '<div class="card"><p><b>📷 手書きの記録の写真から読み取った文です。</b> 上の欄で直してから「AIに送る」を押してください。記録したメモには、この写真を付けます。</p>'
         . '<p><img src="ai_note.php?img=1" alt="送った写真" style="max-width:100%;max-height:360px;border:1px solid #ccc"></p>';
     if ($unsure) echo '<p class="warn">読みにくかった所 (文の中の 〔 〕? の所。写真と見くらべて直してください):</p><ul>'
         . implode('', array_map(fn($l) => '<li>' . h($l) . '</li>', ln_unsure_lines($unsure))) . '</ul>';
     echo '<form method="post" class="inl">' . csrf_field() . '<input type="hidden" name="act" value="photo_clear"><button type="submit" class="link">写真をやめる</button></form></div>';
-} else {
-    echo '<form method="post" enctype="multipart/form-data" class="card form">' . csrf_field() . '<input type="hidden" name="act" value="photo">'
-        . '<p><label>📷 手書きの記録 (ノート・記録用紙など) の写真から</label><input type="file" name="photo" accept="image/*" required onchange="anPhoto(this)"></p>'
-        . '<button type="submit">写真から文字を読み取る</button> <span class="muted">(写真の文字を上の欄に入れます。読みにくい所には印が付くので、直してから読み取ってください。LINE に写真を送っても使えます)</span></form>';
 }
 
 // 2. 読み取った記録を確かめる
@@ -312,14 +319,14 @@ echo voice_js() . <<<'JS'
 function anPhoto(inp){
   var file = inp.files && inp.files[0];
   if (!file || !window.createImageBitmap || !window.DataTransfer) return;
-  var btn = inp.form.querySelector('button[type=submit]'); btn.disabled = true;
+  var bs = inp.form.querySelectorAll('button[type=submit]'); bs.forEach(function(b){ b.disabled = true; });
   createImageBitmap(file, {imageOrientation: 'from-image'}).then(function(b){
     var r = Math.min(1, 1568 / Math.max(b.width, b.height)), c = document.createElement('canvas');
     c.width = Math.round(b.width * r); c.height = Math.round(b.height * r);
     c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
     return new Promise(function(ok){ c.toBlob(function(bl){ ok(bl ? new File([bl], 'photo.jpg', {type: 'image/jpeg'}) : file); }, 'image/jpeg', 0.88); });
   }).catch(function(){ return file; }).then(function(x){
-    var d = new DataTransfer(); d.items.add(x); inp.files = d.files; btn.disabled = false;
+    var d = new DataTransfer(); d.items.add(x); inp.files = d.files; bs.forEach(function(b){ b.disabled = false; });
   });
 }
 </script>
