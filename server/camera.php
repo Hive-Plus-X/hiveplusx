@@ -348,7 +348,9 @@ if ($cam['own']) {
     foreach ($own as $k => $a) echo '<option value="' . h((string)$k) . '"' . ((string)$k === $aid ? ' selected' : '') . '>' . h((string)$a['name']) . '</option>';
     echo '</select></p><p><label>巣箱・蜂場用の指定</label><select name="hive" id="camH"><option value="">(蜂場全体)</option>';
     $hvSel = (string)($c['hive'] ?? '');
-    foreach (site_of_owner($site, $UID)['hives'] as $k => $x) {
+    $hvs = site_of_owner($site, $UID)['hives'];
+    uasort($hvs, fn($p, $q) => strnatcasecmp((string)($p['name'] ?? ''), (string)($q['name'] ?? '')));   // 名前順 (「(蜂場全体)」はいつも一番上)
+    foreach ($hvs as $k => $x) {
         if (!isset($own[(string)($x['apiary'] ?? '')])) continue;
         echo '<option value="' . h((string)$k) . '" data-a="' . h((string)$x['apiary']) . '"' . ((string)$k === $hvSel ? ' selected' : '') . '>' . h((string)($x['name'] ?? '')) . '</option>';
     }
@@ -364,10 +366,10 @@ if ($cam['own']) {
     echo '</select> まで</p><p><label>写真の大きさ (大きいほど電池と通信量が増えます。ふつうは SVGA で十分です)</label><select name="sz">'
         . $opt(-1, cam_sz($c), 'カメラの管理画面の設定のまま' . (isset($c['w']) ? ' (今 ' . (int)$c['w'] . '×' . (int)$c['h'] . ')' : ''));
     foreach (CAM_SIZES as $v => $lb) echo $opt($v, cam_sz($c), $lb);
-    echo '</select><br><small class="muted">ここで選ぶと、カメラの管理画面の設定より優先します (HPX-CAM v1.04 から)。</small></p>';
+    echo '</select></p>';
     echo '<p><label>写真の向き (左右や上下が反対に写るとき)</label><select name="fl">' . $opt(-1, cam_fl($c), 'カメラの管理画面の設定のまま');
     foreach (CAM_FLIPS as $v => $lb) echo $opt($v, cam_fl($c), $lb);
-    echo '</select><br><small class="muted">ここで選ぶと、カメラの管理画面の設定より優先します (HPX-CAM v1.07 から。カメラが次に写真を送ったあと、その次の写真から変わります)。</small></p>';
+    echo '</select></p>';
     echo '<p><label>ケースが熱くなったときのお知らせ (「機器の警報」のメール・LINE)</label><select name="hot">';
     foreach (CAM_HOT_LEVELS as $v => $lb) echo $opt($v, cam_hot($c), $lb);
     echo '</select><br><small class="muted">起きた直後のカメラのチップの温度で、正確ではない目安です (HPX-CAM v1.05 から)。'
