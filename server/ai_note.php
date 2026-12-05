@@ -86,12 +86,12 @@ if (is_post()) {
         $id = (string)($_POST['id'] ?? '');
         $del = !empty($_POST['del']);
         if ($id === '' || $id === '*' || preg_match('/^[0-9a-f]{10}$/', $id)) ln_rule_set($UID, $id, $del ? '' : (string)($_POST['rule'] ?? ''));
-        redirect(AN_PAGE . '#rules', $id === '*' ? '覚えたことをすべて消しました。' : ($del ? '覚えたことを1つ消しました。' : '覚えたことを保存しました。'));
+        redirect(AN_PAGE . '#rules', $id === '*' ? 'AIが学習したルールをすべて消しました。' : ($del ? 'AIが学習したルールを1つ消しました。' : 'AIが学習したルールを保存しました。'));
     }
     if ($act === 'learn_del') {
         $id = (string)($_POST['id'] ?? '');
         if ($id === '*' || preg_match('/^[0-9a-f]{10}$/', $id)) ln_learn_del($UID, $id);
-        redirect(AN_PAGE . '#learn', $id === '*' ? '覚えた例をすべて消しました。' : '覚えた例を1つ消しました。');
+        redirect(AN_PAGE . '#learn', $id === '*' ? 'AI学習の結果をすべて消しました。' : 'AI学習の結果を1つ消しました。');
     }
     if ($act === 'reset') {
         unset($_SESSION['ai_note']);
@@ -158,7 +158,7 @@ if (is_post()) {
         $nm = count(array_filter($save, fn($r) => $r['kind'] === 'memo'));
         $nt = count(array_filter($save, fn($r) => $r['kind'] === 'task'));
         $nw = count(array_filter($save, fn($r) => $r['kind'] === 'work')) + count(array_filter($save, fn($r) => $r['kind'] === 'memo' && $r['type'] === '内検' && $r['min'] > 0));
-        redirect(AN_PAGE, '記録しました (' . implode('・', array_filter([$nm ? 'メモ ' . $nm . '件' : '', $nw ? '作業記録 ' . $nw . '件' : '', $nt ? 'タスク ' . $nt . '件' : ''])) . ')。メモ・記録・タスクのページで見られます。' . ($newRules ? ' 直したところから、AI が「覚えたこと」を ' . $newRules . '件 足しました (このページの下で見られます)。' : ''));
+        redirect(AN_PAGE, '記録しました (' . implode('・', array_filter([$nm ? 'メモ ' . $nm . '件' : '', $nw ? '作業記録 ' . $nw . '件' : '', $nt ? 'タスク ' . $nt . '件' : ''])) . ')。メモ・記録・タスクのページで見られます。' . ($newRules ? ' 直したところから、「AIが学習したルール」を ' . $newRules . '件 足しました (このページの下で見られます)。' : ''));
     }
     redirect(AN_PAGE);
 }
@@ -191,7 +191,7 @@ echo '<p style="margin:6px 0 0"><button type="submit" name="act" value="parse" c
 
 // 手書きの記録の写真から
 if (is_demo($ME) && !demo_editing()) {
-    echo '<p class="muted">デモ用アカウントでは、手書きの記録の写真からの読み取りと、AI が覚える機能は使えません。記録した内容は毎日初期状態に戻ります。</p>';
+    echo '<p class="muted">デモ用アカウントでは、手書きの記録の写真からの読み取りと、AIの学習は使えません。記録した内容は毎日初期状態に戻ります。</p>';
 } elseif ($hasPhoto) {
     $unsure = (array)($_SESSION['ai_note_unsure'] ?? []);
     echo '<div class="card"><p><b>📷 手書きの記録の写真から読み取った文です。</b> 上の欄で直してから「AIに送る」を押してください。記録したメモには、この写真を付けます。</p>'
@@ -275,7 +275,7 @@ if ($draft) {
 // 3. 覚えたこと (決まりの一覧。毎回すべて AI に渡す)。デモ用アカウントでは出さない
 $rules = is_demo($ME) ? [] : ln_rules_all($UID);
 if (!is_demo($ME)) {
-echo '<h2 id="rules">AI が覚えたこと (' . count($rules) . '件)</h2>'
+echo '<h2 id="rules">AIが学習したルール (' . count($rules) . '件)</h2>'
     . '<p class="muted">記録するときに修正してあげるとAI が覚えて、次回から精度が上がります。AIが間違って覚えた場合は直すか消してください。自分でルールを足すこともできます (' . LN_RULES_MAX . '件まで。古いものから消えます)。</p><div class="card form">';
 foreach ($rules as $x) {
     echo '<form method="post" style="display:flex;gap:6px;align-items:center;margin:4px 0">' . csrf_field() . '<input type="hidden" name="act" value="rule_set"><input type="hidden" name="id" value="' . h((string)($x['id'] ?? '')) . '">'
@@ -284,18 +284,16 @@ foreach ($rules as $x) {
 }
 echo '<form method="post" style="display:flex;gap:6px;align-items:center;margin:8px 0 4px">' . csrf_field() . '<input type="hidden" name="act" value="rule_set"><input type="hidden" name="id" value="">'
     . '<input type="text" name="rule" maxlength="' . LN_RULE_LEN . '" placeholder="足す決まり (例: 「えさやり」は作業記録の 給餌)" style="flex:1"><button type="submit">足す</button></form>';
-if ($rules) echo '<form method="post" onsubmit="return window.confirm(\'覚えたことをすべて消します。よろしいですか?\')">' . csrf_field()
+if ($rules) echo '<form method="post" onsubmit="return window.confirm(\'AIが学習したルールをすべて消します。よろしいですか?\')">' . csrf_field()
     . '<input type="hidden" name="act" value="rule_set"><input type="hidden" name="id" value="*"><button type="submit" class="link">すべて消す</button></form>';
 echo '</div>';
 
 }
 // 4. AI が覚えた例 (直した例。次からの読み取りの見本になる)
 $learn = is_demo($ME) ? [] : array_reverse(ln_learn_all($UID));
-if (!is_demo($ME)) echo '<h2 id="learn">AI が覚えた例 (' . count($learn) . '件)</h2>'
-    . '<p class="muted">記録するときに直した内容を覚えておき、次から読み取るとき、今回の文と似ている例 (直したものを先に ' . LN_LEARN_USE . '件まで) を見本として AI に渡します。'
-    . 'あなたの書き方や巣箱の呼び方に、だんだん合ってきます。例はあなたの読み取りにだけ使います (チームのほかの人には使いません)。いらない例は消せます。</p>';
+if (!is_demo($ME)) echo '<h2 id="learn">AI学習の結果 (' . count($learn) . '件)</h2>';
 if ($learn) {
-    echo '<details><summary>覚えた例を見る</summary>';
+    echo '<details><summary>AI学習の結果を見る</summary>';
     foreach (array_slice($learn, 0, 30) as $x) {
         echo '<div class="card"><p class="muted">' . h(date('Y-m-d H:i', (int)($x['at'] ?? 0))) . ' ' . (($x['via'] ?? '') === 'line' ? 'LINE' : '画面')
             . (!empty($x['changed']) ? ' <span class="warn">直した</span>' : ' 直さなかった') . '</p>'
@@ -309,7 +307,7 @@ if ($learn) {
         }
         echo '<form method="post" class="inl">' . csrf_field() . '<input type="hidden" name="act" value="learn_del"><input type="hidden" name="id" value="' . h((string)($x['id'] ?? '')) . '"><button type="submit" class="link">この例を消す</button></form></div>';
     }
-    echo '<form method="post" onsubmit="return window.confirm(\'覚えた例をすべて消します。よろしいですか?\')">' . csrf_field()
+    echo '<form method="post" onsubmit="return window.confirm(\'AI学習の結果をすべて消します。よろしいですか?\')">' . csrf_field()
         . '<input type="hidden" name="act" value="learn_del"><input type="hidden" name="id" value="*"><button type="submit">すべて消す</button></form></details>';
 }
 // 写真は送る前にブラウザで小さくする (iPhone の HEIC も JPEG に。memo.php と同じやり方)
