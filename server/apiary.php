@@ -627,6 +627,10 @@ foreach ($tiles as $aid => $a) {
         . '<span style="margin-left:auto;font-size:.75em;font-weight:normal;color:#444;white-space:nowrap">'
         . '登録<a href="hive.php?' . h(http_build_query(['a' => $aid])) . '">' . count($hv) . '群</a>／全' . (isset($a['hive_count']) ? (int)$a['hive_count'] : count($hv)) . '群</span></h2>';
     echo share_line($a) . sensor_chips($a, $hv, $hubs, $sensors, $aid, $now);
+    // この蜂場全体を撮っている HPX-CAM (カメラの設定で蜂場を選び、巣箱は「(蜂場全体)」のもの)。巣箱ページと同じ出し方
+    foreach (cams_visible() as $cmId => $cm) {
+        if ((string)($cm['c']['apiary'] ?? '') === (string)$aid && (string)($cm['c']['hive'] ?? '') === '' && $cm['o'] === ($a['_o'] ?? '')) echo CAM_LINK_CSS . cam_link_html((string)$cmId, $cm);
+    }
     $mq = trim((string)(($a['map_q'] ?? '') !== '' ? $a['map_q'] : ($a['address'] ?? '')));
     $pm = '';
     if (($a['photo'] ?? '') !== '') {
