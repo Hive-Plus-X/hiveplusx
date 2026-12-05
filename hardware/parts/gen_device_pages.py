@@ -688,7 +688,9 @@ def index_page(parts):
         cards.append(f'''      <a class="dev" id="{d["key"]}" href="{d["file"]}"><span class="tag">{esc(d["tag"])}</span><h3>{esc(d["name"])}</h3>
         <p>{esc(d["lead"])}</p>{f'<p class="vars">{esc(vs)}</p>' if vs else ''}</a>''')
     cards.append('''      <div class="dev soon" id="other"><span class="tag">その他センサー</span><h3>HPXシリーズ</h3>
-        <p>各種センサを nRF52840 と組み合わせることで、様々な拡張が可能です。開発中です。</p></div>''')
+        <p>各種センサを nRF52840 と組み合わせることで、様々な拡張が可能です。開発中です。</p></div>
+      <a class="dev" id="commercial" href="device-commercial.html"><span class="tag">市販品</span><h3>市販センサの利用</h3>
+        <p>Bluetooth でデータを送る機器は、データの形式が分かれば利用することができます。</p></a>''')
     body = '''  <div class="hero wrap">
     <p class="eyebrow">Devices</p>
     <h1>機器をつくる</h1>
