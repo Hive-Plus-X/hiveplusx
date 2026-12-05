@@ -172,6 +172,8 @@
   .photos figure[hidden] { display:none; }
   .photos img { display:block; width:100%; height:auto; aspect-ratio:1/1; object-fit:cover; }
   .photos figcaption { padding:10px 14px; font-size:14px; color:var(--sub); }
+  h3.steps { font-size:18px; margin-top:32px; }
+  p.step { margin-top:16px; font-size:15px; }
   .soonbox { margin-top:24px; padding:22px 24px; border:1px dashed var(--line); border-radius:14px; color:var(--sub); background:var(--panel); }
   .back { display:inline-block; margin-top:16px; font-size:14px; text-decoration:none; border-bottom:2px solid var(--honey); font-weight:600; }
   .back-top { margin-top:0; margin-bottom:18px; }
@@ -315,6 +317,15 @@ SHT31・SHT41 なども使えます</a>　（2,100円 / 5個入り）</span></td
         <thead><tr><th>部品</th><th>数</th><th>置き場所・メモ</th></tr></thead>
         <tbody><tr><td>Seeed XIAO BLE nRF52840 ＋ ピンヘッダ 7ピン×2（XIAO 側）＋ ピンソケット 7ピン×2（基板側）</td><td>1</td><td>B10〜H16</td></tr><tr><td>SHT40 モジュール（温湿度、I2C）＋ ピンヘッダ 4ピン</td><td>1</td><td>ピンを F6〜I6（SDA・SCL・GND・VIN）、本体を左へ寝かせる</td></tr><tr><td>サーミスター 10kΩ（平行線タイプ）</td><td>1</td><td>線を B5（GND）・C9（測る点）に直接はんだ付け</td></tr><tr><td>抵抗 10kΩ 1%（金属皮膜）</td><td>1</td><td>D9・E9（立てて付ける）</td></tr><tr><td>積層セラミックコンデンサー 0.1µF 50V C0G 5mm</td><td>1</td><td>B7・B9（測る点と GND の間）</td></tr><tr><td>絶縁ラジアルリード型積層セラミックコンデンサー 100µF 6.3V 5mm</td><td>1</td><td>F20・F22</td></tr><tr><td>CR123A 用電池ケース（秋月 110192）／ CR123A 電池</td><td>各1</td><td>ピンを N6（−）・N21（＋）に差してはんだ付け</td></tr><tr><td>タカチ ユニバーサル基板 TNF44-69（44×69mm、穴 16×25）・すずめっき線</td><td>1</td><td>ケース タカチ SW-75B</td></tr></tbody>
       </table></div></div>
+      <h3 class="steps">組み立て手順</h3>
+      <p class="step">1.基板にパーツをはんだ付けし、裏面に配線する。</p>
+      <p class="step">2.電池ケースの裏面のプラスチックの出っ張りを取り除く。</p>
+      <p class="step">3.電池ケースの金具を基板の穴に挿して固定する。</p>
+      <p class="step">4.ケースに穴をあけてサーミスタを通す。</p>
+      <p class="step">5.サーミスタを基板に配線する。</p>
+      <p class="step">6.基板をケースの取付ボスにねじ止めする。</p>
+      <p class="step">7.針金を曲げて、一辺3cmの三角形+10cmの直線に加工する。</p>
+      <p class="step">8.熱収縮チューブ10cmに、針金とサーミスタを通し、熱収縮させて固定する。</p>
       </div>
       <figure class="wiring" data-variant="th_aa">
         <figcaption><b>単三リチウム電池版の配線図</b>秋月の両面スルーホールユニバーサル基板 5×7cm を 5×6cm (穴 A〜U × 1〜18) に切り、部品を載せる図です。ケースは LC115H-M2-D です。</figcaption>
@@ -331,7 +342,7 @@ SHT31・SHT41 なども使えます</a>　（2,100円 / 5個入り）</span></td
       </table></div></div>
       <div class="wnote"><h3>注意</h3><ul><li>上の図は部品を載せる面（表）から見たところ。部品はすべて表から差し、足を裏ではんだ付けする。</li><li>線はすべて裏（はんだ面）で、すずめっき線を穴から穴へはんだ付けしてつなぐ。上の図では点線で透かして描き、下の「裏から見た図」が実際に配線する向き（左右が逆）。</li><li>裏の線どうしは交わらず、ほかの線の穴の上も通らないように引いてある。すずめっき線は被覆がないので、となりの線と触れないよう基板に沿わせてはんだ付けする。</li><li>基板には分割ロングピンソケット（7ピン×2、1×42 を切る）をはんだ付けし、XIAO の長い足を差し込む。XIAO を抜いて交換できる。</li><li>赤丸の穴は、基板の外からの線（電池ケース・センサーのケーブル）を直接はんだ付けするところ。</li><li>USB で書き込むときは、必ず電池を外す（3V3 に電池を直結しているため）。</li><li>基板は秋月の 5×7cm（穴 24×18）の端の 3列（V・W・X）を切り落として 5×6cm にする。切り口はやすりでなめらかに。</li><li>ケースへは、基板の四すみに貼付スペーサー ULCK-6.4 を差し込み、底の両面テープでケースの底に貼って留める（ケースのネジの柱は使わない）。差す穴の大きさは実物で確認。</li><li>黒線 F2〜F11 は SHT40 の下（裏）を通る。SHT40 のピンは G 列だけなので触れない。</li><li>ファームは HPX_TH v1.01。SHT40 は 3.6V まで（5V にはつながない）。SHT40 の上は、ケースの中でも空気が通るようにする。</li></ul></div>
       </div>
-      <div class="soonbox">組み立ての手順は、準備ができしだい掲載します。</div>
+      <div class="soonbox" data-variant="th_aa">組み立ての手順は、準備ができしだい掲載します。</div>
       <a class="back" href="devices.html">機器の一覧へ戻る</a>
     </div>
   </section>
