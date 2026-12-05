@@ -215,7 +215,7 @@ function apiary_form(array $a, string $id, array $hubs, array $sensors, array $s
         . '<p><label>天気予報マークをクリックしたときに開くページ。空の場合は Yahoo!天気の雨雲レーダーが開きます。</label>'
         . '<input type="url" name="wx_url" maxlength="500" placeholder="https://..." value="' . h((string)($a['wx_url'] ?? '')) . '"></p>'
         . '<p><label>蜂場の写真</label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" onchange="shrinkPhoto(this)">'
-        . (($a['photo'] ?? '') !== '' ? ' <label style="display:inline"><input type="checkbox" name="photo_del" value="1"> 写真を外す</label>' : '') . '</p>'
+        . (($a['photo'] ?? '') !== '' ? '<br><label style="display:inline"><input type="checkbox" name="photo_del" value="1"> 写真を外す</label>' : '') . '</p>'
         . '<p><label>巣箱数 (空なら巣箱ページで登録した巣箱の数を出す)</label><input type="number" name="hive_count" min="0" max="9999" value="'
             . h(isset($a['hive_count']) ? (string)(int)$a['hive_count'] : '') . '"> 群</p>'
         . '<p><label>地主・連絡先</label><input type="text" name="owner" value="' . h((string)($a['owner'] ?? '')) . '"></p>'
