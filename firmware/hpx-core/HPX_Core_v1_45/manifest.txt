@@ -1,0 +1,2 @@
+145
+https://hiveplusx.com/hpx/firmware/HPX_Core_v1_45.ino.bin
