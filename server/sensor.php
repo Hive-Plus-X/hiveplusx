@@ -961,15 +961,11 @@ function dl_form(string $hubId, int $guess): string
 echo '<h2 id="data">データ</h2>';
 $size = @filesize($dir . '/ble.csv');
 echo '<div class="card"><b>データダウンロード</b><br><span class="muted">' . h($hub['name']) . ' の全期間の記録を CSV で保存します'
-    . ($size ? ' (約 ' . h(number_format(max(1, (int)round($size / 1024)))) . ' KB' . ($data['first'] ? '、' . h(date('Y-m-d', $data['first'])) . ' から' : '') . ')' : '')
-    . '。日時ごとに1行で、温湿度計・重量・電柵アラートを列に並べます。見出しの次の行に、紐づけた巣箱・蜂場を書きます (途中で付け替えたセンサは、紐づけ先ごとに列を分けます)。</span><br>'
-    . '<span class="muted">「定時記録データ」は保存間隔の区切り (15分なら 00・15・30・45分) ごとに必ず1行で、記録が無い時刻 (センサの不調や HPX-Core の停止など) は日時だけ書いて値は空にします。'
-    . 'HPX-Core を入れ直した時や「今すぐ記録」で取った、区切りでない時刻の記録は入れません。「全データ」は記録のあるすべての時刻を出します。</span><br>'
-    . ($removedSens ? '<span class="muted">HPX-Core で削除したセンサ (' . h(implode('、', array_map(fn($m) => (string)(($removedSens[$m]['name'] ?? '') !== '' ? $removedSens[$m]['name'] : $m), array_keys($removedSens))))
-        . ') は画面に出しませんが、過去の記録は消さずに残してあり、この CSV に入ります。もう一度登録すると、また画面に出ます。</span><br>' : '')
+    . ($size ? ' (約 ' . h(number_format(max(0.1, round($size / 1048576, 1)), 1)) . 'MB' . ($data['first'] ? '、' . h(date('Y-m-d', $data['first'])) . ' から' : '') . ')' : '')
+    . '。</span><br>'
     . dl_form($hubId, ble_guess_step($data)) . '</div>';
 echo '<details><summary><b>データクリア</b></summary><div class="card danger">'
-    . '<p>' . h($hub['name']) . ' の記録 (温湿度・重量・電柵)、状態の履歴、メール送信履歴を消します。<b>先に CSV をダウンロードしてください。</b><br>'
+    . '<p>' . h($hub['name']) . ' の記録 (温湿度・重量・電柵)、状態の履歴、アラート送信ログを消します。<b>先に CSV をダウンロードしてください。</b><br>'
     . '<span class="muted">消したファイルは、サーバーのデータフォルダの中の cleared/ に日時の名前で残ります。重量の較正と機器の設定は消えません。</span></p>'
     . '<form method="post" onsubmit="return window.confirm(\'' . h($hub['name']) . ' のデータをクリアします。よろしいですか?\')">'
     . '<input type="hidden" name="action" value="clear"><input type="hidden" name="csrf" value="' . h($csrf) . '"><input type="hidden" name="hub" value="' . h($hubId) . '">'
