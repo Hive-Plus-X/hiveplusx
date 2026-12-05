@@ -23,7 +23,7 @@ const D_W_MISSING_S = 5400;          // 重量の記録がこの秒数来なけ�
 const D_W_LOW_BV = 2.8;              // 重量センサの電池電圧(V)がこれ未満なら「そろそろ交換」(2.7V未満で測定を止める)
 const D_FENCE_DAYS = 7;              // 電柵の検出の履歴を出す日数
 const D_FENCE_MAX = 100;             // 電柵の検出の履歴の最大行数
-const D_MAIL_MAX = 50;               // メール送信履歴の最大行数
+const D_MAIL_MAX = 20;               // アラート送信ログに出す最大行数 (2026-12-05 TARO: 50→20)
 const D_COLORS = ['#1565c0', '#c62828', '#2e7d32', '#6a1b9a', '#ef6c00', '#00838f', '#5d4037', '#ad1457', '#827717', '#455a64'];   // 10台まで別の色 (HPX-Core v1.19 は最大10台)
 
 function page_head(string $title, bool $refresh = false): void
@@ -403,7 +403,7 @@ if (isset($_GET['batt']) && $hub) {
     $from = $bp > 0 ? $since : max(0, min((int)$pts[0][0], $now - 86400));
     $dec = $unit === 'V' ? 2 : 0;
     $series = [[$what !== '' ? $what : '電池' . ($unit === 'V' ? 'の電圧' : 'の残り'), $key === 'vpv' ? '#1565c0' : '#2e7d32', $pts]];
-    if ($limit !== null) $series[] = [$key === 'vb' ? '「低い」の目安' : '交換の目安', '#c62828', [[$from, $limit], [$now, $limit]], '6 4'];
+    if ($limit !== null) $series[] = [$key === 'vb' ? '電圧低下アラートの目安' : '交換の目安', '#c62828', [[$from, $limit], [$now, $limit]], '6 4'];
     echo chart_svg($series, $from, $now, $unit, $key === 'vpv' ? 2 : ($unit === 'V' ? 0.3 : 20), $dec);
     $vals = array_column($pts, 1);
     $last = $pts[count($pts) - 1];
@@ -411,7 +411,7 @@ if (isset($_GET['batt']) && $hub) {
     echo '<p style="margin:4px 0">いちばん新しい値 <b>' . h($fmt((float)$last[1])) . '</b> <span class="muted">(' . h(date('Y-m-d H:i', (int)$last[0])) . ')</span><br>'
         . 'この期間の最高 ' . h($fmt((float)max($vals))) . '、最低 ' . h($fmt((float)min($vals))) . '</p>';
     if ($what !== '') {
-        echo '<p class="muted" style="margin:4px 0">' . ($key === 'vb' ? '昼は充電中なので電圧が高く出ます。' . ($limit !== null ? '赤い点線は「低い」を出す目安 (' . h($fmt($limit)) . ') です。' : '') : '夜や日かげでは 0V 近くになります。')
+        echo '<p class="muted" style="margin:4px 0">' . ($key === 'vb' ? '昼は充電中なので電圧が高く出ます。' . ($limit !== null ? '赤い点線は電圧低下アラートを出す目安 (' . h($fmt($limit)) . ') です。' : '') : '夜や日かげでは 0V 近くになります。チャージャーコントローラーの仕様が、ソーラーパネル（+）とバッテリー（+）が共通の場合は正しい値が表示されません。')
             . '線にさわる (マウスを乗せる) と、その時の値が出ます。</p>';
         exit;
     }
@@ -580,7 +580,7 @@ echo '<p class="muted" style="text-align:right;margin:0">' . h(date('Y-m-d H:i',
 if ($msg !== '') echo '<p class="ng">' . h($msg) . '</p>';
 if (isset($_GET['saved'])) echo '<p class="ok">重量センサの設定を保存しました。</p>';
 if (isset($_GET['th_saved'])) echo '<p class="ok">温度・湿度の補正を保存しました。</p>';
-if (isset($_GET['tested'])) echo '<p class="ok">テストメールを送りました。結果は「メール送信履歴」に出ます(届くまで数分かかることがあります)。</p>';
+if (isset($_GET['tested'])) echo '<p class="ok">テストメールを送りました。結果は「アラート送信ログ」に出ます(届くまで数分かかることがあります)。</p>';
 if (isset($_GET['cleared'])) echo '<p class="ok">データをクリアしました。</p>';
 if (isset($_GET['removed'])) echo '<p class="ok">' . h($hub['name'] ?? '') . ' をこのアカウントから外しました。これまでの記録は、紐づけた巣箱・蜂場のグラフにそのまま出ます。</p>';
 if (isset($_GET['unretired'])) echo '<p class="ok">' . h($hub['name'] ?? '') . ' を元に戻しました。</p>';
@@ -631,7 +631,7 @@ $perLinks = function (string $key, string $anchor) use ($per): string {
 
 // 表の「電池」の値を押せるボタンにする (押すと電池のグラフのポップアップ。下の JS)。値が無い (-) ときはそのまま
 $battBtn = fn(string $key, string $html): string => $html === '-' ? $html
-    : '<button type="button" class="bbtn" data-batt="' . h($key) . '" title="押すと電池の移り変わりのグラフが出ます">' . $html . '</button>';
+    : '<button type="button" class="bbtn" data-batt="' . h($key) . '" title="' . ($key === 'vb' ? '押すとバッテリー電圧の変化のグラフが出ます' : ($key === 'vpv' ? '押すとソーラーパネル電圧の変化のグラフが出ます' : '押すと電池の移り変わりのグラフが出ます')) . '">' . $html . '</button>';
 
 // ---- 機器の情報 ----
 // 設置場所: 蜂場管理ページ(apiary.php)でこのハブを紐づけた蜂場
@@ -822,7 +822,7 @@ if (!$byKind['w']) {
         foreach ($per as $k => $v) $hid .= '<input type="hidden" name="' . $k . '" value="' . $v . '">';
         $f = '<details' . ($calOk ? '' : ' open') . '><summary>' . h($nm) . ' の調整' . ($calOk ? '' : ' <span class="warn">(較正がまだです)</span>') . '</summary><div class="card">';
         if ($calOk && $isBm) {
-            $f .= '<p class="muted">BroodMinder の重量計です。BroodMinder の中で較正した重さがそのまま届くので、HPX-Core での較正は要りません。'
+            $f .= '<p class="muted">BroodMinder の重量計は較正済みなので、HPX-Core での初期較正は不要です。風袋のみ行って下さい。'
                 . (!empty($c['offset_kg']) ? ' 差し引く重さ ' . h(number_format((float)$c['offset_kg'], 2)) . ' kg。' : '') . '</p>';
         } elseif ($calOk) {
             $f .= '<p class="muted">今の較正値: ゼロ点 ' . h((string)$c['zero']) . ' ・ 1kg あたり ' . h(number_format((float)$c['per_kg'], 1))
@@ -917,7 +917,7 @@ if ($myCams) {
 }
 $mails = read_mail_log($dir . '/mail.log');
 $fails = count(array_filter($mails, fn($ln) => (explode(' ', $ln, 4)[2] ?? '') !== 'sent'));
-echo '<details><summary><b>メール送信履歴</b> (新しい順、最大' . D_MAIL_MAX . '件)'
+echo '<h2 id="mail-log">アラート送信ログ</h2><details><summary><b>送信履歴</b> (新しい順、最大' . D_MAIL_MAX . '件)'
     . ($mails ? ' 最新 ' . h(substr($mails[0], 5, 11)) : '') . ($fails ? ' <span class="ng">失敗 ' . $fails . '件</span>' : '') . '</summary>';
 echo '<form method="post" style="margin:8px 0"><input type="hidden" name="action" value="testmail"><input type="hidden" name="csrf" value="' . h($csrf) . '">'
     . '<input type="hidden" name="hub" value="' . h($hubId) . '"><button type="submit">テストメールを送る</button> <span class="muted">送り先: ' . h($notifyTo !== '' ? $notifyTo : '(未設定)') . ' <a href="account.php#notify">変える</a>' . '</span></form>';
@@ -1031,14 +1031,14 @@ if ($moves) {
     echo '</table></div></details>';
 }
 // ---- 電池のグラフのポップアップ (表の電池の値を押すと開く) ----
-echo '<dialog id="bdlg" class="bdlg"><div class="bdlgh"><b>電池の移り変わり</b><button type="button" class="bdlgx" aria-label="閉じる">×</button></div><div id="bdlgb"></div></dialog>'
+echo '<dialog id="bdlg" class="bdlg"><div class="bdlgh"><b id="bdlgt">電池の移り変わり</b><button type="button" class="bdlgx" aria-label="閉じる">×</button></div><div id="bdlgb"></div></dialog>'
     . '<script>(function(){'
-    . 'var dlg=document.getElementById("bdlg"),body=document.getElementById("bdlgb"),cur="",base=' . json_encode('sensor.php?' . http_build_query(['hub' => $hubId])) . ';'
+    . 'var dlg=document.getElementById("bdlg"),body=document.getElementById("bdlgb"),tt=document.getElementById("bdlgt"),cur="",base=' . json_encode('sensor.php?' . http_build_query(['hub' => $hubId])) . ';'
     . 'function load(key,bp){cur=key;body.innerHTML="<p class=\"muted\">読み込み中…</p>";'
     . 'fetch(base+"&batt="+encodeURIComponent(key)+"&bp="+bp,{credentials:"same-origin",cache:"no-store"}).then(function(r){'
     . 'if(r.redirected)throw "login";if(!r.ok)throw "ng";return r.text();}).then(function(t){if(cur!==key)return;body.innerHTML=t;if(window.hpxTipInit)window.hpxTipInit(body);})'
     . '.catch(function(e){body.innerHTML=e==="login"?"<p class=\"ng\">ログインが切れました。ページを開き直してください。</p>":"<p class=\"ng\">読み込めませんでした。電波の状態を確かめて、もう一度押してください。</p>";});}'
-    . 'document.addEventListener("click",function(ev){var b=ev.target.closest(".bbtn");if(b){ev.preventDefault();if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","");load(b.getAttribute("data-batt"),0);return;}'
+    . 'document.addEventListener("click",function(ev){var b=ev.target.closest(".bbtn");if(b){ev.preventDefault();if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","");var k=b.getAttribute("data-batt");tt.textContent=k==="vb"?"バッテリー電圧の変化":(k==="vpv"?"ソーラーパネル電圧の変化":"電池の移り変わり");load(k,0);return;}'
     . 'var a=ev.target.closest("#bdlgb a[data-bp]");if(a){ev.preventDefault();load(cur,a.getAttribute("data-bp"));}});'
     . 'dlg.querySelector(".bdlgx").addEventListener("click",function(){dlg.close();});'
     . 'dlg.addEventListener("click",function(ev){if(ev.target===dlg)dlg.close();});'
