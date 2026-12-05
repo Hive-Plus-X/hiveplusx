@@ -272,16 +272,16 @@
       <h2>作り方</h2>
       <p class="note">図を押すと、大きな画像が開きます。取付穴の位置は目安なので、部品と基板の実物で確かめてから組み立ててください。</p>
       <figure class="wiring">
-        <figcaption><b>配線図</b>5×7cm のユニバーサル基板の左上に載せる図です。</figcaption>
+        <figcaption><b>配線図</b>5×7cm のユニバーサル基板の図です。4隅の 2×2 の穴は使わず、いちばん端の穴を φ3mm に広げて取付穴にします。</figcaption>
         <a href="img/wiring/HPX-F_pcb.png" target="_blank" rel="noopener"><img src="img/wiring/HPX-F_pcb.png" alt="HPX-F 配線図" loading="lazy"></a>
       </figure>
       <div class="wtab"><h3>つなぐ線（穴の位置は 列の文字＋行の数字）</h3><div class="scroll"><table>
         <thead><tr><th>線</th><th>どこから（穴）</th><th>どこへ（穴）</th><th>役目</th></tr></thead>
-        <tbody><tr><td class="wc"><span class="sw" style="background:#8e24aa"></span>紫</td><td>XIAO D1（C4）</td><td>10kΩ の下の足（B4）</td><td>読む瞬間だけ電気を流す</td></tr><tr><td class="wc"><span class="sw" style="background:#fdd835"></span>黄</td><td>XIAO D0/A0（C3）</td><td>10kΩ の上の足（B3）→ B2 → CdS（B1）</td><td>測る点</td></tr><tr><td class="wc"><span class="sw" style="background:#212121"></span>黒</td><td>CdS のもう片方（C1）</td><td>L1 → L11（−の列）</td><td>上の端を通って −の列へ</td></tr><tr><td class="wc"><span class="sw" style="background:#e53935"></span>赤</td><td>XIAO 3V3（I5）</td><td>J5 → J11（＋の列）</td><td>電池＋・コンデンサーもこの列</td></tr><tr><td class="wc"><span class="sw" style="background:#212121"></span>黒</td><td>XIAO GND（I4）</td><td>L4（−の列 L1〜L11）</td><td>電池−・コンデンサーもこの列</td></tr></tbody>
+        <tbody><tr><td class="wc"><span class="sw" style="background:#8e24aa"></span>紫</td><td>XIAO D1（G8）</td><td>10kΩ の下の足（F8）</td><td>読む瞬間だけ電気を流す</td></tr><tr><td class="wc"><span class="sw" style="background:#fdd835"></span>黄</td><td>XIAO D0/A0（G7）</td><td>10kΩ の上の足（F7）→ F6 → CdS（F5）</td><td>測る点</td></tr><tr><td class="wc"><span class="sw" style="background:#212121"></span>黒</td><td>CdS のもう片方（G5）</td><td>P5 → P15（−の列）</td><td>上の端を通って −の列へ</td></tr><tr><td class="wc"><span class="sw" style="background:#e53935"></span>赤</td><td>XIAO 3V3（M9）</td><td>N9 → N15（＋の列）</td><td>電池＋・コンデンサーもこの列</td></tr><tr><td class="wc"><span class="sw" style="background:#212121"></span>黒</td><td>XIAO GND（M8）</td><td>P8（−の列 P5〜P15）</td><td>電池−・コンデンサーもこの列</td></tr></tbody>
       </table></div></div>
       <div class="wtab"><h3>部品の置き場所</h3><div class="scroll"><table>
         <thead><tr><th>部品</th><th>数</th><th>置き場所・メモ</th></tr></thead>
-        <tbody><tr><td>Seeed XIAO BLE nRF52840 ＋ ピンヘッダ 7ピン×2（XIAO 側）＋ ピンソケット 7ピン×2（基板側）</td><td>1</td><td>C3〜I9</td></tr><tr><td>CdS セル（フォトレジスタ）5506 φ5mm</td><td>1</td><td>シールド線で延長して B1（白）・C1（黒）に直接はんだ付け</td></tr><tr><td>抵抗 10kΩ</td><td>1</td><td>B3・B4（立てて付ける）</td></tr><tr><td>積層セラミックコンデンサー 0.1µF 50V C0G 5mm</td><td>1</td><td>J9・L9（電源側。測る点には付けない）</td></tr><tr><td>絶縁ラジアルリード型積層セラミックコンデンサー 100µF 6.3V 5mm</td><td>1</td><td>J7・L7</td></tr><tr><td>ケース WH145-25-M2（単3×2 電池ボックス付き）／ 単3リチウム電池</td><td>1／2</td><td>電池ボックスの＋の線を J11、−の線を L11 にはんだ付け</td></tr><tr><td>ユニバーサル基板 5×7cm（穴 24×18）・すずめっき線</td><td>1</td><td>使うのは左上の A〜L・1〜11 だけ</td></tr></tbody>
+        <tbody><tr><td>Seeed XIAO BLE nRF52840 ＋ ピンヘッダ 7ピン×2（XIAO 側）＋ ピンソケット 7ピン×2（基板側）</td><td>1</td><td>G7〜M13</td></tr><tr><td>CdS セル（フォトレジスタ）5506 φ5mm</td><td>1</td><td>シールド線で延長して F5（白）・G5（黒）に直接はんだ付け</td></tr><tr><td>抵抗 10kΩ</td><td>1</td><td>F7・F8（立てて付ける）</td></tr><tr><td>積層セラミックコンデンサー 0.1µF 50V C0G 5mm</td><td>1</td><td>N13・P13（電源側。測る点には付けない）</td></tr><tr><td>絶縁ラジアルリード型積層セラミックコンデンサー 100µF 6.3V 5mm</td><td>1</td><td>N11・P11</td></tr><tr><td>ケース WH145-25-M2（単3×2 電池ボックス付き）／ 単3リチウム電池</td><td>1／2</td><td>電池ボックスの＋の線を N15、−の線を P15 にはんだ付け</td></tr><tr><td>ユニバーサル基板 5×7cm（穴 24×18）・すずめっき線</td><td>1</td><td>使うのは F〜P 列・5〜15 行。4隅の A1・X1・A18・X18 を φ3mm に広げる</td></tr></tbody>
       </table></div></div>
       <h3 class="steps">組み立て手順</h3>
       <p class="step">1.基板の4隅の穴を3mmに拡大する。</p>
