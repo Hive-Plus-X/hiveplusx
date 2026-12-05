@@ -372,7 +372,7 @@ function apiary_avg(array $hv, array $sensors, array $all, int $since, int $now)
                 $wItems[] = ['pts' => $pts, 'cal' => $ok ? $c : null, 'per' => $lp];
             }
         }
-        // 巣箱の重さ (重量センサ1台なら2倍 (巣箱全体の重さが届く BroodMinder 1台ならそのまま)、2台以上なら合計)。
+        // 巣箱の重さ (重量センサ1台なら2倍 (巣箱全体の重さが届く BroodMinder 1台ならそのまま)、2台以上なら合計 (BroodMinder は半分にして足す))。
         //   時刻ごとにその時つながっていたセンサで出す。較正していないセンサがつながっていた間は入れない
         if ($wItems) {
             $hk = hive_kg_series_periods($wItems);

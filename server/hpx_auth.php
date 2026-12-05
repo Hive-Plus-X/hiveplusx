@@ -1089,11 +1089,10 @@ function chart_tip_js(): string
 JS;
 }
 
-// 重量センサが巣箱全体を乗せる置き方か。センサページで選んだ置き方 (weight_cal.json の place = full / side) があればそれ、
-//   無ければ機種で決める。BroodMinder の重量計はどれも巣箱全体の重さを送ってくる (TARO 2026-11-21 実機確認) ので2倍にしない
+// 重量センサが巣箱全体の重さを送ってくる重量計か (機種で決める)。BroodMinder の重量計はどれも (片側に置く W5 も、両側の W4 なども)
+//   巣箱全体の重さを送ってくる (TARO 2026-11-21 実機確認) ので、1台なら2倍にしない・2台以上なら半分にして足す (hive_kg)。
+//   センサページの「置き方」は 2026-12-05 TARO 決定で廃止 (weight_cal.json に残っている place は使わない)
 function w_full_place(?array $c): bool
 {
-    $pl = (string)($c['place'] ?? '');
-    if ($pl === 'full' || $pl === 'side') return $pl === 'full';
     return !empty($c['full_hive']) || ($c['src'] ?? '') === 'BroodMinder';
 }
