@@ -372,8 +372,7 @@ if ($cam['own']) {
     echo '</select></p>';
     echo '<p><label>ケースが熱くなったときのお知らせ (「機器の警報」のメール・LINE)</label><select name="hot">';
     foreach (CAM_HOT_LEVELS as $v => $lb) echo $opt($v, cam_hot($c), $lb);
-    echo '</select><br><small class="muted">起きた直後のカメラのチップの温度で、正確ではない目安です (HPX-CAM v1.05 から)。'
-        . '知らせたあと ' . CAM_HOT_BACK . '℃ 下がったら「戻りました」を送ります。</small></p>';
+    echo '</select><br><small class="muted">' . CAM_HOT_BACK . '℃ 下がったら「戻りました」を送ります。</small></p>';
     echo '<p><label>写真が大きく変わったときのお知らせ (巣箱が倒れた、人が来た、など)</label><select name="watch">';
     foreach (CW_LEVELS as $v => $lb) echo $opt($v, cw_level($c), $lb);
     echo '</select><br><small class="muted">前の写真と見くらべて、大きく変わったら蜂場のメンバーにお知らせメール (LINE) を送ります。'
