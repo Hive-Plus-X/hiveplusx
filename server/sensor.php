@@ -1017,8 +1017,10 @@ if (!$others) {
 echo '</div></details>';
 $moves = core_moves(account_hubs_dir($UID));
 if ($moves) {
-    echo '<details><summary><b>引っ越した HPX-Core (' . count($moves) . ')</b></summary><div class="card">'
-        . '<p class="muted">ここにある HPX-Core から届いたものは保存しません。工場出荷状態に戻して別の蜂場などでまた使うときは「また使う」を押してください。次に届いたら、新しい HPX-Core として出ます。</p><table>'
+    echo '<details><summary><b>引っ越し元のHPX-Core (' . count($moves) . ')の扱い</b></summary><div class="card">'
+        . '<p class="muted">引っ越し元の古いHPX-Coreを、別の蜂場などでまた使うときの手順です。<br>'
+        . '(1)工場出荷状態に戻す。（チップボードの電源を入れなおして（あるいはリセットボタンを押して）3秒以内にBootボタンを5秒長押しする。）<br>'
+        . '(2)下の「また使う」を押してください。</p><table>'
         . '<tr><th>古い HPX-Core</th><th>引っ越し先</th><th>日時</th><th></th></tr>';
     foreach ($moves as $old => $e) {
         $to = (string)($e['to'] ?? '');
