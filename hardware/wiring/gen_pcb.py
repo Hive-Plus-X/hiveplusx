@@ -891,7 +891,7 @@ finish(s, y, [
 #   右の取付穴2つでケースに留める。Olimex の上（ピン1〜6）は基板の上へはみ出す。
 OX, OY = 430, 480
 s = S(1500, 3000)
-title(s, "【Olimex で作るとき】HPX-Core ＋防水＆電池駆動の配線図", "PCB36-47（横置き）／ Olimex ESP32-DEVKIT-LIPO（縦）／ 単三リチウム ×3 → 5V 端子")
+title(s, "【Olimex で作るとき】HPX-Core 電池版の配線図", "PCB36-47（横置き）／ Olimex ESP32-DEVKIT-LIPO（縦）／ 単三リチウム ×3 → 5V 端子")
 BC, BR = 17, 13          # 列（横）17・行（縦）13
 def bh(name):            # "A4" → (列, 図の行)。行の文字 A がいちばん下
     return (int(name[1:]) - 1, BR - 1 - (ord(name[0]) - 65))
