@@ -591,7 +591,7 @@ if ($doneList) {
 // Googleカレンダーへの配信(一方向)。合言葉はアカウントごと
 $icalKey = (string)(account_load($UID)['ical'] ?? '');
 echo '<details id="ical" class="icalset"><summary>📅 タスクをGoogleカレンダーに表示する' . ($icalKey !== '' ? ' <span class="muted">(配信中)</span>' : '') . '</summary><div class="card">'
-    . '<p class="muted" style="margin-top:0">期限のある未完了のタスクが、期限の日の終日予定として出ます。作業記録で足したり完了にしたりすると、カレンダーにも反映されます (Googleの読み込みは数時間〜1日おきなので、すぐには出ません)。カレンダーで動かしても作業記録には戻りません。</p>';
+    . '<p class="muted" style="margin-top:0">期限のある未完了のタスクが、期限の日の終日予定として出ます。作業記録で足したり完了にしたりすると、カレンダーにも反映されます (Googleの読み込みは数時間〜1日おきなので、すぐには出ません)。Googleカレンダーで予定を変更しても、こちらの予定は変更されません。</p>';
 if ($icalKey === '') {
     echo '<form method="post" class="inl">' . csrf_field() . '<input type="hidden" name="act" value="ical_new"><button type="submit">カレンダー用のURLを作る</button></form>';
 } else {
