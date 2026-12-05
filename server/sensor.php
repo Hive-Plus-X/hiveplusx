@@ -990,12 +990,16 @@ if (is_file($dir . '/.retired')) {
 }
 // ---- HPX-Core の引っ越し (2026-11-28) ----
 $others = array_filter($hubs, fn($hb, $id) => $id !== $hubId && !is_file($hb['dir'] . '/.retired'), ARRAY_FILTER_USE_BOTH);
-echo '<details id="move"><summary><b>この HPX-Core を新しい HPX-Core へ引っ越す (入れ替え)</b></summary><div class="card danger">'
-    . '<p>HPX-Core を新しいものに入れ替えたときに使います。' . h($hub['name']) . ' のこれまでの記録、センサの名前、風袋引き・差し引く重さ、温度・湿度の補正、蜂場・巣箱の紐づけを、新しい HPX-Core へそっくり引き継ぎます。'
-    . '巣箱・蜂場のグラフは途切れずに続きます。</p>'
-    . '<p class="muted">手順: (1) 古い HPX-Core の管理画面で「今すぐ計測してサーバーへ送信」を押す → (2) 同じく「設定の書き出し・読み込み」で設定を書き出す → (3) 古い HPX-Core の電源を切る → '
-    . '(4) 新しい HPX-Core で設定を読み込む (HPX-Core v1.43 以降) → (5) 新しい HPX-Core から届いたら、ここで選んで「引っ越す」。<br>'
-    . '引っ越したあと古い HPX-Core から届いたものは保存しません (同じセンサの記録が二重にならないように)。古い HPX-Core のフォルダはサーバーの hubs_moved/ に残します。</p>';
+echo '<details id="move"><summary><b>HPX-Coreの入れ替え（引っ越し)</b></summary><div class="card danger">'
+    . '<p>' . h($hub['name']) . ' のこれまでのすべての記録と設定などを、新しい HPX-Core へ丸ごと引き継ぎます。<br>'
+    . '巣箱・蜂場のグラフは途切れずに継続します。</p>'
+    . '<p>手順:<br><b>事前準備（HPX-Coreで行うこと）</b><br>'
+    . '(1) 引っ越し元（この HPX-Core）の管理画面で「今すぐ計測してサーバーへ送信」を押す →<br>'
+    . '(2) 引っ越し元（この HPX-Core）「設定の書き出し・読み込み」で設定を書き出す →<br>'
+    . '(3) 引っ越し元（この HPX-Core）の電源を切る →<br>'
+    . '(4) 新しい HPX-Core（引っ越し先） で設定を読み込む →</p>'
+    . '<p><b>ここで行う手順</b><br>'
+    . '(5) 下記で 新しい HPX-Coreを選択して、引っ越すボタンを押す。</p>';
 if (!$others) {
     echo '<p>新しい HPX-Core からまだ届いていません。新しい HPX-Core をネットにつなぎ、このアカウントのトークンで一度送ってから開き直してください。</p>';
 } else {
