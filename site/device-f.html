@@ -172,6 +172,10 @@
   .photos figure[hidden] { display:none; }
   .photos img { display:block; width:100%; height:auto; aspect-ratio:1/1; object-fit:cover; }
   .photos figcaption { padding:10px 14px; font-size:14px; color:var(--sub); }
+  h3.steps { font-size:18px; margin-top:32px; }
+  p.step { margin-top:16px; font-size:15px; }
+  .feat { margin-bottom:36px; }
+  .feat ul { margin:14px 0 0; padding-left:1.3em; font-size:15px; line-height:1.9; }
   .soonbox { margin-top:24px; padding:22px 24px; border:1px dashed var(--line); border-radius:14px; color:var(--sub); background:var(--panel); }
   .back { display:inline-block; margin-top:16px; font-size:14px; text-decoration:none; border-bottom:2px solid var(--honey); font-weight:600; }
   .back-top { margin-top:0; margin-bottom:18px; }
@@ -218,6 +222,10 @@
 
   <section id="photos">
     <div class="reveal wrap">
+      <div class="feat">
+      <h2>特徴</h2>
+      <ul><li>市販の電柵電圧低下アラートの光を読み取り、HPX-Coreに情報を送ります。</li><li>電圧低下を示す光の点滅が起こると、スマホにお知らせが届きます。</li></ul>
+      </div>
       <h2>完成写真</h2>
       <p class="note">写真を押すと、大きな画像が開きます。</p>
       <div class="photos">
@@ -236,29 +244,29 @@
         <tbody>
         <tr class="cat"><th colspan="2">チップボード</th></tr>
         <tr><td class="part"><b>nRF52840</b><span class="chip"><a href="https://akizukidenshi.com/catalog/g/g117341/" target="_blank" rel="noopener">Seeed XIAO BLE nRF52840</a>　（1,780円）</span></td><td class="n" data-v="数">1</td></tr>
+        <tr class="cat"><th colspan="2">ケース</th></tr>
+        <tr><td class="part"><b>IP67防水ハンドヘルドケース</b><span class="chip"><a href="https://www.takachi-el.co.jp/products/WH" target="_blank" rel="noopener">タカチ　WH145-25-M2-</a>　（1,754円）</span></td><td class="n" data-v="数">1</td></tr>
         <tr class="cat"><th colspan="2">電子部品</th></tr>
-        <tr><td class="part"><b>絶縁ラジアルリード型積層セラミックコンデンサー 100μF6.3V 5mm</b><span class="chip"><a href="https://akizukidenshi.com/catalog/g/g102243/" target="_blank" rel="noopener">コンデンサー100μF</a>　（280円 / 10個入り）</span><span class="alt">代わりに: <a href="https://akizukidenshi.com/catalog/g/g105002/" target="_blank" rel="noopener">アルミ電解コンデンサー 100μF16V 105℃ ルビコン MH5</a>（秋月電子通商、20円）</span><span class="alt">代わりに: <a href="https://akizukidenshi.com/catalog/g/g110271/" target="_blank" rel="noopener">電解コンデンサー 100μF16V 105℃ ルビコン PX</a>（秋月電子通商、50円）</span></td><td class="n" data-v="数">1</td></tr>
-        <tr><td class="part"><b>コンデンサー0.1μF</b><span class="chip"><a href="https://akizukidenshi.com/catalog/g/g117059/" target="_blank" rel="noopener">積層セラミックコンデンサー 0.1μF50V C0G 5mm</a>　（250円 / 10個入り）</span></td><td class="n" data-v="数">1</td></tr>
         <tr><td class="part"><b>CDSセル</b><span class="chip"><a href="https://www.amazon.co.jp/s?k=Moechando%20CDS%E3%82%BB%E3%83%AB%20%E3%83%95%E3%82%A9%E3%83%88%E3%83%AC%E3%82%B8%E3%82%B9%E3%82%BF%205506" target="_blank" rel="noopener">Moechando φ5mm CdS セル 5506 (10個入り)</a>　（395円 / 10個入り）</span><span class="alt">代わりに: <a href="https://akizukidenshi.com/catalog/g/g105886/" target="_blank" rel="noopener">CdSセル (1MΩ) GL5528</a>（秋月電子通商、100円 / 4個入り）</span></td><td class="n" data-v="数">1</td></tr>
+        <tr><td class="part"><b>ユニバーサル基板 5×7</b><span class="chip"><a href="https://akizukidenshi.com/catalog/g/g112977/" target="_blank" rel="noopener">両面スルーホールユニバーサル基板 5*7</a>　（60円）</span></td><td class="n" data-v="数">1</td></tr>
+        <tr><td class="part"><b>コンデンサー100μF</b><span class="chip"><a href="https://akizukidenshi.com/catalog/g/g102243/" target="_blank" rel="noopener">絶縁ラジアルリード型積層セラミックコンデンサー 100μF6.3V 5mm</a>　（280円 / 10個入り）</span></td><td class="n" data-v="数">1</td></tr>
+        <tr><td class="part"><b>コンデンサー0.1μF</b><span class="chip"><a href="https://akizukidenshi.com/catalog/g/g117059/" target="_blank" rel="noopener">積層セラミックコンデンサー 0.1μF50V C0G 5mm</a>　（250円 / 10個入り）</span></td><td class="n" data-v="数">1</td></tr>
         <tr><td class="part"><b>抵抗 10kΩ</b><span class="chip"><a href="https://akizukidenshi.com/catalog/g/g108550/" target="_blank" rel="noopener">小型 金属皮膜抵抗 1/4W 10kΩ (100本入り)</a>　（300円 / 100本入り）</span></td><td class="n" data-v="数">1</td></tr>
         <tr><td class="part"><b>ピンソケット（メス）</b><span class="chip"><a href="https://akizukidenshi.com/catalog/g/g103138/" target="_blank" rel="noopener">シングルピンソケット (低メス)</a>　（80円 / 20PIN）</span></td><td class="n" data-v="数">7PIN×2</td></tr>
         <tr><td class="part"><b>ピンヘッダー（オス）</b><span class="chip"><a href="https://akizukidenshi.com/catalog/g/g102900/" target="_blank" rel="noopener">ロープロファイルピンヘッダー(低オス) 7.7mm</a>　（40円 / 40PIN）</span></td><td class="n" data-v="数">7PIN×2</td></tr>
         <tr><td class="part"><b>ジャンパー線</b><span class="chip"><a href="https://www.amazon.co.jp/s?k=%E3%82%B9%E3%82%BA%E3%83%A1%E3%83%83%E3%82%AD%E7%B7%9A%20TCW%200.5mm%2010m" target="_blank" rel="noopener">スズメッキ軟銅線 TCW 0.5mm 10m</a>　（670円 / 10m）</span></td><td class="n" data-v="数">適宜</td></tr>
         <tr><td class="part"><b>ジャンパー線</b><span class="chip"><a href="https://www.amazon.co.jp/s?k=%E3%82%B8%E3%83%A3%E3%83%B3%E3%83%91%E3%83%BC%E3%83%AF%E3%82%A4%E3%83%A4%E3%83%BC%20840%E5%80%8B%E3%82%BB%E3%83%83%E3%83%88%2014%E3%82%B5%E3%82%A4%E3%82%BA%20%E5%8F%8E%E7%B4%8D%E3%83%9C%E3%83%83%E3%82%AF%E3%82%B9%E4%BB%98%E3%81%8D" target="_blank" rel="noopener">ジャンパーワイヤー 840個セット (14サイズ)</a>　（935円 / 840本入り）</span></td><td class="n" data-v="数">8</td></tr>
-        <tr><td class="part"><b>ユニバーサル基板 5×7</b><span class="chip"><a href="https://akizukidenshi.com/catalog/g/g112977/" target="_blank" rel="noopener">両面スルーホールユニバーサル基板 5*7</a>　（60円）</span></td><td class="n" data-v="数">1</td></tr>
+        <tr><td class="part"><b>基板スペーサー ナット入り貼付スペーサー ASTシリーズ</b><span class="chip"><a href="https://www.monotaro.com/p/7082/4977/" target="_blank" rel="noopener">タカチ　AST2.5-5B</a>　（219円）</span></td><td class="n" data-v="数">1</td></tr>
+        <tr><td class="part"><b>被覆ビニルコード（電池ケースとの接続用）</b><span class="chip"><a href="https://www.amazon.co.jp/dp/B0HJGKR7G4" target="_blank" rel="noopener">耐熱ビニル絶縁電線 配線コード 6色 各1m</a>　（748円 / 6色各1m）</span></td><td class="n" data-v="数">5cm×2本</td></tr>
+        <tr><td class="part"><b>シールド線 AWG28</b><span class="chip"><a href="https://www.amazon.co.jp/dp/B0933M5MTL" target="_blank" rel="noopener">Gavitt製 シールド線 AWG28 2芯 (ホワイト・ブラック)</a>　（680円 / 1m）</span></td><td class="n" data-v="数">1 m</td></tr>
         <tr class="cat"><th colspan="2">電源</th></tr>
         <tr><td class="part"><b>単三リチウム電池</b><span class="chip"><a href="https://www.amazon.co.jp/dp/B006QVALTM" target="_blank" rel="noopener">エナジャイザー リチウム乾電池 単3形 4本入り</a>　（1,283円 / 4本入り）</span></td><td class="n" data-v="数">2</td></tr>
-        <tr class="cat"><th colspan="2">ケース</th></tr>
-        <tr><td class="part"><b>IP67防水ハンドヘルドケース</b><span class="chip"><a href="https://www.takachi-el.co.jp/products/WH" target="_blank" rel="noopener">タカチ　WH145-25-M2-</a>　（1,754円）</span></td><td class="n" data-v="数">1</td></tr>
-        <tr class="cat"><th colspan="2">ケーブル</th></tr>
-        <tr><td class="part"><b>シールド線 AWG28</b><span class="chip"><a href="https://www.amazon.co.jp/dp/B0933M5MTL" target="_blank" rel="noopener">Gavitt製 シールド線 AWG28 2芯 (ホワイト・ブラック)</a>　（680円 / 1m）</span></td><td class="n" data-v="数">1 m</td></tr>
         <tr class="cat"><th colspan="2">部材</th></tr>
-        <tr><td class="part"><b>ゴムクッション</b><span class="chip"><a href="https://www.monotaro.com/p/8623/2326/" target="_blank" rel="noopener">iteck　KGR-40　40×3mm</a>　（249円 / 4枚セット）</span></td><td class="n" data-v="数">1</td></tr>
-        <tr><td class="part"><b>基板固定用タッピングビス EMシリーズ</b><span class="chip"><a href="https://www.monotaro.com/p/7383/0253/" target="_blank" rel="noopener">M2.5ビス　EM-2.3-8</a>　（249円 / 50本入り）</span></td><td class="n" data-v="数">4</td></tr>
+        <tr><td class="part"><b>ゴムクッション</b><span class="chip"><a href="https://www.monotaro.com/p/8623/2326/" target="_blank" rel="noopener">iteck　KGR-40　40×3mm</a>　（249円 / 4枚セット）</span></td><td class="n" data-v="数">2</td></tr>
         <tr><td class="part"><b>熱収縮チューブ φ1.5mm</b><span class="chip"><a href="https://www.ohm-direct.com/shopdetail/018027000007/" target="_blank" rel="noopener">オーム電機 収縮チューブ φ1.5mm 2m 黒 DZ-TR15/K</a>　（275円 / 2m）</span></td><td class="n" data-v="数">5 cm</td></tr>
         <tr><td class="part"><b>熱収縮チューブ φ4mm</b><span class="chip"><a href="https://www.ohm-direct.com/shopdetail/018027000001/" target="_blank" rel="noopener">オーム電機 収縮チューブ φ4mm 2m 黒 DZ-TR40/K</a>　（319円 / 2m）</span></td><td class="n" data-v="数">5 cm</td></tr>
         </tbody>
-        <tfoot><tr><td class="part">部品代の目安 (1台分)</td><td class="n" data-v="数">約 5,187円</td></tr></tfoot>
+        <tfoot><tr><td class="part">部品代の目安 (1台分)</td><td class="n" data-v="数">約 5,461円</td></tr></tfoot>
       </table>
       <p class="legend">部品代の目安は、まとめ買いの値段を1台に使う分で割ったものです。「適宜」の部品と送料は入っていません。</p>
       <div class="extra"><h3>その他</h3><p>※HPX-F本体とは別に、電柵の電圧低下を光で知らせる市販のフェンスアラート（電圧降下警告灯）が必要です。</p><p class="ex">商品の例: <a href="https://www.amazon.co.jp/dp/B00N3MUG1A" target="_blank" rel="noopener">フェンスアラート (電圧降下警告灯)</a>（amazon）</p></div>
@@ -268,21 +276,29 @@
   <section id="build">
     <div class="reveal wrap">
       <h2>作り方</h2>
-      <p class="note">図を押すと、大きな画像が開きます。どの図もまだ実物で組んで確かめていません。取付穴の位置は目安なので、部品と基板の実物で確かめてから組み立ててください。</p>
+      <p class="note">図を押すと、大きな画像が開きます。取付穴の位置は目安なので、部品と基板の実物で確かめてから組み立ててください。</p>
       <figure class="wiring">
-        <figcaption><b>配線図</b>5×7cm のユニバーサル基板の左上に載せる図です。</figcaption>
+        <figcaption><b>配線図</b>5×7cm のユニバーサル基板の図です。4隅の 2×2 の穴は使わず、いちばん端の穴を φ3mm に広げて取付穴にします。</figcaption>
         <a href="img/wiring/HPX-F_pcb.png" target="_blank" rel="noopener"><img src="img/wiring/HPX-F_pcb.png" alt="HPX-F 配線図" loading="lazy"></a>
       </figure>
       <div class="wtab"><h3>つなぐ線（穴の位置は 列の文字＋行の数字）</h3><div class="scroll"><table>
         <thead><tr><th>線</th><th>どこから（穴）</th><th>どこへ（穴）</th><th>役目</th></tr></thead>
-        <tbody><tr><td class="wc"><span class="sw" style="background:#8e24aa"></span>紫</td><td>XIAO D1（C4）</td><td>10kΩ の下の足（B4）</td><td>読む瞬間だけ電気を流す</td></tr><tr><td class="wc"><span class="sw" style="background:#fdd835"></span>黄</td><td>XIAO D0/A0（C3）</td><td>10kΩ の上の足（B3）→ B2 → CdS（B1）</td><td>測る点</td></tr><tr><td class="wc"><span class="sw" style="background:#212121"></span>黒</td><td>CdS のもう片方（C1）</td><td>L1 → L11（−の列）</td><td>上の端を通って −の列へ</td></tr><tr><td class="wc"><span class="sw" style="background:#e53935"></span>赤</td><td>XIAO 3V3（I5）</td><td>J5 → J11（＋の列）</td><td>電池＋・コンデンサーもこの列</td></tr><tr><td class="wc"><span class="sw" style="background:#212121"></span>黒</td><td>XIAO GND（I4）</td><td>L4（−の列 L1〜L11）</td><td>電池−・コンデンサーもこの列</td></tr></tbody>
+        <tbody><tr><td class="wc"><span class="sw" style="background:#8e24aa"></span>紫</td><td>XIAO D1（G8）</td><td>10kΩ の下の足（F8）</td><td>読む瞬間だけ電気を流す</td></tr><tr><td class="wc"><span class="sw" style="background:#fdd835"></span>黄</td><td>XIAO D0/A0（G7）</td><td>10kΩ の上の足（F7）→ F6 → CdS（F5）</td><td>測る点</td></tr><tr><td class="wc"><span class="sw" style="background:#212121"></span>黒</td><td>CdS のもう片方（G5）</td><td>P5 → P15（−の列）</td><td>上の端を通って −の列へ</td></tr><tr><td class="wc"><span class="sw" style="background:#e53935"></span>赤</td><td>XIAO 3V3（M9）</td><td>N9 → N15（＋の列）</td><td>電池＋・コンデンサーもこの列</td></tr><tr><td class="wc"><span class="sw" style="background:#212121"></span>黒</td><td>XIAO GND（M8）</td><td>P8（−の列 P5〜P15）</td><td>電池−・コンデンサーもこの列</td></tr></tbody>
       </table></div></div>
       <div class="wtab"><h3>部品の置き場所</h3><div class="scroll"><table>
         <thead><tr><th>部品</th><th>数</th><th>置き場所・メモ</th></tr></thead>
-        <tbody><tr><td>Seeed XIAO BLE nRF52840 ＋ ピンヘッダ 7ピン×2（XIAO 側）＋ ピンソケット 7ピン×2（基板側）</td><td>1</td><td>C3〜I9</td></tr><tr><td>CdS セル（フォトレジスタ）5506 φ5mm</td><td>1</td><td>シールド線で延長して B1（白）・C1（黒）に直接はんだ付け</td></tr><tr><td>抵抗 10kΩ</td><td>1</td><td>B3・B4（立てて付ける）</td></tr><tr><td>積層セラミックコンデンサー 0.1µF 50V C0G 5mm</td><td>1</td><td>J9・L9（電源側。測る点には付けない）</td></tr><tr><td>絶縁ラジアルリード型積層セラミックコンデンサー 100µF 6.3V 5mm</td><td>1</td><td>J7・L7</td></tr><tr><td>ケース WH145-25-M2（単3×2 電池ボックス付き）／ 単3リチウム電池</td><td>1／2</td><td>電池ボックスの＋の線を J11、−の線を L11 にはんだ付け</td></tr><tr><td>ユニバーサル基板 5×7cm（穴 24×18）・すずめっき線</td><td>1</td><td>使うのは左上の A〜L・1〜11 だけ</td></tr></tbody>
+        <tbody><tr><td>Seeed XIAO BLE nRF52840 ＋ ピンヘッダ 7ピン×2（XIAO 側）＋ ピンソケット 7ピン×2（基板側）</td><td>1</td><td>G7〜M13</td></tr><tr><td>CdS セル（フォトレジスタ）5506 φ5mm</td><td>1</td><td>シールド線で延長して F5（白）・G5（黒）に直接はんだ付け</td></tr><tr><td>抵抗 10kΩ</td><td>1</td><td>F7・F8（立てて付ける）</td></tr><tr><td>積層セラミックコンデンサー 0.1µF 50V C0G 5mm</td><td>1</td><td>N13・P13（電源側。測る点には付けない）</td></tr><tr><td>絶縁ラジアルリード型積層セラミックコンデンサー 100µF 6.3V 5mm</td><td>1</td><td>N11・P11</td></tr><tr><td>ケース WH145-25-M2（単3×2 電池ボックス付き）／ 単3リチウム電池</td><td>1／2</td><td>電池ボックスの＋の線を N15、−の線を P15 にはんだ付け</td></tr><tr><td>ユニバーサル基板 5×7cm（穴 24×18）・すずめっき線</td><td>1</td><td>使うのは F〜P 列・5〜15 行。4隅の A1・X1・A18・X18 を φ3mm に広げる</td></tr></tbody>
       </table></div></div>
-      <div class="wnote"><h3>注意</h3><ul><li>上の図は部品を載せる面（表）から見たところ。部品はすべて表から差し、足を裏ではんだ付けする。</li><li>線はすべて裏（はんだ面）で、すずめっき線を穴から穴へはんだ付けしてつなぐ。上の図では点線で透かして描き、下の「裏から見た図」が実際に配線する向き（左右が逆）。</li><li>裏の線どうしは交わらず、ほかの線の穴の上も通らないように引いてある。すずめっき線は被覆がないので、となりの線と触れないよう基板に沿わせてはんだ付けする。</li><li>XIAO にピンヘッダ（オス）をはんだ付けし、基板にはピンソケット（メス、7ピン×2）をはんだ付けして差し込む。XIAO を抜いて交換できる。</li><li>赤丸の穴は、基板の外からの線（電池ケース・センサーのケーブル）を直接はんだ付けするところ。</li><li>USB で書き込むときは、必ず電池を外す（3V3 に電池を直結しているため）。</li><li>フェンスアラート（StaFIX）の回路と XIAO を電線でつながない。光だけで読む（柵線の高電圧が回り込むため）。</li></ul></div>
-      <div class="soonbox">組み立ての手順は、準備ができしだい掲載します。</div>
+      <h3 class="steps">組み立て手順</h3>
+      <p class="step">1.基板の4隅の穴を3mmに拡大する。</p>
+      <p class="step">2.基板にパーツをはんだ付けし、裏面に配線する。</p>
+      <p class="step">3.電池ケースから基板に配線する。</p>
+      <p class="step">4.ケースの取付ボスが干渉する場合はニッパーなどで削除する。</p>
+      <p class="step">5.基板を基板スペーサーでケースに固定する。</p>
+      <p class="step">6.ケースにシールド線を通す穴をあける。</p>
+      <p class="step">7.シールド線にCDSセルを接続して、熱収縮チューブで保護する。</p>
+      <p class="step">8.CDSセルを市販のフェンスアラートの発光部分にはりつけ、ゴムクッションの一部をカットしてコードが通るようにする。</p>
+      <p class="step">9.ゴムクッションをもう一枚上から貼り付け、光が入らないようにする。</p>
       <a class="back" href="devices.html">機器の一覧へ戻る</a>
     </div>
   </section>
