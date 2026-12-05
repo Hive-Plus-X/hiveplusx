@@ -276,8 +276,7 @@ if ($draft) {
 $rules = is_demo($ME) ? [] : ln_rules_all($UID);
 if (!is_demo($ME)) {
 echo '<h2 id="rules">AI が覚えたこと (' . count($rules) . '件)</h2>'
-    . '<p class="muted">記録するときに直したところを、AI が「『いちばん』は 山の蜂場 / 1番 のこと」のような短い決まりにまとめて、ここにためます。読み取るたびに、すべて AI に渡します。'
-    . 'まちがっている決まりは直すか消してください。自分で足すこともできます (' . LN_RULES_MAX . '件まで。古いものから消えます)。</p><div class="card form">';
+    . '<p class="muted">記録するときに修正してあげるとAI が覚えて、次回から精度が上がります。AIが間違って覚えた場合は直すか消してください。自分でルールを足すこともできます (' . LN_RULES_MAX . '件まで。古いものから消えます)。</p><div class="card form">';
 foreach ($rules as $x) {
     echo '<form method="post" style="display:flex;gap:6px;align-items:center;margin:4px 0">' . csrf_field() . '<input type="hidden" name="act" value="rule_set"><input type="hidden" name="id" value="' . h((string)($x['id'] ?? '')) . '">'
         . '<input type="text" name="rule" value="' . h((string)($x['rule'] ?? '')) . '" maxlength="' . LN_RULE_LEN . '" style="flex:1">'
