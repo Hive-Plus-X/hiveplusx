@@ -423,7 +423,7 @@
 
 // v1.40: arduino-esp32 3.3.x は起動時、bleInUse() が false だと Bluetooth(BLE)用のメモリを解放する(esp32-hal-misc.c の initArduino)。
 // NimBLE-Arduino はこの印を立てないため、解放されて NimBLEDevice::init() が必ず失敗していた。ここで「使う」と答える
-extern "C" bool bleInUse(void) { return true; }
+// v1.40 の bleInUse() はこの下(BleBuf の定義のあと)に移した。Arduino IDE は最初の関数の位置に関数の一覧を入れるので、型より前に関数を置かない。
 #include <LittleFS.h>        // 記録の保存先(パーティション「spiffs」)
 #include <strings.h>
 #include <time.h>
@@ -751,6 +751,8 @@ uint8_t bmBatRemain[BLE_MAX_SENSORS];   // 残りの使える量%
 // 記録用のバッファはヒープに取り、使い終わると自動で解放する(確保できなければ nullptr)。
 // Arduino IDEの自動プロトタイプ生成より前に型を置く必要があるため、ここで定義する。
 typedef std::unique_ptr<BleRec[]> BleBuf;
+// v1.40: arduino-esp32 3.3.x が BLE のメモリを手放さないよう「使っている」と答える。消さないこと。
+extern "C" bool bleInUse(void) { return true; }
 static inline BleBuf bleAlloc(size_t n)
 {
   return BleBuf(new (std::nothrow) BleRec[n]);
