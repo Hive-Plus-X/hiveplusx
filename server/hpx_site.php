@@ -715,7 +715,9 @@ function voice_js(): string
     btn.title = '話した言葉を文字にしてメモに入れます (音声は保存しません)';
     var msg = document.createElement('span'); msg.className = 'vmsg';
     btn.onclick = function(){ start(ta, btn, msg); };
-    row.appendChild(btn); row.appendChild(msg);
+    row.appendChild(btn);
+    if (ta.getAttribute('data-voice-hint')) { var hint = document.createElement('span'); hint.className = 'vmsg'; hint.textContent = ta.getAttribute('data-voice-hint'); row.appendChild(hint); }   // ボタンの右の説明 (AIメモ・記録)
+    row.appendChild(msg);
     ta.parentNode.insertBefore(row, ta.hasAttribute('data-voice-below') ? ta.nextSibling : ta);   // data-voice-below なら欄の下に (AIメモ・記録)
   });
   // 保存するときは止める

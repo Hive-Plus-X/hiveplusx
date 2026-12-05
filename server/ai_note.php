@@ -179,7 +179,7 @@ echo '<style>.animg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;
     . 'button.ansend{font-size:1.2em;padding:7px 14px}</style>';
 echo '<p class="muted">入力内容をAIが判断して、メモ、タスク、記録に入力します。</p>'
     . '<form method="post"' . ($photoOk ? ' enctype="multipart/form-data"' : '') . ' class="card form">' . csrf_field()
-    . '<p style="margin-bottom:4px"><textarea name="text" rows="5" data-voice data-voice-below placeholder="例: 山の蜂場の1番、女王いた、卵あり、王台なし。Aさんと2人で給餌、糖液を全部の巣箱に、1時間。来週の土曜までに継箱を用意、Bさん担当">' . h($text) . '</textarea></p>';
+    . '<p style="margin-bottom:4px"><textarea name="text" rows="5" data-voice data-voice-below data-voice-hint="スマホの音声入力機能を使います。AIが修正するので、多少の誤入力があってもそのままで大丈夫です。" placeholder="例: 山の蜂場の1番、女王いた、卵あり、王台なし。Aさんと2人で給餌、糖液を全部の巣箱に、1時間。来週の土曜までに継箱を用意、Bさん担当">' . h($text) . '</textarea></p>';
 if ($photoOk) {
     echo '<div class="animg"><button type="button" class="vbtn" onclick="var x=document.getElementById(\'anx\');x.hidden=!x.hidden">📷 画像入力</button>'
         . '<span class="muted">手書きの記録から文字を読み取ります。</span>'
