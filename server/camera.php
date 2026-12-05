@@ -373,11 +373,12 @@ if ($cam['own']) {
     echo '<p><label>ケースが熱くなったときのお知らせ (「機器の警報」のメール・LINE)</label><select name="hot">';
     foreach (CAM_HOT_LEVELS as $v => $lb) echo $opt($v, cam_hot($c), $lb);
     echo '</select><br><small class="muted">' . CAM_HOT_BACK . '℃ 下がったら「戻りました」を送ります。</small></p>';
-    echo '<p><label>写真が大きく変わったときのお知らせ (巣箱が倒れた、人が来た、など)</label><select name="watch">';
+    echo '<p><label>写真に変化があったときのお知らせ (巣箱が倒れた、人が来た、など)</label><select name="watch">';
     foreach (CW_LEVELS as $v => $lb) echo $opt($v, cw_level($c), $lb);
-    echo '</select><br><small class="muted">前の写真と見くらべて、大きく変わったら蜂場のメンバーにお知らせメール (LINE) を送ります。'
-        . (cw_ai_key() !== '' ? 'そのときだけ AI が写真を見て、明るさ・影・天気だけの違いなら送りません。' : 'AI のキーが設定されていないので、2枚続けて変わったままのときに送ります (明るさ・影で送ることがあります)。')
-        . '暗い時間の写真は比べません。</small></p><p><button>保存</button></p></form>'
+    echo '</select><br><small class="muted">'
+        . (cw_ai_key() !== '' ? '写真に大きな変化があったら、AIが判断してお知らせメール (LINE) を送ります。明るさ・影・天気だけの違いなら送りません。'
+            : '写真に大きな変化があったら、お知らせメール (LINE) を送ります。AI のキーが設定されていないので、2枚続けて変わったままのときに送ります (明るさ・影で送ることがあります)。')
+        . '</small></p><p><button>保存</button></p></form>'
         . '<p class="muted">カメラの ID: ' . h($cid) . ' ・ 届いた写真 通算 ' . (int)($c['n'] ?? 0) . '枚 ・ 写真は '
         . ((int)($HPX_CAM_KEEP_DAYS ?? 365) > 0 ? (int)($HPX_CAM_KEEP_DAYS ?? 365) . '日たつと自動で消します' : '消さずに残します') . '<br>'
         . '送り先: <code>' . h(site_url('cam_upload.php')) . '</code> (トークンは HPX-Core と同じ機器用トークン)</p>'
