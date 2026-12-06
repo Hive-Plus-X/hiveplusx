@@ -20,7 +20,7 @@ function hpx_settings_groups(): array
 {
     return [
         'look' => 'HPX-note の表示',
-        'mail' => 'メールの送信',
+        'mail' => 'メール設定',
         'notify' => 'お知らせの基準',
         'users' => 'アカウントと利用者',
         'cam' => 'HPX-CAM (蜂場カメラ)',
