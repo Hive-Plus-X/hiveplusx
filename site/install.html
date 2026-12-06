@@ -267,33 +267,19 @@
         <div class="pict"><svg class="ico" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="12" y="8" width="40" height="14" rx="2"/><rect x="12" y="25" width="40" height="14" rx="2"/><rect x="12" y="42" width="40" height="14" rx="2"/><circle cx="20" cy="15" r="2" class="fill"/><circle cx="20" cy="32" r="2" class="fill"/><circle cx="20" cy="49" r="2" class="fill"/><path d="M30 15h14M30 32h14M30 49h14"/></svg></div>
         <dl class="spec">
           <div><dt>サーバー</dt><dd>PHP が動き、https:// で開けるレンタルサーバー (開発では PHP 8.3 で確認)</dd></div>
-          <div><dt>メール</dt><dd>お知らせメールを送るための Gmail のアカウント (2段階認証とアプリパスワードを使います)</dd></div>
+          <div><dt>メール</dt><dd>お知らせメールを送るためのメールアカウント (Gmail・さくらのメールなど)</dd></div>
           <div><dt>定期実行</dt><dd>15分ごとに見張りのページを動かすしくみ。サーバーの CRON か、無料の外部サービス (cron-job.org など)</dd></div>
         </dl>
       </div>
     </div>
     <div class="reveal wrap">
       <ol class="steps">
-        <li><div><b>ファイルをダウンロードする</b><span><a href="https://github.com/Hive-Plus-X/hiveplusx">GitHub</a> の <code>server</code> フォルダ一式をダウンロードします。</span></div></li>
-        <li><div><b>設定ファイルを作る</b><span><code>config.sample.php</code> をコピーして <code>config.php</code> という名前にし、メモ帳などで開いて書き換えます。最初に決めるのは次の項目です。</span>
-          <dl class="mini">
-            <div><dt>$HPX_VIEW_PASSWORD</dt><dd>最初の管理者アカウントを作るときの合言葉 (8文字以上)</dd></div>
-            <div><dt>$HPX_MAIL_FROM / $HPX_SMTP_USER</dt><dd>メールを送る Gmail のアドレス</dd></div>
-            <div><dt>$HPX_SMTP_PASS</dt><dd>Gmail のアプリパスワード (16文字)</dd></div>
-            <div><dt>$HPX_CRON_TOKEN</dt><dd>外部サービスから定期実行するときの合言葉 (英数字20文字以上。CRON が使えるなら空欄)</dd></div>
-            <div><dt>$HPX_SITE_URL</dt><dd>サーバーの住所 (例 https://example.com/hpx)</dd></div>
-          </dl></div></li>
-        <li><div><b>アップロードする</b><span>レンタルサーバーの公開フォルダに <code>hpx</code> フォルダを作り、中身をすべて入れます。<code>data</code> フォルダの中の <code>.htaccess</code> (ブラウザから記録を開けないようにする設定) も必ず入れてください。</span></div></li>
-        <li><div><b>管理者アカウントを作る</b><span>ブラウザで <code>https://(あなたのドメイン)/hpx/login.php</code> を開きます。初期設定の画面が出るので、<code>$HPX_VIEW_PASSWORD</code> の合言葉を入れ、あなたのメールアドレス (ログインID になります) とパスワードを決めます。</span></div></li>
-        <li><div><b>定期実行を設定する</b><span><code>hpx_cron.php</code> を15分ごとに動かします。HPX-Core から届かなくなったときや、タスクの期限のお知らせに使います。</span>
-          <dl class="mini">
-            <div><dt>CRON があるとき</dt><dd><code>/usr/local/bin/php /home/(アカウント名)/www/hpx/hpx_cron.php</code> (置いた場所に合わせる)</dd></div>
-            <div><dt>CRON が無いとき</dt><dd>外部サービスから <code>https://(ドメイン)/hpx/hpx_cron.php?k=(合言葉)</code> を呼ぶ。ブラウザで開いて <code>ok</code> と出れば成功</dd></div>
-          </dl></div></li>
-        <li><div><b>使う人を登録する</b><span>HPX-note の「ユーザー管理」で、登録のしかた (招待 / 申請して承認 / 自由登録) を選びます。家族や仲間と使うときは、チーム機能で記録を共有できます。</span></div></li>
-        <li><div><b>HPX-Core 用の情報を控える</b><span>HPX-note の「マイアカウント」→「HPX-Core の接続」に、送信先のURL とトークン (合言葉) が出ます。次の「HPX-Core の設定」で使います。</span></div></li>
+        <li><div><b>ファイルを置いて config.php を作る</b><span><a href="https://github.com/Hive-Plus-X/hiveplusx">GitHub</a> の <code>server</code> フォルダをレンタルサーバーの <code>hpx</code> フォルダに置き、<code>config.php</code> に合言葉・メールのパスワード・定期実行の合言葉を書きます。</span></div></li>
+        <li><div><b>サーバー管理者のアカウントを作る</b><span><code>https://(あなたのドメイン)/hpx/</code> を開き、初期設定の画面で作ります。メールの送り方は HPX-note の「サーバーの設定」で入れます。</span></div></li>
+        <li><div><b>定期実行を設定する</b><span><code>hpx_cron.php</code> を15分ごとに動かします (CRON か、cron-job.org などの外部サービス)。</span></div></li>
+        <li><div><b>HPX-Core 用の情報を控える</b><span>HPX-note の「マイアカウント」→「HPX-Core・HPX-CAM の初期設定」に、送信先のURL とトークンが出ます。次の「HPX-Core の設定」で使います。</span></div></li>
       </ol>
-      <p class="framed"><code>config.php</code> と <code>data</code> フォルダには、パスワードや記録が入っています。人に見せたり、GitHub などに上げたりしないでください。</p>
+      <p class="framed">くわしい手順は <a href="server.html"><b>サーバー導入マニュアル</b></a> にあります。これだけで動く「<a href="server.html?p=quick">簡単セットアップ</a>」と、メール・利用者の登録・LINE・AI・更新・困ったときをまとめた「<a href="server.html?p=detail">詳細マニュアル</a>」の2つです。</p>
     </div>
   </section>
 
