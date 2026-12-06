@@ -309,11 +309,8 @@ function hpx_settings_rows(string $g): string
         if (!empty($d['hp'])) $o .= '<div class="muted">' . hpx_h($d['hp'])
             . (!empty($d['hpimg']) ? '<br><img src="' . hpx_h($d['hpimg']) . '" alt="見本" style="display:block;max-width:100%;height:auto;margin:4px 0">' : '')
             . (!empty($d['hp2']) ? (empty($d['hpimg']) ? '<br>' : '') . hpx_h($d['hp2']) : '') . '</div>';
-        // config.php の値は、書いてあるときだけ出す (2026-12-05 TARO: 「config.php の値: (空)」は出さない)
-        $cfgShow = hpx_st_show($d, $cfg);
-        if ($cfgShow !== '' || $changed) $o .= '<div class="st-cf">' . ($cfgShow !== '' ? 'config.php の値: ' . hpx_h(mb_strimwidth(str_replace("\n", ' / ', $cfgShow), 0, 80, '…')) : '')
-            . ($changed ? ' <label style="display:inline-flex;align-items:center;gap:4px;margin-left:8px"><input type="checkbox" name="reset[' . $k . ']" value="1"> config.php の値に戻す</label>' : '')
-            . '</div>';
+        // 「config.php の値」は出さない (2026-12-05 TARO: 配布する config.php にはこの画面の項目を書かないため)。画面で変えた項目だけ、初期値 (config.php に書いてあればその値) に戻すチェックを出す
+        if ($changed) $o .= '<div class="st-cf"><label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" name="reset[' . $k . ']" value="1"> 初期値に戻す</label></div>';
         $o .= '</div>';
     }
     return $o;
