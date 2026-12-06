@@ -43,10 +43,9 @@ $HPX_CRON_TOKEN = '';
 //   Webhook URL は このフォルダの line_webhook.php。友だち追加の URL は「サーバーの設定」の「LINE」で入れる
 $HPX_LINE_TOKEN = '';
 $HPX_LINE_SECRET = '';
-// Claude Console (https://console.anthropic.com/) で作った API キー。AIメモ・記録 (画面と LINE) に使う。利用料は使った回数に応じてかかる
+// Claude Console (https://console.anthropic.com/) で作った API キー。AIメモ・記録 (画面と LINE) と HPX-CAM の大きな変化の確認に使う。利用料は使った回数に応じてかかる
+//   (カメラだけ別のキーにしたいときは $HPX_CAM_AI_KEY = '...'; を書き足す)
 $HPX_AI_KEY = '';
-// HPX-CAM の大きな変化を AI で確かめるときのキー。空なら $HPX_AI_KEY を使う
-$HPX_CAM_AI_KEY = '';
 // --- ここから下の3つは、情報サイト (hiveplusx.com) を運営するサーバーだけ。設定はサイトの一番下の歯車の管理ページで ---
 // 情報サイト (hiveplusx.com) の AI ヘルプのキー。空なら $HPX_AI_KEY を使う (どちらも空なら、ヘルプのページは「準備中」)
 $HPX_HELP_KEY = '';
