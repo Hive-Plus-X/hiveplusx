@@ -23,7 +23,7 @@ function hpx_settings_groups(): array
         'mail' => 'メール設定',
         'notify' => 'お知らせの設定',
         'users' => 'アカウントと利用者',
-        'cam' => 'HPX-CAM (蜂場カメラ)',
+        'cam' => 'HPX-CAM設定',
         'line' => 'LINE設定',
         'bear' => 'くまっぷ連携設定',
         'ai' => 'AI設定',
