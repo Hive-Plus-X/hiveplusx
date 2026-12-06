@@ -64,7 +64,7 @@ function hpx_settings_def(): array
         'HPX_BATT12_OK_V' => ['g' => 'notify', 'l' => '12V バッテリー電圧の復帰のお知らせ', 't' => 'float', 'd' => 12.6, 'min' => 9, 'max' => 15, 'u' => 'V', 'hp' => '知らせたあと、これ以上に戻ったら「戻りました」を知らせます。'],
         'HPX_TODO_MAIL_HOUR' => ['g' => 'notify', 'l' => 'タスクのお知らせメールを送る時刻', 't' => 'int', 'd' => 7, 'min' => 0, 'max' => 23, 'u' => '時'],
         // アカウントと利用者
-        'HPX_SITE_URL' => ['g' => 'users', 'l' => 'HPX-note の URL', 't' => 'url', 'd' => '', 'hp' => '招待・再設定のメールに書く URL の元 (例 https://hiveplusx.com/hpx)。空なら開いたページの URL から決めます。'],
+        // HPX-note の URL (メールのリンクの元) は画面に出さない (2026-12-06 TARO: 開いたページ・機器の送り先から自動で決まる)。要るときだけ config.php に $HPX_SITE_URL
         'HPX_MAX_HUBS' => ['g' => 'users', 'l' => '1つのアカウントにつなげる HPX-Core の台数', 't' => 'int', 'd' => 5, 'min' => 0, 'max' => 1000, 'u' => '台', 'hp' => '0 なら無制限。サーバー管理者はいつも無制限。'],
         'HPX_MAX_CAMS' => ['g' => 'users', 'l' => '1つのアカウントにつなげるカメラの台数', 't' => 'int', 'd' => 5, 'min' => 0, 'max' => 1000, 'u' => '台', 'hp' => '0 なら無制限。'],
         'HPX_CONSENT_TEXT' => ['g' => 'users', 'l' => '登録のときに同意してもらう「データの利用」の文', 't' => 'text', 'd' => '', 'hp' => '空なら決まった文。'],
