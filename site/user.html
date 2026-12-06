@@ -217,6 +217,8 @@
   .doc .toc-list { margin-top:24px; }
   .doc .next-part { margin-top:56px; }
   em { font-style:normal; font-weight:700; }
+  .vsw .vbr { flex-basis:100%; height:0; }
+  .vsw button.sq { border-radius:8px; }
   .doc .topic { grid-template-columns:1fr; gap:20px; }
   .doc .topic .visual .pict { display:none; }
   .doc .block .steps { margin-top:20px; }
@@ -247,7 +249,7 @@
     <p class="eyebrow">User manual</p>
     <h1>ユーザーマニュアル</h1>
     <p>養蜂管理アプリ HPX-note と、蜂場の機器を使う人のためのマニュアルです。<br>まずは「簡易マニュアル」だけで使いはじめられます。くわしくは「詳細マニュアル」を見てください。どちらも、アプリ (HPX-note) とセンサー機器に分けています。</p>
-    <div class="vsw" role="group" aria-label="見るマニュアルを選ぶ"><button type="button" data-v="app" aria-pressed="true">簡易マニュアル（アプリ）</button><button type="button" data-v="device" aria-pressed="false">簡易マニュアル（センサー機器）</button><button type="button" data-v="detail-app" aria-pressed="false">詳細マニュアル（アプリ）</button><button type="button" data-v="detail-device" aria-pressed="false">詳細マニュアル（センサー機器）</button></div>
+    <div class="vsw" role="group" aria-label="見るマニュアルを選ぶ"><button type="button" data-v="app" aria-pressed="true">簡易マニュアル（アプリ）</button><button type="button" data-v="device" aria-pressed="false">簡易マニュアル（センサー機器）</button><span class="vbr" aria-hidden="true"></span><button type="button" data-v="detail-app" aria-pressed="false" class="sq">詳細マニュアル（アプリ）</button><button type="button" data-v="detail-device" aria-pressed="false" class="sq">詳細マニュアル（センサー機器）</button></div>
   </div>
 
   <!-- ===================== 簡易マニュアル（アプリ） ===================== -->
