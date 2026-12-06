@@ -294,7 +294,12 @@ def backview(s, ytop, cx, btop, bbot, title_txt="裏（はんだ面）から見�
         g.append(f'<circle cx="{x}" cy="{y}" r="8.5" fill="#cfd8dc" stroke="#546e7a" stroke-width="2"/>')
         if k == "cable":
             g.append(f'<circle cx="{x}" cy="{y}" r="12" fill="none" stroke="#d32f2f" stroke-width="2.5"/>')
-        if lab:
+        if k == "cable_d":
+            g.append(f'<path d="M{x},{y-15} L{x+15},{y} L{x},{y+15} L{x-15},{y} Z" fill="none" stroke="#d32f2f" stroke-width="2.5"/>')
+        if lab and k == "part":
+            # 文字の頭を穴にそろえる (裏返すと end が start になる)。TARO 2026-12-06
+            g.append(_fix_text(f'<text x="{x+8}" y="{y-13}" font-size="12" text-anchor="end" font-weight="bold" fill="#4e342e" stroke="#fffdf6" stroke-width="4" paint-order="stroke" font-family="{FONT}">{lab}</text>', cx))
+        elif lab:
             g.append(_fix_text(f'<text x="{x+11}" y="{y-9}" font-size="11" text-anchor="start" font-weight="bold" fill="#263238" font-family="{FONT}">{lab}</text>', cx))
     for pts, c in REC["wires"]:
         for x, y in pts:
@@ -2121,30 +2126,79 @@ s.text(cx_, my1 + 242, "ピンソケット 3ピン×2 に差す", 12, "middle", 
 s.text(cx_, my1 + 270, "下の線は裏なので触れない", 11, "middle", fill="#455a64", layer=s.top)
 s.text(cx_, my1 + 288, "microSIM は差す前に入れる", 11, "middle", fill="#455a64", layer=s.top)
 s.text(cx_, my1 + 306, "アンテナ（IPEX）は左上", 11, "middle", fill="#455a64", layer=s.top)
+# TARO 2026-12-06: 立てる抵抗も小さな抵抗の絵で描き、値を書く。外からの線の穴は赤い菱形（抵抗の足の丸と見分ける）。
+def rs_small(a, b, label, bands):
+    """となりの穴どうしの抵抗（実物は立てて付ける）。2つの穴の間に小さな抵抗の絵"""
+    (x1, y1), (x2, y2) = H(*hole(a)), H(*hole(b))
+    rec_pin(x1, y1, label, "part"); rec_pin(x2, y2, "", "part")
+    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+    horiz = y1 == y2
+    bw, bh = (30, 13) if horiz else (13, 30)
+    s.top.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#777" stroke-width="3"/>')
+    s.top.append(f'<rect x="{cx-bw/2}" y="{cy-bh/2}" width="{bw}" height="{bh}" rx="6" fill="#e8c88f" stroke="#a07c3c" stroke-width="1.5"/>')
+    for i, c in enumerate(bands[:3]):
+        o = -8 + i * 6
+        if horiz:
+            s.top.append(f'<rect x="{cx+o-1.5}" y="{cy-bh/2}" width="3" height="{bh}" fill="{c}"/>')
+        else:
+            s.top.append(f'<rect x="{cx-bw/2}" y="{cy+o-1.5}" width="{bw}" height="3" fill="{c}"/>')
+    for x, y in ((x1, y1), (x2, y2)):
+        s.top.append(f'<circle cx="{x}" cy="{y}" r="4" fill="#666"/>')
+def cap_small(a, b, label):
+    (x1, y1), (x2, y2) = H(*hole(a)), H(*hole(b))
+    rec_pin(x1, y1, label, "part"); rec_pin(x2, y2, "", "part")
+    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+    s.top.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#777" stroke-width="3"/>')
+    s.top.append(f'<rect x="{cx-9}" y="{cy-9}" width="18" height="18" rx="5" fill="#3f6fb5" stroke="#555" stroke-width="1.5"/>')
+    for x, y in ((x1, y1), (x2, y2)):
+        s.top.append(f'<circle cx="{x}" cy="{y}" r="4" fill="#666"/>')
+def rf_lab(a, b, label, bands):
+    """寝かせる抵抗（res_flat と同じ絵）。裏の文字は頭ぞろえ"""
+    res_flat(a, b, label, bands, OFF)
+    (x1, y1, l1, _), (x2, y2, _l, _) = REC["pins"][-2:]
+    REC["pins"][-2:] = [(x1, y1, l1, "part"), (x2, y2, "", "part")]
+def tag2(x, y, t, size=13, anchor="start", fill="#333"):
+    """文字の幅に合わせた白い札（半角は 0.62 文字分、全角は 1 文字分）"""
+    w = sum(size * (0.62 if ord(ch) < 0x2000 or ch in "Ωµ" else 1.0) for ch in t) + 8
+    bx = {"start": x - 4, "end": x - w + 4, "middle": x - w / 2}[anchor]
+    s.top.append(f'<rect x="{bx:.1f}" y="{y-size-1}" width="{w:.1f}" height="{size+7}" rx="4" fill="#fffdf6" fill-opacity="0.95"/>')
+    s.text(x, y, t, size, anchor, "bold", fill, layer=s.top)
+def lab(h1, h2, text, dx, dy, anchor="start", leader=False):
+    """部品の値。h1・h2 の真ん中から (dx, dy) の所に書く"""
+    (x1, y1), (x2, y2) = H(*hole(h1)), H(*hole(h2))
+    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+    if leader:
+        s.top.append(f'<line x1="{cx}" y1="{cy+16}" x2="{cx+dx}" y2="{cy+dy-14}" stroke="#555" stroke-width="1.2"/>')
+    tag2(cx + dx, cy + dy, text, 13, anchor, "#3e2723")
+def diamond(h):
+    x, y = H(*hole(h))
+    rec_pin(x, y, "", "cable_d")
+    s.top.append(f'<path d="M{x},{y-14} L{x+14},{y} L{x},{y+14} L{x-14},{y} Z" fill="#ffebee" fill-opacity="0.6" stroke="#d32f2f" stroke-width="2.5"/>')
+    s.top.append(f'<circle cx="{x}" cy="{y}" r="4" fill="#d32f2f"/>')
 # CatM の 5V スイッチ（右上）
 # P-MOSFET は 2SJ334（秋月 g102846、TARO 2026-12-06）。TO-220 の足は 文字の面から見て 左から G・D・S
 tr3(["P4", "Q4", "R4"], ["G", "D", "S"], "2SJ334", "#37474f")
-res_stand(s, hole("P2"), hole("P3"), "100kΩ", B100, -2000, -2000)
+rs_small("P2", "P3", "100kΩ", B100); lab("P2", "P3", "100kΩ", -16, 5, "end")
 tr3(["O7", "P7", "Q7"], ["B", "C", "E"], "NPN", "#455a64")
-res_stand(s, hole("O9"), hole("O10"), "100kΩ", B100, -2000, -2000)
-res_flat("L12", "L8", "10kΩ", B10, OFF)
-# 電池の電圧（左下）: BAT＋（D25）→ 100kΩ → I25（IO39）→ 100kΩ（立てる）・0.1µF → GND（27行）。CC1・CC2 → 5.1kΩ（立てる）→ GND
-res_stand(s, hole("B26"), hole("B27"), "5.1kΩ", B51, -2000, -2000)
-res_stand(s, hole("C26"), hole("C27"), "5.1kΩ", B51, -2000, -2000)
-res_flat("E25", "I25", "100kΩ", B100, OFF)
-res_stand(s, hole("I26"), hole("I27"), "100kΩ", B100, -2000, -2000)
-cap_flat(s, hole("H26"), hole("H27"), "0.1µF")
-# パネルの電圧（下の真ん中）: パネルの VBUS（M24）→ 100kΩ（立てる、L24・L25）→ K25（IO36）→ 20kΩ（立てる）・0.1µF → GND
-res_stand(s, hole("L25"), hole("L24"), "100kΩ", B100, -2000, -2000)
-res_stand(s, hole("J26"), hole("J27"), "20kΩ", B20, -2000, -2000)
-cap_flat(s, hole("K26"), hole("K27"), "0.1µF")
+rs_small("O9", "O10", "100kΩ", B100); lab("O9", "O10", "100kΩ", 18, 5)
+rf_lab("L8", "L12", "10kΩ", B10); lab("L8", "L12", "10kΩ", 18, -14)
+# 電池の電圧（左下）: BAT＋（D25）→ 100kΩ → I25（IO39）→ 100kΩ・0.1µF → GND（27行）。CC1・CC2 → 5.1kΩ → GND
+rs_small("B26", "B27", "5.1kΩ", B51); lab("B26", "B27", "5.1kΩ", 0, 62, "middle", True)
+rs_small("C26", "C27", "5.1kΩ", B51); lab("C26", "C27", "5.1kΩ", 0, 88, "middle", True)
+rf_lab("E25", "I25", "100kΩ", B100); lab("E25", "I25", "100kΩ", 0, 26, "middle")
+rs_small("I26", "I27", "100kΩ", B100); lab("I26", "I27", "100kΩ", 0, 88, "middle", True)
+cap_small("H26", "H27", "0.1µF"); lab("H26", "H27", "0.1µF", 0, 62, "middle", True)
+# パネルの電圧（下の真ん中）: パネルの VBUS（M24）→ 100kΩ（L24・L25）→ K25（IO36）→ 20kΩ・0.1µF → GND
+rs_small("L24", "L25", "100kΩ", B100); lab("L24", "L25", "100kΩ", -16, 5, "end")
+rs_small("J26", "J27", "20kΩ", B20); lab("J26", "J27", "20kΩ", 0, 62, "middle", True)
+cap_small("K26", "K27", "0.1µF"); lab("K26", "K27", "0.1µF", 0, 88, "middle", True)
 LAND = [("L2", "DFR0559 5V", "start"), ("M11", "DFR0559 GND", "start", 30),
-        ("D25", "DFR0559 BAT＋", "start", 76), ("B25", "CC1", "end"), ("C25", "CC2", "start", -30),
+        ("D25", "DFR0559 BAT＋", "start", -22), ("B25", "CC1", "end", 5), ("C25", "CC2", "middle", -22),
         ("M24", "パネル VBUS", "start", -18)]
 for h, txt, an, *dy in LAND:
-    solder_mark(s, *hole(h))
+    diamond(h)
     x, y = H(*hole(h))
-    tag(x + (16 if an == "start" else -16), y + (dy[0] if dy else -14), txt, 12, an, "#c62828")
+    tag2(x + {"start": 18, "end": -18, "middle": 0}[an], y + (dy[0] if dy else -14), txt, 12, an, "#c62828")
 lx = OX + 22 * P + 40
 s.text(lx, OY, "基板の上の部品", 14, weight="bold")
 for i, (a_, b_) in enumerate([("P4・Q4・R4", "P-MOSFET 2SJ334（G・D・S）"), ("P2・P3", "100kΩ（5V → ゲート、立てる）"),
@@ -2155,6 +2209,17 @@ for i, (a_, b_) in enumerate([("P4・Q4・R4", "P-MOSFET 2SJ334（G・D・S）")
                              ("B26・B27", "5.1kΩ（CC1 → GND、立てる）"), ("C26・C27", "5.1kΩ（CC2 → GND、立てる）")]):
     s.text(lx, OY + 30 + i * 46, a_, 13, weight="bold", fill="#5d4520")
     s.text(lx, OY + 48 + i * 46, b_, 12, fill="#333")
+ly_ = OY + 30 + 14 * 46 + 20
+s.text(lx, ly_, "図の見かた", 14, weight="bold")
+_dx, _dy = lx + 14, ly_ + 30
+s.top.append(f'<path d="M{_dx},{_dy-12} L{_dx+12},{_dy} L{_dx},{_dy+12} L{_dx-12},{_dy} Z" fill="#ffebee" stroke="#d32f2f" stroke-width="2.5"/>')
+s.text(lx + 34, _dy + 5, "赤い菱形＝外から来る線をはんだ付けする穴", 12, fill="#333")
+s.top.append(f'<rect x="{lx+8}" y="{_dy+30}" width="13" height="30" rx="6" fill="#e8c88f" stroke="#a07c3c" stroke-width="1.5"/>')
+s.text(lx + 34, _dy + 44, "小さな抵抗の絵＝となりの穴どうしの抵抗", 12, fill="#333")
+s.text(lx + 34, _dy + 62, "（実物は立てて付け、片方の足を折り返す）", 12, fill="#333")
+s.top.append(f'<rect x="{lx+5}" y="{_dy+80}" width="18" height="18" rx="5" fill="#3f6fb5" stroke="#555" stroke-width="1.5"/>')
+s.text(lx + 34, _dy + 94, "青い四角＝コンデンサー 0.1µF", 12, fill="#333")
+s.text(lx + 34, _dy + 120, "裏の図の部品の値は、文字の頭が足の穴", 12, fill="#333")
 LTES_WIRES = [
     ("red", "FireBeetle VCC（K9）", ["K9", "J9", "J2", "L2", "P2", "R2", "R4"], "DFR0559 5V の線（L2）・100kΩ（P2）・P-MOSFET の S（R4）"),
     ("gray", "100kΩ（P3）", ["P3", "P4", "P5", "P6", "P7"], "P-MOSFET の G（P4）・NPN の C（P7）"),
