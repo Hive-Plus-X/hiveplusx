@@ -54,13 +54,13 @@
     [
      "orange",
      "DFR0559 5V（ピン）",
-     "基板 L9（DFR0559 5V）",
+     "基板 L2（DFR0559 5V）",
      "FireBeetle の VCC と CatM のスイッチへ"
     ],
     [
      "black",
      "DFR0559 GND（ピン）",
-     "基板 L11（DFR0559 GND）",
+     "基板 M11（DFR0559 GND）",
      ""
     ]
    ]

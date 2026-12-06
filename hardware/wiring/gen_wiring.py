@@ -1242,7 +1242,7 @@ s.text(x + 15.7 * K, y + 63 * K, "アンテナ", 10, "middle", "bold", "#eee")
 s.rect(x + 37.7 * K, y + 44 * K, 20 * K, 30 * K, "#eceff1", "#90a4ae", 4, 2)          # CatM はピンソケットに差す（TARO 2026-12-06）
 s.text(x + 47.7 * K, y + 55 * K, "M5Stamp", 11, "middle", "bold", "#263238")
 s.text(x + 47.7 * K, y + 58.5 * K, "CatM", 11, "middle", "bold", "#263238")
-s.text(x + 47.7 * K, y + 62.5 * K, "（ピンで差す）", 10, "middle", fill="#455a64")
+s.text(x + 47.7 * K, y + 62.5 * K, "（ピンを上に差す）", 10, "middle", fill="#455a64")
 s.text(x + 44 * K, y + 14 * K, "5V スイッチ", 11, "middle", "bold", "#5d4520")
 s.text(x + 24 * K, y + 71 * K, "電池・パネルの電圧の抵抗", 11, "middle", "bold", "#5d4520")
 s.text(x + 30 * K, y - 1.5 * K, "基板 6×8cm（HPX-Core_LTES_pcb.png）", 11, "middle", "bold", "#5d4520")
@@ -1291,7 +1291,8 @@ s.wire([mm(17, 136), mm(17, 131), mm(11, 131), mm(11, 121)], "yellow")          
 s.wire([mm(23, 136), mm(23, 134), mm(108, 134), mm(108, 93), mm(107, 93)], "red")   # 入力 USB-C の VBUS・GND → SOLAR IN（右の辺、基板を通さない）
 s.wire([mm(4.5, 38.5), mm(2, 38.5), mm(2, 50), mm(89.5, 50), mm(89.5, 57)], "red")             # 18650 → BAT IN (上の辺)
 s.wire([mm(2, 50), mm(2, 121), mm(15, 121)], "red"); s.dot(*mm(2, 50), "red")                    # BAT＋ → 基板（D25）
-s.wire([mm(83, 104), mm(68, 104), mm(68, 82), mm(35, 82)], "orange")                 # 5V・GND (下の方のピン) → 基板（L9・L11）
+s.wire([mm(83, 104), mm(68, 104), mm(68, 61), mm(35, 61)], "orange")                 # 5V (下の方のピン) → 基板（L2）
+s.wire([mm(84, 106.5), mm(70, 106.5), mm(70, 84), mm(37, 84)], "black")              # GND (下の方のピン) → 基板（M11）
 s.text(BX, mm(0, 141)[1] + 92, "線の本数・色は右の「線のつながり」と下の表を見る（この図は置き場所の目安）", 11, fill="#555")
 s.text(BX, mm(0, 141)[1] + 112, "○ は貼付スペーサー（DFR0559 に AST3-6B ×4、基板に AST2.5-5B ×4）", 11, fill="#555")
 s.text(BX, mm(0, 141)[1] + 132, "LTE-M のアンテナ（付属の SMA ロッドアンテナ）は、ケースのふたの内側に両面テープで貼る", 11, fill="#555")
@@ -1343,8 +1344,8 @@ LTES_WIRES = [
     ["red", "18650 の＋（2本並列）", "DFR0559 BAT IN ＋", "ホルダーのリード線をねじ端子へ"],
     ["black", "18650 の−（2本並列）", "DFR0559 BAT IN −", ""],
     ["red", "DFR0559 BAT IN ＋", "基板 D25（DFR0559 BAT＋）", "電池の電圧を測る分圧へ（細い線でよい）"],
-    ["orange", "DFR0559 5V（ピン）", "基板 L9（DFR0559 5V）", "FireBeetle の VCC と CatM のスイッチへ"],
-    ["black", "DFR0559 GND（ピン）", "基板 L11（DFR0559 GND）", ""],
+    ["orange", "DFR0559 5V（ピン）", "基板 L2（DFR0559 5V）", "FireBeetle の VCC と CatM のスイッチへ"],
+    ["black", "DFR0559 GND（ピン）", "基板 M11（DFR0559 GND）", ""],
 ]
 y = table(s, 60, 1180, LTES_WIRES, [140, 320, 360, 420], "中の線（基板の穴は HPX-Core_LTES_pcb.png）")
 LTES_ROWS = [

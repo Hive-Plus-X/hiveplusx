@@ -2100,33 +2100,33 @@ def tr3(hs, names, label, fill):
         s.top.append(f'<circle cx="{x}" cy="{yy}" r="7" fill="#9e9e9e" stroke="#333" stroke-width="1.5"/>')
         s.text(x, yy + 22, n, 11, "middle", "bold", "#5d4520", layer=s.top)
 OFF = (-2000, -2000)
-# M5Stamp CatM（30.1×20.1mm）。TARO 2026-12-06: SIM7080G の面を上（はんだ付けしやすい）、ピンの端を下（アンテナ線を出しやすい）。
-# 左のピン列 O25〜O27 = GND・3V3・5V、右のピン列 V25〜V27 = Rx・Tx・Rf（7穴離れている）。本体は 15.7〜27.5 行
-mx1, my1 = OX + 13.54 * P, OY + 14.65 * P
-mx2, my2 = OX + 21.46 * P, OY + 26.5 * P
+# M5Stamp CatM（30.1×20.1mm）。TARO 2026-12-06: SIM7080G の面を上（はんだ付けしやすい）、ピンの端を上（配線がすっきり）。
+# 左のピン列 O16〜O18 = Rf・Tx・Rx、右のピン列 V16〜V18 = 5V・3V3・GND（7穴離れている）。本体は 15.5〜27.4 行
+mx1, my1 = OX + 13.54 * P, OY + 14.5 * P
+mx2, my2 = OX + 21.46 * P, OY + 26.35 * P
 s.top.append(f'<rect x="{mx1}" y="{my1}" width="{mx2-mx1}" height="{my2-my1}" rx="8" fill="#eceff1" fill-opacity="0.82" stroke="#90a4ae" stroke-width="3"/>')
 rec_part(mx1, my1, mx2 - mx1, my2 - my1, "CatM")
-for h, n in (("O25", "GND"), ("O26", "3V3"), ("O27", "5V"), ("V25", "Rx"), ("V26", "Tx"), ("V27", "Rf")):
+for h, n in (("O16", "Rf"), ("O17", "Tx"), ("O18", "Rx"), ("V16", "5V"), ("V17", "3V3"), ("V18", "GND")):
     x, y = H(*hole(h))
     rec_pin(x, y, n)
     on = n in ("5V", "GND", "Tx", "Rx")
     s.top.append(f'<circle cx="{x}" cy="{y}" r="8.5" fill="{"#d4af37" if on else "#9e9e9e"}" stroke="#5d4520" stroke-width="2"/>')
     s.text(x + (14 if h[0] == "O" else -14), y + 5, n, 12, "start" if h[0] == "O" else "end", "bold", "#263238", layer=s.top)
 cx_ = (mx1 + mx2) / 2
-s.text(cx_, my1 + 40, "M5Stamp CatM", 15, "middle", "bold", "#263238", layer=s.top)
-s.text(cx_, my1 + 62, "SIM7080G の面を上・ピンの端を下", 12, "middle", fill="#455a64", layer=s.top)
-s.text(cx_, my1 + 86, "ピンヘッダー 3ピン×2 を", 12, "middle", "bold", "#455a64", layer=s.top)
-s.text(cx_, my1 + 104, "はんだ付けして", 12, "middle", "bold", "#455a64", layer=s.top)
-s.text(cx_, my1 + 122, "ピンソケット 3ピン×2 に差す", 12, "middle", "bold", "#455a64", layer=s.top)
-s.text(cx_, my1 + 150, "下の線は裏なので触れない", 11, "middle", fill="#455a64", layer=s.top)
-s.text(cx_, my1 + 168, "microSIM は差す前に入れる", 11, "middle", fill="#455a64", layer=s.top)
-s.text(cx_, my1 + 186, "アンテナ（IPEX）は下へ出す", 11, "middle", fill="#455a64", layer=s.top)
+s.text(cx_, my1 + 160, "M5Stamp CatM", 15, "middle", "bold", "#263238", layer=s.top)
+s.text(cx_, my1 + 182, "SIM7080G の面を上・ピンの端を上", 12, "middle", fill="#455a64", layer=s.top)
+s.text(cx_, my1 + 206, "ピンヘッダー 3ピン×2 を", 12, "middle", "bold", "#455a64", layer=s.top)
+s.text(cx_, my1 + 224, "はんだ付けして", 12, "middle", "bold", "#455a64", layer=s.top)
+s.text(cx_, my1 + 242, "ピンソケット 3ピン×2 に差す", 12, "middle", "bold", "#455a64", layer=s.top)
+s.text(cx_, my1 + 270, "下の線は裏なので触れない", 11, "middle", fill="#455a64", layer=s.top)
+s.text(cx_, my1 + 288, "microSIM は差す前に入れる", 11, "middle", fill="#455a64", layer=s.top)
+s.text(cx_, my1 + 306, "アンテナ（IPEX）は左上", 11, "middle", fill="#455a64", layer=s.top)
 # CatM の 5V スイッチ（右上）
-tr3(["O5", "P5", "Q5"], ["D", "G", "S"], "P-MOSFET", "#37474f")
-res_stand(s, hole("P3"), hole("P4"), "100kΩ", B100, -2000, -2000)
-tr3(["P7", "Q7", "R7"], ["E", "C", "B"], "NPN", "#455a64")
-res_stand(s, hole("R8"), hole("Q8"), "100kΩ", B100, -2000, -2000)
-res_flat("S2", "S6", "10kΩ", B10, OFF)
+tr3(["P4", "Q4", "R4"], ["S", "G", "D"], "P-MOSFET", "#37474f")
+res_stand(s, hole("Q2"), hole("Q3"), "100kΩ", B100, -2000, -2000)
+tr3(["P7", "Q7", "R7"], ["B", "C", "E"], "NPN", "#455a64")
+res_stand(s, hole("P9"), hole("P10"), "100kΩ", B100, -2000, -2000)
+res_flat("L12", "L8", "10kΩ", B10, OFF)
 # 電池の電圧（左下）: BAT＋（D25）→ 100kΩ → I25（IO39）→ 100kΩ（立てる）・0.1µF → GND（27行）。CC1・CC2 → 5.1kΩ（立てる）→ GND
 res_stand(s, hole("B26"), hole("B27"), "5.1kΩ", B51, -2000, -2000)
 res_stand(s, hole("C26"), hole("C27"), "5.1kΩ", B51, -2000, -2000)
@@ -2137,22 +2137,7 @@ cap_flat(s, hole("H26"), hole("H27"), "0.1µF")
 res_stand(s, hole("L25"), hole("L24"), "100kΩ", B100, -2000, -2000)
 res_stand(s, hole("J26"), hole("J27"), "20kΩ", B20, -2000, -2000)
 cap_flat(s, hole("K26"), hole("K27"), "0.1µF")
-# 表の被覆線 2本（裏の線をまたぐ）。足は両端の穴だけ
-def jumper(hs, color, label, lx, ly, anchor="end"):
-    jp = [H(*hole(h)) for h in hs]
-    for x, y in (jp[0], jp[-1]):
-        rec_pin(x, y, "被覆線")
-    d_ = "M" + " L".join(f"{x},{y}" for x, y in jp)
-    s.top.append(f'<path d="{d_}" fill="none" stroke="#333" stroke-width="10" stroke-linejoin="round" opacity="0.8"/>')
-    s.top.append(f'<path d="{d_}" fill="none" stroke="{COL[color]}" stroke-width="6" stroke-linejoin="round"/>')
-    for x, y in (jp[0], jp[-1]):
-        s.top.append(f'<circle cx="{x}" cy="{y}" r="6" fill="{COL[color]}" stroke="#333" stroke-width="2"/>')
-    tag(lx, ly, label, 12, anchor, "#333", w=150)
-jx, jy = H(*hole("N13"))
-jumper(["O10", "N10", "N26"], "orange", "← 被覆線（表）CatM 5V", jx + 16, jy + 5, "start")
-jx, jy = H(*hole("M21"))
-jumper(["L21", "L23"], "yellow", "← 被覆線（表）IO16", jx + 30, jy + 5, "start")
-LAND = [("L9", "DFR0559 5V", "start"), ("L11", "DFR0559 GND", "start", 30),
+LAND = [("L2", "DFR0559 5V", "start"), ("M11", "DFR0559 GND", "start", 30),
         ("D25", "DFR0559 BAT＋", "start", 76), ("B25", "CC1", "end"), ("C25", "CC2", "start", -30),
         ("M24", "パネル VBUS", "start", -18)]
 for h, txt, an, *dy in LAND:
@@ -2161,37 +2146,37 @@ for h, txt, an, *dy in LAND:
     tag(x + (16 if an == "start" else -16), y + (dy[0] if dy else -14), txt, 12, an, "#c62828")
 lx = OX + 22 * P + 40
 s.text(lx, OY, "基板の上の部品", 14, weight="bold")
-for i, (a_, b_) in enumerate([("O5・P5・Q5", "P-MOSFET（D・G・S）"), ("P3・P4", "100kΩ（5V → ゲート、立てる）"),
-                             ("P7・Q7・R7", "NPN（E・C・B）"), ("S2〜S6", "10kΩ（IO4 → ベース）"), ("R8・Q8", "100kΩ（ベース → GND、立てる）"),
-                             ("O25〜O27・V25〜V27", "CatM 用ピンソケット 3ピン×2"),
-                             ("O10 → N26", "被覆線（表）CatM の 5V"), ("L21 → L23", "被覆線（表）IO16"),
+for i, (a_, b_) in enumerate([("P4・Q4・R4", "P-MOSFET（S・G・D）"), ("Q2・Q3", "100kΩ（5V → ゲート、立てる）"),
+                             ("P7・Q7・R7", "NPN（B・C・E）"), ("L8〜L12", "10kΩ（IO4 → ベース。裏の線をまたぐ）"), ("P9・P10", "100kΩ（ベース → GND、立てる）"),
+                             ("O16〜O18・V16〜V18", "CatM 用ピンソケット 3ピン×2"),
                              ("E25〜I25", "100kΩ（電池＋ → IO39）"), ("I26・I27", "100kΩ（IO39 → GND、立てる）"), ("H26・H27", "0.1µF（電池）"),
                              ("L25・L24", "100kΩ（パネル → IO36、立てる）"), ("J26・J27", "20kΩ（IO36 → GND、立てる）"), ("K26・K27", "0.1µF（パネル）"),
                              ("B26・B27", "5.1kΩ（CC1 → GND、立てる）"), ("C26・C27", "5.1kΩ（CC2 → GND、立てる）")]):
     s.text(lx, OY + 30 + i * 46, a_, 13, weight="bold", fill="#5d4520")
     s.text(lx, OY + 48 + i * 46, b_, 12, fill="#333")
 LTES_WIRES = [
-    ("red", "FireBeetle VCC（K9）", ["K9", "L9", "L3", "P3", "Q3", "Q5"], "DFR0559 5V の線（L9）・100kΩ（P3）・P-MOSFET の S（Q5）"),
-    ("gray", "100kΩ（P4）", ["P4", "P5", "P6", "Q6", "Q7"], "P-MOSFET の G（P5）・NPN の C（Q7）"),
-    ("orange", "P-MOSFET の D（O5）", ["O5", "O10"], "被覆線の上の端（O10）"),
-    ("orange", "被覆線の下の端（N26）", ["N26", "N27", "O27"], "CatM 5V（O27）"),
-    ("black", "FireBeetle GND（K11）", ["K11", "L11", "O11", "P11", "P8", "P7"], "DFR0559 GND の線（L11）・NPN の E（P7）"),
-    ("black", "（とちゅうの P8）", ["P8", "Q8"], "100kΩ（Q8）"),
-    ("purple", "IO4（K20）", ["K20", "T20", "T2", "S2"], "10kΩ（S2）"),
-    ("purple", "10kΩ（S6）", ["S6", "S7", "R7", "R8"], "NPN の B（R7）・100kΩ（R8）"),
-    ("yellow", "IO16（K21、受信）", ["K21", "L21"], "被覆線の上の端（L21）"),
-    ("yellow", "被覆線の下の端（L23）", ["L23", "U23", "U26", "V26"], "CatM Tx（V26）"),
-    ("green", "IO17（K22、送信）", ["K22", "V22", "V25"], "CatM Rx（V25）"),
+    ("red", "FireBeetle VCC（K9）", ["K9", "J9", "J2", "L2", "P2", "Q2"], "DFR0559 5V の線（L2）・100kΩ（Q2）"),
+    ("red", "（とちゅうの P2）", ["P2", "P4"], "P-MOSFET の S（P4）"),
+    ("gray", "100kΩ（Q3）", ["Q3", "Q4", "Q5", "Q6", "Q7"], "P-MOSFET の G（Q4）・NPN の C（Q7）"),
+    ("orange", "P-MOSFET の D（R4）", ["R4", "V4", "V16"], "CatM 5V（V16）"),
+    ("black", "FireBeetle GND（K11）", ["K11", "M11", "P11", "R11", "U11", "U18", "V18"], "DFR0559 GND の線（M11）・CatM GND（V18）"),
+    ("black", "（とちゅうの R11）", ["R11", "R7"], "NPN の E（R7）"),
+    ("black", "（とちゅうの P11）", ["P11", "P10"], "100kΩ（P10）"),
+    ("purple", "IO4（K20）", ["K20", "L20", "L12"], "10kΩ（L12）"),
+    ("purple", "10kΩ（L8）", ["L8", "P8", "P7"], "NPN の B（P7）"),
+    ("purple", "（とちゅうの P8）", ["P8", "P9"], "100kΩ（P9）"),
+    ("yellow", "IO16（K21、受信）", ["K21", "M21", "M17", "O17"], "CatM Tx（O17）"),
+    ("green", "IO17（K22、送信）", ["K22", "N22", "N18", "O18"], "CatM Rx（O18）"),
     ("white", "IO39（K17）", ["K17", "J17", "I17", "I25", "I26", "H26"], "100kΩ（I25）・100kΩ（I26）・0.1µF（H26）"),
     ("red", "DFR0559 BAT＋（D25）", ["D25", "E25"], "100kΩ（E25）"),
     ("blue", "IO36（K18）", ["K18", "J18", "J25", "K25", "L25"], "100kΩ（L25）"),
-    ("blue", "（とちゅうの J25・K25）", ["J25", "J26"], "20kΩ（J26）"),
+    ("blue", "（とちゅうの J25）", ["J25", "J26"], "20kΩ（J26）"),
     ("blue", "（とちゅうの K25）", ["K25", "K26"], "0.1µF（K26）"),
     ("red", "パネル VBUS（M24）", ["M24", "L24"], "100kΩ（L24）"),
     ("yellow", "CC1（B25）", ["B25", "B26"], "5.1kΩ（B26）"),
     ("yellow", "CC2（C25）", ["C25", "C26"], "5.1kΩ（C26）"),
-    ("black", "FireBeetle GND（B8）", ["B8", "A8", "A27", "B27", "C27", "H27", "I27", "J27", "K27", "M27", "M25", "N25", "O25"],
-     "5.1kΩ（B27・C27）・0.1µF（H27）・100kΩ（I27）・20kΩ（J27）・0.1µF（K27）・CatM GND（O25）"),
+    ("black", "FireBeetle GND（B8）", ["B8", "A8", "A27", "B27", "C27", "H27", "I27", "J27", "K27"],
+     "5.1kΩ（B27・C27）・0.1µF（H27）・100kΩ（I27）・20kΩ（J27）・0.1µF（K27）"),
 ]
 for c, a, hs, b in LTES_WIRES:
     w(c, *hs)
@@ -2203,22 +2188,21 @@ y = table(s, 60, y + 50, [
     ["M24（パネル VBUS）", "DFR0559 の SOLAR IN ＋（ねじ端子）", "パネルの電圧を測るだけ（細い線でよい）"],
     ["B25（CC1）・C25（CC2）", "ケースの壁の USB Type-Cコネクターパネル取付キットの CC1・CC2", "5.1kΩ で GND へ（ないとパネルが 5V を出さないことがある）"],
     ["D25（DFR0559 BAT＋）", "DFR0559 の BAT IN ＋（上の辺。18650 の＋と同じねじ端子）", "電池の電圧を測るだけ（電気はほとんど流れない）"],
-    ["L9（DFR0559 5V）・L11（DFR0559 GND）", "DFR0559 の 5V・GND のピン（下の方）", "FireBeetle と CatM の電源"],
+    ["L2（DFR0559 5V）・M11（DFR0559 GND）", "DFR0559 の 5V・GND のピン（下の方）", "FireBeetle と CatM の電源"],
     ["（基板を通らない）", "USB-C キットの VBUS・GND → DFR0559 の SOLAR IN ＋・−", "パネルの電気は基板を通さず DFR0559 へ直接"],
 ], [420, 520, 480], "基板の外からの線")
 y = table(s, 60, y + 50, [
     ["部品", "数", "置き場所・メモ"],
     ["DFRobot FireBeetle 2 ESP32-E（DFR0654、ピンヘッダ付き）＋ ピンソケット 18ピン・14ピン", "1", "B5〜B22・K9〜K22。USB-C を上に向ける（ESP32 のアンテナが下）"],
-    ["M5Stamp CatM（SIM7080G）＋ ピンヘッダー 3ピン×2 ＋ ピンソケット 3ピン×2", "1", "ソケットは O25〜O27・V25〜V27。ヘッダーは CatM の端の半円の穴にはんだ付け"],
-    ["P-MOSFET（ロジックレベル、1A 以上）", "1", "O5・P5・Q5（D・G・S）。足の並びは部品の資料で確かめて合わせる"],
-    ["NPN トランジスタ（2SC1815 など）", "1", "P7・Q7・R7（E・C・B）。足の並びは部品の資料で確かめて合わせる"],
-    ["金属皮膜抵抗 100kΩ", "5", "P3・P4、R8・Q8（スイッチ）、E25〜I25・I26・I27（電池）、L25・L24（パネル）"],
+    ["M5Stamp CatM（SIM7080G）＋ ピンヘッダー 3ピン×2 ＋ ピンソケット 3ピン×2", "1", "ソケットは O16〜O18・V16〜V18。ヘッダーは CatM の端の半円の穴にはんだ付け"],
+    ["P-MOSFET（ロジックレベル、1A 以上）", "1", "P4・Q4・R4（S・G・D）。足の並びは部品の資料で確かめて合わせる"],
+    ["NPN トランジスタ（2SC1815 など）", "1", "P7・Q7・R7（B・C・E）。足の並びは部品の資料で確かめて合わせる"],
+    ["金属皮膜抵抗 100kΩ", "5", "Q2・Q3、P9・P10（スイッチ）、E25〜I25・I26・I27（電池）、L25・L24（パネル）"],
     ["金属皮膜抵抗 20kΩ", "1", "J26・J27（パネル）"],
-    ["金属皮膜抵抗 10kΩ", "1", "S2〜S6（IO4 → ベース）"],
+    ["金属皮膜抵抗 10kΩ", "1", "L8〜L12（IO4 → ベース。本体の下を裏の線が通る）"],
     ["金属皮膜抵抗 5.1kΩ", "2", "B26・B27、C26・C27（入力 USB-C の CC1・CC2）"],
     ["積層セラミックコンデンサー 0.1µF", "2", "H26・H27（電池）、K26・K27（パネル）"],
-    ["ユニバーサル基板 6×8cm（穴 22×27）・すずめっき線", "1", "縦に置く。線は裏（被覆線 2本だけ表）。取り付けベースに AST2.5-5B で留める"],
-    ["被覆線（ジャンパー線）", "少し", "表で O10 → N26（CatM の 5V）、L21 → L23（IO16）"],
+    ["ユニバーサル基板 6×8cm（穴 22×27）・すずめっき線", "1", "縦に置く。線はすべて裏。取り付けベースに AST2.5-5B で留める"],
 ], [640, 60, 620], "部品表（この基板の分）")
 finish(s, y, [
     "・上の図は部品を載せる面（表）から見たところ。部品はすべて表から差し、足を裏ではんだ付けする。線はすべて裏のすずめっき線。",
@@ -2227,15 +2211,17 @@ finish(s, y, [
     "　CatM の 5V は IO4 が High のときだけ入る（NPN が P-MOSFET のゲートを GND へ引く）。",
     "・電池の電圧（100kΩ/100kΩ で 1/2）は IO39、パネルの電圧（100kΩ/20kΩ で 1/6）は IO36 で読む。",
     "　ファームはそのまま（v1.25 以降）。動作設定の「電圧の測り方」で「HPX-Solar」を選ぶ。",
-    "・M5Stamp CatM は、SIM7080G の面を上に、ピンの端を下にして差す（TARO さん: はんだ付けしやすく、アンテナ線を下へ出しやすい）。",
+    "・M5Stamp CatM は、SIM7080G の面を上に、ピンの端を上にして差す（TARO さん: はんだ付けしやすく、配線がすっきりする）。",
     "　ピンヘッダー 3ピン×2 を CatM の両側の半円の穴にはんだ付けする。左右のピン列は 7穴離れている（写真から。差す前に実物で確かめる）。",
     "　microSIM の差し口は下（基板の側）を向くので、SIM は CatM を差す前に入れる。CatM の下を裏の線が通るが、部品は置いていない。",
-    "・この向きだと CatM の Rx・Tx の上下が FireBeetle の IO16・IO17 と逆になり、5V も線をまたぐので、表の被覆線を 2本使う",
-    "　（O10 → N26 が CatM の 5V、L21 → L23 が IO16）。被覆線の足は両端の穴だけ。",
+    "　この向きだと CatM の Tx・Rx が FireBeetle の IO16・IO17 と同じ並びになり、被覆線なしで裏の線だけでつなげる。",
+    "　アンテナのケーブル（IPEX）は CatM の左上から出る。",
+    "・FireBeetle の VCC（K9）の線は、FireBeetle の下（J 列）を通って上の端（2行）へ回す。",
+    "・10kΩ（L8〜L12）は、本体の下を裏の GND の線（L11）が通る。足は L8 と L12 だけ。",
     "・パネルの電気は、USB-C キットから DFR0559 の SOLAR IN へ直接つなぐ（基板を通さない）。基板へは測るための細い線（M24）だけ。",
     "・FireBeetle の電池コネクタ（PH2.0）には何もつながない（18650 は DFR0559 につなぐ）。",
     "・FireBeetle に USB で書き込むときは、FireBeetle を基板から抜いてから（DFR0559 の 5V と USB の 5V がぶつからないように）。",
-    "・左右の GND は FireBeetle の GND（B8・K11）と DFR0559 の GND でつながる。前の図の B10 は 3V3 だった（間違い）ので B8 に直した。",
+    "・左と右の GND は FireBeetle の GND（B8・K11）と DFR0559 の GND でつながる。前の図の B10 は 3V3 だった（間違い）ので B8 に直した。",
     "・裏の線どうしは交わらない（図を作るときに調べている）。FireBeetle と CatM の下を通る線は裏なので部品には触れない。",
     FB_NOTE_PITCH,
 ], "HPX-Core_LTES_pcb.svg")
