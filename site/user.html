@@ -5,7 +5,7 @@
 <script>document.documentElement.classList.add("js");</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ユーザーマニュアル | Hive Plus X</title>
-<meta name="description" content="養蜂管理アプリ HPX-note と蜂場の機器を使う人のためのユーザーマニュアル。すぐ使いはじめられる簡単マニュアルと、蜂場・巣箱・メモ・タスク・記録・AI・機器のつなぎ方・お知らせ・チームなどの詳細マニュアル。">
+<meta name="description" content="養蜂管理アプリ HPX-note と蜂場の機器を使う人のためのユーザーマニュアル。すぐ使いはじめられる簡易マニュアル (アプリ・センサー機器) と、蜂場・巣箱・メモ・タスク・記録・AI・機器のつなぎ方・お知らせ・チームなどの詳細マニュアル。">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -241,34 +241,51 @@
   <div class="hero wrap sub">
     <p class="eyebrow">User manual</p>
     <h1>ユーザーマニュアル</h1>
-    <p>養蜂管理アプリ HPX-note と、蜂場の機器を使う人のためのマニュアルです。<br>まずは「簡単マニュアル」だけで使いはじめられます。画面ごとのくわしい使い方は「詳細マニュアル」を見てください。</p>
-    <div class="vsw" role="group" aria-label="見るマニュアルを選ぶ"><button type="button" data-v="quick" aria-pressed="true">簡単マニュアル</button><button type="button" data-v="detail" aria-pressed="false">詳細マニュアル</button></div>
+    <p>養蜂管理アプリ HPX-note と、蜂場の機器を使う人のためのマニュアルです。<br>まずは「簡易マニュアル」だけで使いはじめられます。アプリの使いはじめと、センサー機器のつなぎ方に分けています。画面ごとのくわしい使い方は「詳細マニュアル」を見てください。</p>
+    <div class="vsw" role="group" aria-label="見るマニュアルを選ぶ"><button type="button" data-v="app" aria-pressed="true">簡易マニュアル（アプリ）</button><button type="button" data-v="device" aria-pressed="false">簡易マニュアル（センサー機器）</button><button type="button" data-v="detail" aria-pressed="false">詳細マニュアル</button></div>
   </div>
 
-  <!-- ===================== 簡単マニュアル ===================== -->
-  <div class="doc wrap" data-part="quick">
-    <section id="quick">
-      <p class="eyebrow">Quick start</p>
-      <h2>簡単マニュアル</h2>
-      <p class="lead">はじめて使うときは、この順に進めます。センサを使わず、記録だけに使うときは、手順3と4はとばしてかまいません。</p>
-
+  <!-- ===================== 簡易マニュアル（アプリ） ===================== -->
+  <div class="doc wrap" data-part="app">
+    <section id="quick-app">
+      <p class="eyebrow">Quick start - App</p>
+      <h2>簡易マニュアル（アプリ）</h2>
+      <p class="lead">養蜂管理アプリ HPX-note を使いはじめる手順です。センサを使わず、記録だけに使うときは、これだけで使えます。</p>
       <ol class="steps">
-        <li><div><b>ログインする</b><span>サーバー管理者から届いた案内メールのリンクを開き、パスワード (8文字以上) を決めます。次からは、メールアドレスとパスワードでログインします。</span></div></li>
+        <li><div><b>ログインする</b><span>サーバー管理者から届いた案内メールのリンクを開き、パスワード (8文字以上) を決めます。次からは、メールアドレスとパスワードでログインします。スマホでは、ホーム画面に追加するとアプリのように使えます。</span></div></li>
         <li><div><b>蜂場と巣箱を登録する</b><span>上のメニュー「蜂場」で「＋ 蜂場を追加」、「巣箱」でその蜂場を選んで「＋」を押して登録します。</span></div></li>
-        <li><div><b>HPX-Core をつなぐ</b><span>右上の歯車 →「マイアカウント」→「HPX-Core・HPX-CAM の初期設定」に出る「送信先サーバーのURL」と「個人専用トークン」を、HPX-Core の管理画面の「動作設定」に入れます。「センサ」ページに HPX-Core が出たら、蜂場の「蜂場の情報を変更」で「この蜂場の HPX-Core」に選びます。</span></div></li>
-        <li><div><b>センサを巣箱につなぐ</b><span>HPX-Core の管理画面でセンサを登録したあと、巣箱の情報の変更で、その巣箱の重量センサ・温湿度センサを選びます。電柵アラート (HPX-F) は蜂場の情報で選びます。</span></div></li>
         <li><div><b>記録を書く</b><span>見たことは「メモ」、これからやることは「タスク」、した作業は「記録」に書きます。「AI」に話し言葉で書くと、どれに入れるかを AI が読み取ります。</span></div></li>
-        <li><div><b>お知らせを確かめる</b><span>マイアカウントの「通知メールの送り先」と「お知らせメールのオン/オフ」を確かめます。LINE でも受け取れます。</span></div></li>
+        <li><div><b>お知らせを確かめる</b><span>歯車 →「マイアカウント」の「通知メールの送り先」と「お知らせメールのオン/オフ」を確かめます。LINE でも受け取れます。</span></div></li>
       </ol>
-
-      <p class="framed">HPX-Core の最初の設定 (Wi-Fi など) とセンサの登録は、<a href="device-setup.html#core">「機器の設定と蜂場での設置」の「HPX-Core の設定」「センサの登録方法」</a>にあります。スマホでは、HPX-note をホーム画面に追加するとアプリのように使えます。</p>
-
       <h3>うまくいかないとき</h3>
       <dl class="spec wide">
         <div><dt>ログインできない</dt><dd>ログイン画面の「パスワードを忘れたとき」から再設定のメールを受け取ります。招待のリンクの期限が切れたら、サーバー管理者に送り直してもらいます</dd></div>
+        <div><dt>お知らせが届かない</dt><dd>迷惑メールのフォルダと、マイアカウントのお知らせメールのオン/オフを確かめます</dd></div>
+      </dl>
+      <p class="note">センサ・カメラを使うときは「<a href="?p=device">簡易マニュアル（センサー機器）</a>」へ。画面ごとの使い方は<a href="?p=detail">詳細マニュアル</a>、困ったときは <a href="help.php">AI ヘルプ</a>・<a href="faq.html">よくある質問</a>へ。</p>
+    </section>
+    <div class="next-part"><button type="button" data-go="device">簡易マニュアル（センサー機器）へ →</button></div>
+  </div>
+
+  <!-- ===================== 簡易マニュアル（センサー機器） ===================== -->
+  <div class="doc wrap" data-part="device">
+    <section id="quick-device">
+      <p class="eyebrow">Quick start - Devices</p>
+      <h2>簡易マニュアル（センサー機器）</h2>
+      <p class="lead">蜂場の HPX-Core とセンサを HPX-note につなぐ手順です。先に「簡易マニュアル（アプリ）」で蜂場と巣箱を登録しておきます。</p>
+      <ol class="steps">
+        <li><div><b>HPX-Core の最初の設定をする</b><span>HPX-Core に電源を入れ、スマホで <code>HPX-Setup-xxxx</code> の Wi-Fi につないで、ネットワーク (Wi-Fi など) を設定します (<a href="device-setup.html#core">くわしい手順</a>)。</span></div></li>
+        <li><div><b>送り先を入れる</b><span>HPX-note の歯車 →「マイアカウント」→「HPX-Core・HPX-CAM の初期設定」に出る「送信先サーバーのURL」と「個人専用トークン」を、HPX-Core の管理画面の「動作設定」に入れます。</span></div></li>
+        <li><div><b>センサを登録する</b><span>電池を入れたセンサを近くに置き、HPX-Core の管理画面の「センサの登録」→「周辺のセンサを探す」で見つけて、名前を付けて登録します (<a href="device-setup.html#register">くわしい手順</a>)。</span></div></li>
+        <li><div><b>蜂場につなぐ</b><span>HPX-note の「センサ」ページに HPX-Core が出たら、蜂場の「蜂場の情報を変更」で「この蜂場の HPX-Core」を選びます。電柵アラート (HPX-F) もここで選びます。</span></div></li>
+        <li><div><b>巣箱につなぐ</b><span>巣箱の情報の変更で、その巣箱の重量センサ・温湿度センサを選びます。次の記録の時刻を過ぎると、巣箱のグラフに値が出ます。</span></div></li>
+      </ol>
+      <p class="framed">HPX-CAM (カメラ) にも、手順2と同じ URL とトークンを入れます。写真が届くと、歯車 →「カメラ」に出ます。</p>
+      <h3>うまくいかないとき</h3>
+      <dl class="spec wide">
         <div><dt>センサページに HPX-Core が出ない</dt><dd>HPX-Core に入れた URL とトークンが、マイアカウントに出るものと同じかを確かめます。記録が届くのは次の送信の時刻 (15〜60分ごと) です</dd></div>
         <div><dt>巣箱でセンサを選べない</dt><dd>先に蜂場の情報で「この蜂場の HPX-Core」を選びます。選べるのは、その HPX-Core に登録したセンサだけです</dd></div>
-        <div><dt>お知らせが届かない</dt><dd>迷惑メールのフォルダと、マイアカウントのお知らせメールのオン/オフを確かめます</dd></div>
+        <div><dt>センサが見つからない</dt><dd>電池と、HPX-Core との距離 (登録のときは1〜2m) を確かめます</dd></div>
       </dl>
       <p class="note">ほかに困ったときは、<a href="#trouble">詳細マニュアルの「困ったとき」</a>、<a href="help.php">AI ヘルプ</a>、<a href="faq.html">よくある質問</a>へ。</p>
     </section>
@@ -485,12 +502,12 @@
       </dl>
       <p class="note">解決しないときは <a href="help.php">AI ヘルプ</a>、<a href="faq.html">よくある質問</a>、<a href="https://github.com/Hive-Plus-X/hiveplusx/discussions">フォーラム</a>、または自分のサーバーの管理者へ。</p>
     </section>
-    <div class="next-part"><button type="button" data-go="quick">← 簡単マニュアルに戻る</button></div>
+    <div class="next-part"><button type="button" data-go="app">← 簡易マニュアル（アプリ）に戻る</button></div>
   </div>
 </main>
 
 <script>
-/* 簡単マニュアル / 詳細マニュアル の切り替え。?p=detail か、#u-hive などの見出しへのリンクでも選べる */
+/* 簡易マニュアル（アプリ）/（センサー機器）/ 詳細マニュアル の切り替え。?p=app|device|detail か、#u-hive などの見出しへのリンクでも選べる */
 (function () {
   var bs = document.querySelectorAll('.vsw button');
   function show(k, top) {
@@ -509,7 +526,7 @@
     var t = h ? document.getElementById(h) : null;
     if (t && t.closest('[data-part]')) k = t.closest('[data-part]').getAttribute('data-part');
     if (!k) { try { k = new URL(location.href).searchParams.get('p'); } catch (e) {} }
-    if (k !== 'quick' && k !== 'detail') k = 'quick';
+    if (k !== 'app' && k !== 'device' && k !== 'detail') k = 'app';
     show(k, false);
     if (t) t.scrollIntoView();
   }
