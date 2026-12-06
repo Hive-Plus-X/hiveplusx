@@ -1252,18 +1252,30 @@ for hx, hy in ((2.5, 2.5), (57.5, 2.5), (2.5, 77.5), (57.5, 77.5)):
 DX, DY = 72, 58
 x, y = mm(DX, DY)
 s.rect(x, y, 33 * K, 63 * K, "#212121", "#000", 8, 3)
-s.text(x + 16.5 * K, y + 30 * K, "DFR0559", 15, "middle", "bold", "#fff")
-s.text(x + 16.5 * K, y + 34 * K, "ソーラーパワー", 11, "middle", fill="#e0e0e0")
-s.text(x + 16.5 * K, y + 37.5 * K, "マネージャー 5V", 11, "middle", fill="#e0e0e0")
-s.text(x + 16.5 * K, y + 41.5 * K, "（縦に置く）", 10, "middle", fill="#bdbdbd")
-tx, ty = mm(DX + 6, DY + 54); s.rect(tx, ty, 10 * K, 6 * K, "#2e7d32", "#1b5e20", 2, 1.5)
-s.text(tx + 5 * K, ty - 4, "SOLAR IN", 10, "middle", "bold", "#a5d6a7")
-tx, ty = mm(DX + 23, DY + 6); s.rect(tx, ty, 6 * K, 10 * K, "#2e7d32", "#1b5e20", 2, 1.5)
-s.text(tx - 4, ty + 6 * K, "BAT IN", 10, "end", "bold", "#fff")
-tx, ty = mm(DX + 4, DY + 14)
-s.text(tx + 1.3 * K, ty - 5, "5V・GND", 9, "start", "bold", "#fff")
+s.text(x + 13 * K, y + 24 * K, "DFR0559", 15, "middle", "bold", "#fff")
+s.text(x + 13 * K, y + 28 * K, "ソーラーパワー", 11, "middle", fill="#e0e0e0")
+s.text(x + 13 * K, y + 31.5 * K, "マネージャー 5V", 11, "middle", fill="#e0e0e0")
+s.text(x + 13 * K, y + 35.5 * K, "（縦に置く）", 10, "middle", fill="#bdbdbd")
+# 端子の位置は実物 (DFR0559 V1.1、TARO の写真 2026-12-06) に合わせた。BAT IN が上の辺、SOLAR IN と USB IN が右の辺、
+# 5V・GND のピンと OFF/ON ジャンパーが下の方、USB OUT (USB-A) が下の辺。
+tx, ty = mm(DX + 5, DY - 1); s.rect(tx, ty, 8 * K, 6 * K, "#f5f0e1", "#9e9e9e", 2, 1.5)            # BAT IN 白い PH コネクタ
+tx, ty = mm(DX + 15, DY - 1.5); s.rect(tx, ty, 10 * K, 7 * K, "#2e7d32", "#1b5e20", 2, 1.5)       # BAT IN ねじ端子 (＋ −)
+s.text(tx + 5 * K, ty + 12 * K, "BAT IN", 10, "middle", "bold", "#fff")
+s.text(tx + 2.5 * K, ty + 5 * K, "＋", 11, "middle", "bold", "#ffcdd2"); s.text(tx + 7.5 * K, ty + 5 * K, "−", 12, "middle", "bold", "#bbdefb")
+tx, ty = mm(DX + 29, DY + 15); s.rect(tx, ty, 6 * K, 8 * K, "#9e9e9e", "#616161", 2, 1.5)         # USB IN (micro、使わない)
+s.text(tx - 4, ty + 5 * K, "USB IN", 9, "end", fill="#bdbdbd")
+tx, ty = mm(DX + 27, DY + 31); s.rect(tx, ty, 8 * K, 12 * K, "#2e7d32", "#1b5e20", 2, 1.5)        # SOLAR IN ねじ端子 (上＋ 下−)
+s.text(tx - 4, ty + 9 * K, "SOLAR IN", 10, "end", "bold", "#a5d6a7")
+s.text(tx + 4 * K, ty + 3.8 * K, "＋", 11, "middle", "bold", "#ffcdd2"); s.text(tx + 4 * K, ty + 10 * K, "−", 12, "middle", "bold", "#bbdefb")
+tx, ty = mm(DX + 11, DY + 45)                                                                    # 5V・GND のピン (下の方)
 for k in range(2):
-    s.add(f'<rect x="{tx:.1f}" y="{ty + k*2.54*K:.1f}" width="{2*K:.1f}" height="{2*K:.1f}" fill="#d4af37"/>')
+    for j in range(3):
+        s.add(f'<rect x="{tx + j*2.54*K:.1f}" y="{ty + k*2.54*K:.1f}" width="{2*K:.1f}" height="{2*K:.1f}" fill="{"#e53935" if k == 0 else "#d4af37"}"/>')
+s.text(tx + 8.5 * K, ty + 1.6 * K, "5V", 9, "start", "bold", "#fff")
+s.text(tx + 8.5 * K, ty + 4.2 * K, "GND", 9, "start", "bold", "#fff")
+s.text(tx + 3.5 * K, ty - 4, "OFF/ON は ON", 9, "middle", fill="#bdbdbd")
+tx, ty = mm(DX + 10, DY + 56); s.rect(tx, ty, 13 * K, 9 * K, "#9e9e9e", "#616161", 2, 1.5)         # USB OUT (USB-A、使わない)
+s.text(tx + 6.5 * K, ty + 5.5 * K, "USB OUT", 8, "middle", fill="#212121")
 for hx, hy in ((3.5, 3.5), (29.5, 3.5), (3.5, 59.5), (29.5, 59.5)):
     spacer(DX + hx, DY + hy)
 # ケースの壁の USB-C（入力、パネルから）
@@ -1276,10 +1288,10 @@ s.text(BX + 55 * K, mm(0, 141)[1] + 66, "USB Type-Cコネクターパネル取�
 # 線（おおよその通り道）
 s.wire([mm(17, 136), mm(17, 130)], "red")                                         # 入力 USB-C → 基板（VBUS・GND・CC1・CC2 の 4本）
 s.wire([mm(23, 136), mm(23, 131)], "yellow")
-s.wire([mm(26, 131), mm(26, 134), mm(68, 134), mm(68, 124), mm(82, 124), mm(82, 120)], "red")   # 基板 → SOLAR IN
-s.wire([mm(4.5, 38.5), mm(2, 38.5), mm(2, 50), mm(68, 50), mm(68, 66), mm(95, 66)], "red")       # 18650 → BAT IN
+s.wire([mm(26, 131), mm(26, 134), mm(108, 134), mm(108, 93), mm(107, 93)], "red")             # 基板 → SOLAR IN (右の辺)
+s.wire([mm(4.5, 38.5), mm(2, 38.5), mm(2, 50), mm(89.5, 50), mm(89.5, 57)], "red")             # 18650 → BAT IN (上の辺)
 s.wire([mm(42, 50), mm(42, 56)], "red"); s.dot(*mm(42, 50), "red")                                # BAT＋ → 基板（N1）
-s.wire([mm(77, 73), mm(66, 73), mm(66, 85), mm(36, 85), mm(36, 84)], "orange")                  # 5V・GND → 基板（M13・M15）
+s.wire([mm(83, 104), mm(66, 104), mm(66, 85), mm(36, 85), mm(36, 84)], "orange")   # 5V・GND (下の方のピン) → 基板（M13・M15）
 s.text(BX, mm(0, 141)[1] + 92, "線の本数・色は右の「線のつながり」と下の表を見る（この図は置き場所の目安）", 11, fill="#555")
 s.text(BX, mm(0, 141)[1] + 112, "○ は貼付スペーサー（DFR0559 に AST3-6B ×4、基板に AST2.5-5B ×4）", 11, fill="#555")
 s.text(BX, mm(0, 141)[1] + 132, "LTE-M のアンテナ（付属の SMA ロッドアンテナ）は、ケースのふたの内側に両面テープで貼る", 11, fill="#555")
@@ -1349,7 +1361,8 @@ LTES_ROWS = [
 y = table(s, 60, y + 60, LTES_ROWS, [520, 70, 650], "部品の使いどころ")
 LTES_NOTES = [
     "・試作中の図です。実機では確かめていません。取り付けベースの大きさ（110×135mm）は TARO さんの値、",
-    "　ほかの部品の大きさは秋月・DFRobot・M5Stack の値、DFR0559 の端子の位置は写真から描いた目安です。",
+    "　ほかの部品の大きさは秋月・DFRobot・M5Stack の値です。DFR0559 の端子の位置は実物 (V1.1) の写真に合わせました",
+    "　（BAT IN＝上の辺、SOLAR IN＝右の辺、5V・GND のピン＝下の方、USB IN・USB OUT は使いません）。",
     "・ケース OB13-21-6W の中の高さと、OBP13-21 のねじ穴・リブの位置は未確認です。部品を貼る前に、実物に置いて確かめます。",
     "・＋LTE-M と HPX-Solar を 1つのケースに入れた版です。Solar から Core へは USB-C ケーブルを使わず、DFR0559 の 5V ピンから直接つなぎます。",
     "・ファームウェアは HPX-Core v1.25 以降のまま使えます（電池＝IO39、パネル＝IO36 は ＋LTE-M＋HPX-Solar と同じ）。",
@@ -1358,7 +1371,7 @@ LTES_NOTES = [
     "・LTE-M のアンテナは付属品を使います（技適）。ケースのふたの内側に貼り、電池や金属からなるべく離します。",
     "　ケースの中で電波が弱いときは、防水のアンテナ中継（SMA）で外に出す方法もあります（ケースの穴が増えます）。",
     "・18650 は保護回路付きを使い、2本は同じ銘柄・同じ残量で並列にします。0℃以下では充電しないよう、日陰に置きます。",
-    "・DFR0559 の EN は使いません（5V はずっと出します）。何もつながないとき 5V が出るかは未確認です。",
+    "・DFR0559 の 5V・GND のピンの上にある OFF/ON ジャンパーは ON の側に挿します（5V はずっと出します）。",
 ]
 notes(s, 60, y + 20, LTES_NOTES)
 s.h = int(y + 20 + 34 + 26 * len(LTES_NOTES) + 40)
