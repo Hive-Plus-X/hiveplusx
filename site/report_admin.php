@@ -160,7 +160,7 @@ $csrf = '<input type="hidden" name="csrf" value="' . h((string)$_SESSION['csrf']
       <ul>
         <li><a href="app.html">HPX-note</a></li>
         <li><a href="devices.html">機器をつくる</a></li>
-        <li><a href="install.html">設置ガイド</a></li>
+        <li><a href="install.html">導入ガイド</a></li>
         <li><a href="download.html">ダウンロード</a></li>
         <li><a href="index.html#community">コミュニティ</a></li>
       </ul>

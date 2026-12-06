@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.classList.add("js");</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>サーバー導入マニュアル | Hive Plus X</title>
+<meta name="description" content="HPX-Server (HPX-note のサーバー) を新しく立ち上げる人のためのマニュアル。これだけで動く簡単セットアップと、設定・メール・定期実行・利用者登録・LINE・AI・更新・困ったときをまとめた詳細マニュアル。">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --bg:#FAF8F3; --panel:#FFFFFF; --text:#1F2328; --sub:#5B6168; --honey:#F2A900; --honey-soft:#FDF1D2;
+    --forest:#2F5D45; --line:rgba(31,35,40,.12); --on-forest:#FFFFFF;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1E3B2C; --panel:#2F5D45; --text:#FFFFFF; --sub:rgba(255,255,255,.72); --honey-soft:rgba(242,169,0,.16);
+            --line:rgba(255,255,255,.18); --forest:#16291F; }
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    background:var(--bg); color:var(--text); line-height:1.75;
+    font-family:"Inter","Helvetica Neue",Arial,"Hiragino Sans","Noto Sans JP",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a { color:inherit; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 20px; }
+
+  /* ヘッダー */
+  header { background:var(--forest); color:var(--on-forest); position:sticky; top:0; z-index:10; }
+  header .wrap { display:flex; align-items:center; justify-content:space-between; gap:16px; height:60px; }
+  header .brand img { height:26px; display:block; }
+  nav ul { list-style:none; display:flex; gap:22px; font-size:14px; }
+  nav a { text-decoration:none; opacity:.9; padding:4px 0; border-bottom:2px solid transparent; }
+  nav a:hover { opacity:1; border-bottom-color:var(--honey); }
+  .menu-btn { display:none; background:none; border:0; color:inherit; font-size:24px; cursor:pointer; }
+  @media (max-width:760px) {
+    .menu-btn { display:block; }
+    nav { display:none; position:absolute; top:60px; left:0; right:0; background:var(--forest); }
+    nav.open { display:block; }
+    nav ul { flex-direction:column; gap:0; padding:8px 20px 16px; }
+    nav li a { display:block; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.12); }
+  }
+
+  /* ヒーロー */
+  .hero { padding:300px 20px 0; text-align:center; }
+  @media (max-width:760px) { .hero { padding:200px 20px 0; } }
+  .hero .logo { width:min(380px, 70vw); height:auto; }
+  .logo-dark { display:none; }
+  @media (prefers-color-scheme: dark) { .logo-light { display:none; } .logo-dark { display:inline; } }
+  .hero h1 { font-size:clamp(22px, 4vw, 32px); margin-top:28px; letter-spacing:.02em; }
+  .hero p { color:var(--sub); margin:14px auto 0; max-width:720px; }
+  .entry { display:flex; justify-content:center; gap:12px; margin-top:36px; flex-wrap:wrap; }
+  .btn {
+    display:inline-flex; align-items:center; gap:8px; padding:12px 22px; border-radius:999px;
+    text-decoration:none; font-weight:600; font-size:15px; border:1.5px solid var(--forest);
+  }
+  .btn.primary { background:var(--honey); border-color:var(--honey); color:#1F2328; }
+  .btn.ghost { color:var(--text); }
+  @media (prefers-color-scheme: dark) { .btn.ghost { border-color:rgba(255,255,255,.5); } }
+  .hex { width:9px; height:10px; background:currentColor; clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
+
+  /* セクション */
+  /* トピックの間は余白だけで区切る (パソコン 315px、スマホ 210px。2026-11-17 に 450・300px の約70%へ) */
+  section { padding:0; margin-top:315px; }
+  main { padding-bottom:450px; }
+  @media (max-width:760px) { section { margin-top:210px; } main { padding-bottom:300px; } }
+  .eyebrow { font-size:14px; font-weight:700; letter-spacing:.24em; color:var(--honey); text-transform:uppercase; }
+  h2 { font-size:clamp(26px, 3.6vw, 34px); margin-top:6px; line-height:1.4; }
+  .lead { color:var(--sub); margin-top:8px; max-width:720px; }
+  .more { display:inline-block; margin-top:20px; font-weight:600; text-decoration:none; border-bottom:2px solid var(--honey); }
+
+  /* トピック: 左右2列。テキストは上から 左→右→左… (.rev がテキスト右) */
+  .topic { display:grid; grid-template-columns:1fr 1fr; gap:72px; align-items:start; }
+  .topic.rev .text { order:2; }
+  .topic.rev .visual { order:1; }
+  .topic .lead { max-width:none; }
+  .topic ul { margin-top:16px; padding-left:1.2em; color:var(--sub); }
+  .topic .entry { justify-content:flex-start; }
+  @media (max-width:760px) {
+    .topic { grid-template-columns:1fr; gap:36px; }
+    .topic.rev .text, .topic.rev .visual { order:0; }
+  }
+
+  /* しくみ図 (縦の流れ) */
+  .flow { display:flex; flex-direction:column; gap:22px; max-width:360px; margin:0 auto; }
+  .flow .node { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; text-align:center; position:relative; }
+  .flow .node b { display:block; font-size:15px; }
+  .flow .node span { display:block; font-size:12px; color:var(--sub); margin-top:2px; line-height:1.5; }
+  .flow .node:not(:last-child)::after { content:"↓"; position:absolute; left:50%; bottom:-22px; transform:translateX(-50%); color:var(--honey); font-weight:700; line-height:22px; }
+  /* 市販品を使うルーターだけ、少し灰色にして控えめに */
+  .flow .node.shop { background:#F0EFEB; }
+  @media (prefers-color-scheme: dark) { .flow .node.shop { background:rgba(0,0,0,.18); } }
+
+  /* カード */
+  .cards { display:grid; gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 20px; text-decoration:none; display:block; }
+  a.card:hover { border-color:var(--honey); }
+  .card .tag { display:inline-block; font-size:12px; font-weight:700; color:var(--forest); background:var(--honey-soft); padding:2px 10px; border-radius:999px; }
+  @media (prefers-color-scheme: dark) { .card .tag { color:var(--honey); } }
+  .card h3 { font-size:17px; margin-top:8px; }
+  .card p { font-size:14px; color:var(--sub); margin-top:4px; }
+  .card .soon { color:var(--sub); font-size:12px; }
+
+  /* 画面写真の場所 */
+  .shot { aspect-ratio:4/3; width:100%; border-radius:14px; border:1px dashed var(--line); background:var(--panel);
+          display:flex; align-items:center; justify-content:center; color:var(--sub); font-size:13px; }
+
+  /* ダウンロードの図 (公開しているものの一覧) */
+  .files { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px 0; }
+  .files .row { display:flex; align-items:center; gap:14px; padding:18px 24px; }
+  .files .row + .row { border-top:1px solid var(--line); }
+  .files .name { flex:1; min-width:0; }
+  .files .name b { display:block; font-size:16px; font-weight:700; letter-spacing:.01em; }
+  .files .lic { flex:none; font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; background:var(--honey-soft); white-space:nowrap; }
+
+  /* ライセンスの注釈 (各1行) */
+  .lic-notes { margin-top:20px; font-size:14px; }
+  .lic-notes div { display:flex; gap:12px; padding:4px 0; }
+  .lic-notes dt { flex:none; width:112px; font-weight:700; }
+  .lic-notes dd { color:var(--sub); }
+  @media (max-width:760px) { .lic-notes div { flex-direction:column; gap:0; padding:6px 0; } .lic-notes dt { width:auto; } }
+
+  /* フッター */
+  footer { background:var(--forest); color:var(--on-forest); padding:36px 0; font-size:13px; }
+  footer .wrap { display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; }
+  footer ul { list-style:none; display:flex; gap:18px; flex-wrap:wrap; }
+  footer a { opacity:.85; text-decoration:none; }
+  footer a:hover { opacity:1; text-decoration:underline; }
+  footer small { opacity:.7; display:block; }
+  /* スクロールで各トピックが下から少し上がって現れる (JS が動くときだけ。動きを減らす設定の人には出さない) */
+  .js .reveal { opacity:0; transform:translateY(48px); transition:opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1); }
+  .js .reveal.shown { opacity:1; transform:none; }
+  .js .reveal .visual { transition-delay:.15s; }
+  @media (prefers-reduced-motion: reduce) { .js .reveal { opacity:1; transform:none; transition:none; } }
+  /* しくみページ */
+  .hero.sub .eyebrow { margin-bottom:6px; }
+  .hero.sub h1 { font-size:clamp(28px, 5vw, 40px); margin-top:0; }
+  .ico { width:48px; height:48px; color:var(--forest); display:block; }
+  .ico .fill { fill:currentColor; stroke:none; }
+  .ico .accent { stroke:var(--honey); }
+  @media (prefers-color-scheme: dark) { .ico { color:var(--honey); } .ico .accent { stroke:#fff; } }
+  /* 分類ごとの説明 */
+  .role .visual { display:flex; flex-direction:column; gap:18px; }
+  .role .pict { display:flex; gap:14px; }
+  .role .pict .ico { width:72px; height:72px; }
+  .topic .note { font-size:14px; color:var(--sub); margin-top:14px; }
+  .topic .framed { font-size:14px; margin-top:14px; padding:14px 18px; background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--honey); border-radius:10px; }
+  .topic .more + .framed { margin-top:28px; }
+  .spec { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px 0; }
+  .spec div { display:grid; grid-template-columns:8.5em 1fr; gap:12px; padding:12px 20px; font-size:14px; }
+  .spec div + div { border-top:1px solid var(--line); }
+  .spec dt { font-weight:700; }
+  .spec dd { color:var(--sub); margin:0; }
+  @media (max-width:760px) { .spec div { grid-template-columns:1fr; gap:2px; } }
+  /* データの流れ */
+  .steps { list-style:none; margin-top:48px; display:grid; gap:14px; counter-reset:st; }
+  .steps li { counter-increment:st; display:grid; grid-template-columns:56px 1fr; gap:18px; align-items:start; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 22px; }
+  .steps li::before { content:counter(st); width:40px; height:40px; border-radius:50%; background:var(--honey); color:#1F2328; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .steps b { display:block; font-size:16px; }
+  .steps span { display:block; color:var(--sub); font-size:14px; margin-top:4px; }
+  .steps .when { display:inline-block; margin-top:8px; font-size:12px; font-weight:700; color:var(--forest); background:var(--honey-soft); padding:2px 10px; border-radius:999px; }
+  @media (prefers-color-scheme: dark) { .steps .when { color:var(--honey); } }
+  /* 導入ガイド */
+  /* HPXシステム / 蜂場 の切り替えボタン (機器ページの版ボタンと同じ見た目) */
+  .vsw { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:36px; }
+  .vsw button { font:inherit; font-size:15px; font-weight:700; padding:10px 28px; border-radius:999px; border:2px solid var(--forest); background:transparent; color:var(--forest); cursor:pointer; }
+  .vsw button[aria-pressed="true"] { background:var(--forest); color:#fff; }
+  @media (prefers-color-scheme: dark) { .vsw button { border-color:var(--honey); color:var(--honey); } .vsw button[aria-pressed="true"] { background:var(--honey); color:#1d1d1b; } }
+  .toc-group { max-width:560px; margin:0 auto; }
+  .next-part { margin-top:72px; text-align:center; }
+  .next-part button { font:inherit; font-size:15px; font-weight:700; padding:12px 26px; border-radius:999px; border:0; background:var(--honey); color:#1F2328; cursor:pointer; }
+  section { scroll-margin-top:72px; }
+  #toc { margin-top:120px; }
+  .toc-list { list-style:none; margin-top:24px; display:grid; gap:10px; counter-reset:tc; }
+  .toc-list li { counter-increment:tc; }
+  .toc-list a { display:flex; align-items:center; gap:14px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 18px; text-decoration:none; font-weight:700; }
+  .toc-list a:hover { border-color:var(--honey); }
+  .toc-list a::before { content:counter(tc); flex:none; width:32px; height:32px; border-radius:50%; background:var(--honey); color:#1F2328; display:flex; align-items:center; justify-content:center; font-size:14px; }
+  @media (max-width:760px) { #toc { margin-top:80px; } }
+  .reveal + .reveal { margin-top:56px; }
+  .steps a { color:var(--text); }
+  code { font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace; font-size:.92em; background:var(--honey-soft); padding:1px 6px; border-radius:6px; word-break:break-all; }
+  .mini { margin-top:10px; font-size:13px; display:grid; gap:6px; }
+  .mini div { display:grid; grid-template-columns:15em 1fr; gap:10px; }
+  .mini dt { font-weight:700; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; word-break:break-all; }
+  .mini dd { color:var(--sub); margin:0; }
+  @media (max-width:760px) { .mini div { grid-template-columns:1fr; gap:0; } }
+  .framed { font-size:14px; margin-top:28px; padding:14px 18px; background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--honey); border-radius:10px; }
+  .spec.wide { margin-top:28px; }
+  .spec.wide div { grid-template-columns:13em 1fr; }
+  @media (max-width:760px) { .spec.wide div { grid-template-columns:1fr; } }
+  .sub-h { font-size:20px; margin-bottom:16px; }
+  .sub-h + .spec.wide { margin-top:0; }
+  .sensors { grid-template-columns:repeat(3, 1fr); gap:18px; margin-bottom:48px; }
+  .sensors .card ul { margin-top:10px; padding-left:1.2em; font-size:14px; color:var(--sub); }
+  .sensors .card li + li { margin-top:4px; }
+  .sensors .more { font-size:14px; margin-top:14px; }
+  @media (max-width:900px) { .sensors { grid-template-columns:1fr; } }
+  /* サーバー導入マニュアル (文書の形) */
+  body { font-family:"Inter","Helvetica Neue",Arial,"Hiragino Kaku Gothic ProN","Hiragino Sans","Meiryo","Yu Gothic","Noto Sans JP",sans-serif; }
+  .hero.sub { padding-top:120px; }
+  @media (max-width:760px) { .hero.sub { padding-top:80px; } }
+  .doc { max-width:860px; }
+  .doc section { margin-top:72px; }
+  @media (max-width:760px) { .doc section { margin-top:56px; } }
+  .doc h3 { font-size:clamp(20px, 2.8vw, 24px); line-height:1.4; padding-bottom:6px; border-bottom:2px solid var(--honey); }
+  .doc section > h3:not(:first-child) { margin-top:40px; }
+  .doc h4 { font-size:17px; margin-top:28px; }
+  .doc p { margin-top:12px; }
+  .doc ul { margin-top:12px; padding-left:1.4em; }
+  .doc ul li { margin-top:6px; }
+  .doc .note { font-size:14px; color:var(--sub); }
+  .doc .steps { margin-top:20px; }
+  .doc .steps span + span { margin-top:8px; }
+  .doc .spec.wide { margin-top:20px; }
+  .doc .toc-list { margin-top:24px; }
+  .doc .next-part { margin-top:56px; }
+  em { font-style:normal; font-weight:700; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="img/hivex_reverse.svg" alt="Hive Plus X"></a>
+    <button class="menu-btn" aria-label="メニュー" onclick="document.querySelector('nav').classList.toggle('open')">☰</button>
+    <nav>
+      <ul>
+        <li><a href="app.html">HPX-note</a></li>
+        <li><a href="devices.html">機器をつくる</a></li>
+        <li><a href="install.html">導入ガイド</a></li>
+        <li><a href="download.html">ダウンロード</a></li>
+        <li><a href="index.html#community">コミュニティ</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero wrap sub">
+    <p class="eyebrow">Server manual</p>
+    <h1>サーバー導入マニュアル</h1>
+    <p>HPX-Core から届いた記録を保存し、養蜂管理アプリ HPX-note を表示するサーバー「HPX-Server」を、新しく立ち上げる人のための手順です。<br>まずは「簡単セットアップ」だけで動きます。くわしい説明や、LINE・AI などの機能は「詳細マニュアル」を見てください。</p>
+    <div class="vsw" role="group" aria-label="見るマニュアルを選ぶ"><button type="button" data-v="quick" aria-pressed="true">簡単セットアップ</button><button type="button" data-v="detail" aria-pressed="false">詳細マニュアル</button></div>
+  </div>
+
+  <!-- ===================== 簡単セットアップマニュアル ===================== -->
+  <div class="doc wrap" data-part="quick">
+    <section id="quick">
+      <p class="eyebrow">Quick setup</p>
+      <h2>簡単セットアップマニュアル</h2>
+      <p class="lead">これだけやれば、HPX-Server が動きます。作業の目安は30分〜1時間です。</p>
+
+      <h3>用意するもの</h3>
+      <dl class="spec wide">
+        <div><dt>レンタルサーバー</dt><dd>PHP 8 以上が動き、https:// で開けるもの。データベースは要りません。開発者は、さくらのレンタルサーバ (ライトプラン) で動かしています。</dd></div>
+        <div><dt>メールアカウント</dt><dd>お知らせメールを送るためのもの。Gmail なら「アプリパスワード」(16文字) を作っておきます (詳細マニュアルの「メールの設定」)。</dd></div>
+        <div><dt>定期実行のしくみ</dt><dd>15分ごとに見張りのページを動かすもの。サーバーに CRON が無ければ、無料の外部サービス cron-job.org などを使います。</dd></div>
+      </dl>
+
+      <ol class="steps">
+        <li><div><b>ファイルをダウンロードする</b><span><a href="https://github.com/Hive-Plus-X/hiveplusx">GitHub のページ</a> で緑の「Code」→「Download ZIP」を押し、ダウンロードした ZIP を展開します。中の <code>server</code> フォルダが HPX-Server です。</span></div></li>
+        <li><div><b>設定ファイル config.php を作る</b><span><code>server</code> フォルダの <code>config.sample.php</code> をコピーして、名前を <code>config.php</code> にします。メモ帳などで開いて、次の3か所の <code>''</code> の中に書きます。ほかの行はそのままでかまいません。</span>
+          <dl class="mini">
+            <div><dt>$HPX_VIEW_PASSWORD</dt><dd>初期設定の合言葉。8文字以上で自由に決めます (手順4で1回だけ使います)</dd></div>
+            <div><dt>$HPX_SMTP_PASS</dt><dd>メールを送るアカウントのパスワード (Gmail ならアプリパスワード)</dd></div>
+            <div><dt>$HPX_CRON_TOKEN</dt><dd>定期実行の合言葉。英数字20文字以上で自由に決めます (手順5で使います)</dd></div>
+          </dl>
+          <span>例: <code>$HPX_VIEW_PASSWORD = 'mitsubachi2026';</code></span></div></li>
+        <li><div><b>サーバーにアップロードする</b><span>レンタルサーバーの公開フォルダ (さくらなら <code>www</code>) に <code>hpx</code> フォルダを作り、<code>server</code> フォルダの<em>中身</em>をすべて入れます (作った <code>config.php</code> も)。名前が点で始まるファイル <code>.htaccess</code> が2つ (<code>hpx</code> の直下と <code>data</code> の中) あるので、これも必ず入れます。</span></div></li>
+        <li><div><b>サーバー管理者のアカウントを作る</b><span>ブラウザで <code>https://(あなたのドメイン)/hpx/</code> を開くと「初期設定」の画面が出ます。手順2の合言葉、あなたのメールアドレス (ログインID になります)、表示名、パスワードを入れて「サーバー管理者のアカウントを作る」を押します。</span></div></li>
+        <li><div><b>定期実行を設定する</b><span>外部サービス (例 <a href="https://cron-job.org/">cron-job.org</a>、無料) に登録し、次の URL を「15分ごと」に呼ぶ設定を作ります。</span>
+          <span><code>https://(あなたのドメイン)/hpx/hpx_cron.php?k=(手順2の $HPX_CRON_TOKEN)</code></span>
+          <span>この URL をブラウザで開いて <code>ok</code> と出れば正しく動いています。</span></div></li>
+        <li><div><b>メールの設定をする</b><span>手順4でログインした HPX-note の右上の歯車 →「サーバーの設定」→「メール設定」で、送信用メールサーバーのログイン名 (ふつうはメールアドレス) と送信メールサーバー (Gmail なら <code>smtp.gmail.com</code>) を入れて保存します。「テストメールを送る」で届けば OK です。</span></div></li>
+        <li><div><b>サーバー管理者のメニューで設定する</b><span>右上の歯車から出る「ユーザー管理」と「サーバーの設定」は、サーバー管理者にだけ出るメニューです。使い方に合わせて、内容を適宜設定します。</span>
+          <dl class="mini">
+            <div><dt>ユーザー管理</dt><dd>利用者の登録方法 (招待 / 申請 → 承認 / 自由登録) を選び、利用者を招待・承認します</dd></div>
+            <div><dt>サーバーの設定</dt><dd>組織名、お知らせの初期値、1つのアカウントにつなげる台数、データの利用の文、LINE・AI などを設定します (手順6のメール設定もここ)</dd></div>
+          </dl>
+          <span>くわしくは詳細マニュアルの「<a href="#d-settings">サーバーの設定画面</a>」「<a href="#d-users">利用者の登録</a>」を見てください。これでサーバーの準備は完了です。HPX-Core のつなぎ方は、<a href="user.html">ユーザーマニュアル</a> にあります。</span></div></li>
+      </ol>
+
+      <p class="framed"><code>config.php</code> と <code>data</code> フォルダには、パスワードや記録が入っています。人に見せたり、GitHub などに上げたりしないでください。</p>
+
+      <h3>うまくいかないとき</h3>
+      <dl class="spec wide">
+        <div><dt>画面が真っ白・エラー</dt><dd>サーバーの PHP が 8 以上か、コントロールパネルで確かめます。<code>config.php</code> の書き方 (<code>'</code> と <code>;</code> の抜け) も見直します。</dd></div>
+        <div><dt>初期設定の画面で止まる</dt><dd>「$HPX_VIEW_PASSWORD (8文字以上) が必要です」と出たら、<code>config.php</code> の合言葉が空か短すぎます。</dd></div>
+        <div><dt>テストメールが届かない</dt><dd>迷惑メールのフォルダも見ます。Gmail はふつうのパスワードでは送れません。アプリパスワードを入れます。</dd></div>
+        <div><dt>定期実行の URL が「見つかりません」</dt><dd><code>?k=</code> のあとの合言葉が <code>config.php</code> の <code>$HPX_CRON_TOKEN</code> と同じか (16文字以上か) 確かめます。</dd></div>
+      </dl>
+      <p class="note">ほかに困ったときは、<a href="#trouble">詳細マニュアルの「困ったとき」</a>、<a href="help.php">AI ヘルプ</a>、<a href="https://github.com/Hive-Plus-X/hiveplusx/discussions">フォーラム</a> へ。</p>
+    </section>
+    <div class="next-part"><button type="button" data-go="detail">詳細マニュアルへ →</button></div>
+  </div>
+
+  <!-- ===================== 詳細マニュアル ===================== -->
+  <div class="doc wrap" data-part="detail">
+    <section id="detail">
+      <p class="eyebrow">Detailed manual</p>
+      <h2>詳細マニュアル</h2>
+      <p class="lead">簡単セットアップの各手順のくわしい説明と、必要に応じて使う機能 (LINE・AI・カメラ・熊の情報など)、運用 (更新・バックアップ・困ったとき) をまとめています。</p>
+      <ol class="toc-list">
+        <li><a href="#d-overview">HPX-Server のしくみ</a></li>
+        <li><a href="#d-requirements">サーバーの条件</a></li>
+        <li><a href="#d-files">ファイルの入手と中身</a></li>
+        <li><a href="#d-config">config.php に書くもの</a></li>
+        <li><a href="#d-upload">アップロードと置き場所</a></li>
+        <li><a href="#d-first">初期設定 (サーバー管理者)</a></li>
+        <li><a href="#d-settings">サーバーの設定画面</a></li>
+        <li><a href="#d-mail">メールの設定</a></li>
+        <li><a href="#d-cron">定期実行</a></li>
+        <li><a href="#d-users">利用者の登録 (ユーザー管理)</a></li>
+        <li><a href="#d-devices">HPX-Core・HPX-CAM をつなぐ</a></li>
+        <li><a href="#d-options">使う機能だけの設定 (LINE・AI・カメラ・くまっぷ)</a></li>
+        <li><a href="#d-data">データの置き場所とバックアップ</a></li>
+        <li><a href="#d-update">新しい版への更新</a></li>
+        <li><a href="#trouble">困ったとき</a></li>
+        <li><a href="#d-safety">安全に使うために</a></li>
+      </ol>
+    </section>
+
+    <section id="d-overview">
+      <h3>1. HPX-Server のしくみ</h3>
+      <p>HPX-Server は、PHP のファイルの集まりです。1つのサーバーで次のことをします。</p>
+      <ul>
+        <li>HPX-Core・HPX-CAM から届く記録・写真を受け取って保存する (<code>receive.php</code>・<code>cam_upload.php</code>)</li>
+        <li>養蜂管理アプリ HPX-note の画面を出す (蜂場・巣箱・メモ・タスク・記録・センサ・カメラなど)</li>
+        <li>電柵の電圧低下や、HPX-Core から届かなくなったときなどに、メール (と、設定すれば LINE・プッシュ通知) で知らせる</li>
+      </ul>
+      <p>記録はデータベースではなく、<code>data</code> フォルダの中のテキストファイル (JSON・CSV) に保存します。1つのサーバーを、複数の人 (アカウント) で使えます。最初に作るアカウントが「サーバー管理者」です。</p>
+    </section>
+
+    <section id="d-requirements">
+      <h3>2. サーバーの条件</h3>
+      <dl class="spec wide">
+        <div><dt>PHP</dt><dd>8 以上 (開発では PHP 8.3 で確認)。使う機能: mbstring・curl・gd・zip・openssl (ふつうのレンタルサーバーには入っています)</dd></div>
+        <div><dt>HTTPS</dt><dd>https:// で開けること。さくらなら無料 SSL (Let's Encrypt) をコントロールパネルで設定します</dd></div>
+        <div><dt>.htaccess</dt><dd>Apache 系のサーバーで <code>.htaccess</code> が効くこと (<code>data</code> を外から見えなくする・機器のトークンを受け取るため)</dd></div>
+        <div><dt>データベース</dt><dd>要りません</dd></div>
+        <div><dt>容量</dt><dd>センサの記録は小さいです (テキスト)。HPX-CAM を使うと、カメラ1台で1年に約2GB</dd></div>
+        <div><dt>定期実行</dt><dd>CRON があれば使えます。無ければ外部サービスで代わりができます</dd></div>
+      </dl>
+      <p class="note">さくらのレンタルサーバ (ライトプラン) で動いています。ほかのレンタルサーバーでも動く見込みですが、まだ確かめていません。<code>.htaccess</code> が効かないサーバー (nginx だけのものなど) では、<code>data</code> フォルダを外から開けないように、自分で設定する必要があります。</p>
+    </section>
+
+    <section id="d-files">
+      <h3>3. ファイルの入手と中身</h3>
+      <p><a href="https://github.com/Hive-Plus-X/hiveplusx">GitHub</a> の「Code」→「Download ZIP」で全体をダウンロードし、<code>server</code> フォルダを使います。主なファイルは次のとおりです。</p>
+      <dl class="spec wide">
+        <div><dt>config.sample.php</dt><dd>設定ファイルの見本。コピーして <code>config.php</code> にします</dd></div>
+        <div><dt>index.php・login.php</dt><dd>入口とログイン。アカウントが1つも無いときは初期設定の画面になります</dd></div>
+        <div><dt>apiary.php ほか</dt><dd>HPX-note の画面 (蜂場・巣箱・メモ・タスク・記録・センサ・カメラ・AI など)</dd></div>
+        <div><dt>receive.php</dt><dd>HPX-Core の記録の受け口</dd></div>
+        <div><dt>cam_upload.php</dt><dd>HPX-CAM の写真の受け口</dd></div>
+        <div><dt>hpx_cron.php</dt><dd>定期実行で動かす見張り (届かない・期限のタスクのお知らせなど)</dd></div>
+        <div><dt>settings.php</dt><dd>「サーバーの設定」画面 (サーバー管理者だけ)</dd></div>
+        <div><dt>admin.php</dt><dd>「ユーザー管理」画面 (サーバー管理者だけ)</dd></div>
+        <div><dt>line_webhook.php</dt><dd>LINE 連携の受け口 (LINE を使うときだけ)</dd></div>
+        <div><dt>.htaccess</dt><dd>機器のトークン (Authorization) を PHP に渡す設定</dd></div>
+        <div><dt>data/.htaccess</dt><dd>記録のフォルダをブラウザから開けないようにする設定</dd></div>
+      </dl>
+    </section>
+
+    <section id="d-config">
+      <h3>4. config.php に書くもの</h3>
+      <p><code>config.php</code> には「最初に決まっている必要があるもの」と「秘密 (パスワード・トークン・API キー)」だけを書きます。それ以外の設定は、あとで HPX-note の「サーバーの設定」画面で変えます。秘密は、サーバー管理者のアカウントが乗っ取られても漏れないように、画面では変えられません (画面には「設定済み」かどうかだけ出ます)。</p>
+      <dl class="spec wide">
+        <div><dt>$HPX_DATA_DIR</dt><dd>記録の保存先。初めは <code>hpx</code> の中の <code>data</code>。ふつうは変えません</dd></div>
+        <div><dt>$HPX_VIEW_PASSWORD</dt><dd>必須。初期設定の合言葉 (8文字以上)。初期設定が済んだら使いません</dd></div>
+        <div><dt>$HPX_SMTP_PASS</dt><dd>メールを送るアカウントのパスワード (Gmail ならアプリパスワード)</dd></div>
+        <div><dt>$HPX_CRON_TOKEN</dt><dd>外部サービスから定期実行するときの合言葉 (英数字20文字以上をおすすめ。16文字未満は受け付けません)。CRON を使うなら空でもかまいません</dd></div>
+        <div><dt>$HPX_LINE_TOKEN<br>$HPX_LINE_SECRET</dt><dd>LINE でもお知らせを送るときだけ</dd></div>
+        <div><dt>$HPX_AI_KEY</dt><dd>AIメモ・記録、質問をする、HPX-CAM の大きな変化の確認を使うときだけ (Claude の API キー)。カメラだけ別のキーにするなら <code>$HPX_CAM_AI_KEY</code> を書き足します</dd></div>
+        <div><dt>$HPX_HELP_KEY ほか</dt><dd>情報サイト (hiveplusx.com) を運営するサーバーだけ。ふつうは空のまま</dd></div>
+        <div><dt>$HPX_TOKEN・$HPX_MAIL_TO</dt><dd>アカウント機能より前の版から引き継ぐときだけ。新しく作るなら空のまま</dd></div>
+        <div><dt>date_default_timezone_set</dt><dd>時刻の地域。日本なら <code>Asia/Tokyo</code> のまま</dd></div>
+      </dl>
+      <p class="note">書き方は <code>$名前 = '値';</code> です。<code>'</code> (半角の引用符) と行の最後の <code>;</code> を消さないように気をつけます。文字コードは UTF-8 で保存します。</p>
+      <p class="note">CRON (コマンド) で定期実行するときは、お知らせメールの中のリンクの住所がわからないので、<code>$HPX_SITE_URL = 'https://(ドメイン)/hpx';</code> を書き足します。URL で定期実行するとき (外部サービス) は要りません。</p>
+    </section>
+
+    <section id="d-upload">
+      <h3>5. アップロードと置き場所</h3>
+      <ul>
+        <li>FTP ソフト (FileZilla など) か、サーバーのファイルマネージャーで、公開フォルダに <code>hpx</code> フォルダを作り、<code>server</code> の中身をすべて入れます。HPX-note の住所は <code>https://(ドメイン)/hpx/</code> になります。フォルダ名は別の名前でも動きます。</li>
+        <li><code>.htaccess</code> は名前が点で始まるので、パソコンによっては見えません。FTP ソフトで、<code>hpx/.htaccess</code> と <code>hpx/data/.htaccess</code> がサーバーにあるかを確かめます。</li>
+        <li>確かめ方: ブラウザで <code>https://(ドメイン)/hpx/data/.htaccess</code> を開いて「Forbidden (403)」などで開けなければ正しく守られています。</li>
+        <li>さくらのレンタルサーバでは、フォルダやファイルの権限 (パーミッション) を変える必要はありません。ほかのサーバーで保存できないときは、<code>data</code> フォルダに PHP が書き込めるかを確かめます。</li>
+        <li>記録を公開フォルダの外に置きたいときは、<code>config.php</code> の <code>$HPX_DATA_DIR</code> を、たとえば <code>__DIR__ . '/../../hpx_data'</code> にします。</li>
+      </ul>
+    </section>
+
+    <section id="d-first">
+      <h3>6. 初期設定 (サーバー管理者)</h3>
+      <p>アカウントが1つも無いうちに <code>https://(ドメイン)/hpx/</code> を開くと、「初期設定」の画面が出ます。</p>
+      <ol class="steps">
+        <li><div><b>合言葉を入れる</b><span>「初期設定の合言葉」に <code>config.php</code> の <code>$HPX_VIEW_PASSWORD</code> を入れます。</span></div></li>
+        <li><div><b>メールアドレス・表示名・パスワードを決める</b><span>メールアドレスはログインID になり、お知らせもここに届きます。パスワードは確認のためにもう1回入れます。</span></div></li>
+        <li><div><b>「サーバー管理者のアカウントを作る」を押す</b><span>このアカウントがサーバー管理者です。右上の歯車に「サーバーの設定」と「ユーザー管理」が出ます。データの利用への同意も済んだ扱いになります。</span></div></li>
+      </ol>
+      <p class="note">初期設定のあとは、ログイン画面でメールアドレスとパスワードを入れて入ります。パスワードを忘れたときは、ログイン画面の再設定のリンクから (メールが届く設定が要ります)。</p>
+    </section>
+
+    <section id="d-settings">
+      <h3>7. サーバーの設定画面</h3>
+      <p>サーバー管理者でログインし、右上の歯車 →「サーバーの設定」で開きます。欄ごとに「保存」します。画面で変えた値は <code>data/server_settings.json</code> に保存され、<code>config.php</code> より優先されます。画面で変えた欄は「初期値に戻す」で戻せます。</p>
+      <dl class="spec wide">
+        <div><dt>HPX-note の表示</dt><dd>運営する組織名・団体名。入れると、上部バーのロゴの横に「× 組織名」と出ます (全角8文字・半角12文字まで)</dd></div>
+        <div><dt>メール設定</dt><dd>送信用メールサーバーのログイン名・差出人メールアドレス・送信メールサーバー・暗号化の方法。「テストメールを送る」で確かめられます (<a href="#d-mail">8章</a>)</dd></div>
+        <div><dt>お知らせの初期値</dt><dd>HPX-Core やセンサから届かないときの時間、電池電圧低下アラートの電圧、12V バッテリー、タスクのお知らせメールの時刻など。これは各アカウントの初期値で、利用者はセンサページの「お知らせの設定」で自分の値に変えられます</dd></div>
+        <div><dt>アカウントデータの設定</dt><dd>1つのアカウントにつなげる HPX-Core・カメラの台数 (0 なら無制限、サーバー管理者はいつも無制限)、登録のときに同意してもらう「データの利用」の文、利用規約のページの URL、データのダウンロードを促すまでの日数</dd></div>
+        <div><dt>HPX-CAM設定</dt><dd>写真を残す日数 (初期値365日)、大きな変化を確かめる AI のモデルと1日の回数</dd></div>
+        <div><dt>LINE設定</dt><dd>LINE公式アカウントの友だち追加の URL</dd></div>
+        <div><dt>くまっぷ連携設定</dt><dd>熊の出没情報 (くまっぷ) の API キーなど</dd></div>
+        <div><dt>AI設定</dt><dd>AIメモ・記録に使うモデル、1人が1日に記録できる回数、養蜂の用語集に足す言葉</dd></div>
+        <div><dt>秘密</dt><dd>パスワード・トークン・API キーが「設定済み」かどうか。変えるときは <code>config.php</code> を書き換えます</dd></div>
+      </dl>
+    </section>
+
+    <section id="d-mail">
+      <h3>8. メールの設定</h3>
+      <p>お知らせ・招待・パスワード再設定のメールを送るのに使います。SMTP で送れるメールアカウントなら使えます。</p>
+      <dl class="spec wide">
+        <div><dt>Gmail のとき</dt><dd>Google アカウントで2段階認証をオンにし、<a href="https://myaccount.google.com/apppasswords">アプリパスワードのページ</a> で16文字のアプリパスワードを作って <code>$HPX_SMTP_PASS</code> に入れます。画面ではログイン名に Gmail のアドレス、送信メールサーバー <code>smtp.gmail.com</code>、暗号化 tls (ポート587)</dd></div>
+        <div><dt>さくらのメールのとき</dt><dd>コントロールパネルで作ったメールアドレスとそのパスワード。送信メールサーバーは初期ドメイン (例 <code>xxx.sakura.ne.jp</code>)</dd></div>
+        <div><dt>差出人</dt><dd>空ならログイン名が差出人になります</dd></div>
+      </dl>
+      <p class="note">送った結果は <code>data</code> の中の記録 (<code>account_mail.log</code>・<code>mail.log</code>) に残ります。届かないときは迷惑メールのフォルダも確かめます。</p>
+    </section>
+
+    <section id="d-cron">
+      <h3>9. 定期実行</h3>
+      <p><code>hpx_cron.php</code> を15分ごとに動かします。これが動いていないと、次のお知らせが届きません (記録の受け取りや画面は、これが無くても動きます)。</p>
+      <ul>
+        <li>HPX-Core から届かなくなった (電源・Wi-Fi が止まった) ときのお知らせ</li>
+        <li>センサの記録が止まった・巣箱の温度や重さの警報・HPX-CAM の写真が届かない</li>
+        <li>タスクの期限のお知らせメール (毎朝1回)、データのダウンロードを促すお知らせ、天気や熊の情報の更新など</li>
+      </ul>
+      <dl class="spec wide">
+        <div><dt>CRON が無いとき (さくらライトなど)</dt><dd>外部サービスから <code>https://(ドメイン)/hpx/hpx_cron.php?k=($HPX_CRON_TOKEN)</code> を呼びます。合言葉が違う・16文字未満だと「見つかりません (404)」になります</dd></div>
+        <div><dt>CRON があるとき</dt><dd><code>/usr/local/bin/php /home/(アカウント名)/www/hpx/hpx_cron.php</code> を15分ごと (置いた場所と PHP の場所はサーバーに合わせます)。<code>config.php</code> に <code>$HPX_SITE_URL</code> も書きます</dd></div>
+      </dl>
+      <h4>cron-job.org での設定例</h4>
+      <ol class="steps">
+        <li><div><b>無料で登録する</b><span><a href="https://cron-job.org/">cron-job.org</a> でアカウントを作り、ログインします。</span></div></li>
+        <li><div><b>新しいジョブを作る</b><span>「CREATE CRONJOB」を押し、タイトル (例 HPX) と URL (上の <code>hpx_cron.php?k=…</code>) を入れます。</span></div></li>
+        <li><div><b>15分ごとにする</b><span>実行の間隔で「Every 15 minutes」を選んで保存します。</span></div></li>
+        <li><div><b>確かめる</b><span>ジョブの履歴で成功 (200 OK) になっていれば動いています。ブラウザで同じ URL を開くと <code>ok</code> と出ます。</span></div></li>
+      </ol>
+      <p class="note">画面の表記は変わることがあります。ほかのサービスでも、URL を決まった間隔で呼べれば使えます。この URL には合言葉が入っているので、人に見せないでください。</p>
+    </section>
+
+    <section id="d-users">
+      <h3>10. 利用者の登録 (ユーザー管理)</h3>
+      <p>歯車 →「ユーザー管理」で、アカウントの登録方法を3つから選びます (初めは「招待」)。</p>
+      <dl class="spec wide">
+        <div><dt>サーバー管理者が招待する</dt><dd>「＋アカウントを発行」で招待メールを送り、本人がリンクを開いてパスワードを決めます。メールが届かないときのために、リンクは画面にも出ます</dd></div>
+        <div><dt>登録の申請 → 承認</dt><dd>本人が申請し、サーバー管理者が承認すると、パスワードを決めるリンクが届きます</dd></div>
+        <div><dt>自由登録</dt><dd>だれでもメールアドレスを入れて登録できます</dd></div>
+      </dl>
+      <ul>
+        <li>登録のときに「データの利用」への同意をしてもらいます。文はサーバーの設定の「アカウントデータの設定」で変えられます (空なら初期定型文)。</li>
+        <li>家族や仲間と同じ蜂場を見るときは、チーム機能 (歯車 →「チーム」) で共有できます。</li>
+        <li>サーバー管理者は「全アカウントのデータをダウンロード」で、データの利用に同意した人の分をまとめて取り出せます。</li>
+      </ul>
+    </section>
+
+    <section id="d-devices">
+      <h3>11. HPX-Core・HPX-CAM をつなぐ</h3>
+      <p>記録はアカウントごとに分かれます。HPX-Core・HPX-CAM を、だれのアカウントに送るかは「トークン」で決まります。</p>
+      <ol class="steps">
+        <li><div><b>URL とトークンを見る</b><span>そのアカウントでログインし、歯車 →「マイアカウント」→「HPX-Core・HPX-CAM の初期設定」を開きます。「送信先サーバーのURL」(例 <code>https://(ドメイン)/hpx/</code>) と「個人専用トークン」が出ます。</span></div></li>
+        <li><div><b>機器に入れる</b><span>HPX-Core の管理画面の「動作設定」に、その2つを入れます。HPX-CAM も同じです。</span></div></li>
+        <li><div><b>届いたか見る</b><span>次の送信の時刻を過ぎたら、「センサ」ページに HPX-Core が出ます。</span></div></li>
+      </ol>
+      <ul>
+        <li>トークンを知っている人は、そのアカウントに記録を送れます。人に見せないでください。漏れたら「トークンを作り直す」で変え、すべての機器に入れ直します。</li>
+        <li>トークンを入れても届かない (401) ときは、<code>hpx/.htaccess</code> がアップロードされているかを確かめます。</li>
+        <li>HPX-Core の設定の全体は <a href="user.html#core">ユーザーマニュアルの詳細マニュアル（センサー機器）</a> を見てください。</li>
+      </ul>
+    </section>
+
+    <section id="d-options">
+      <h3>12. 使う機能だけの設定</h3>
+      <p>次の機能は、使うときだけ設定します。設定しなければ、その機能が出ないか、使えないだけで、ほかは動きます。</p>
+      <h4>LINE でお知らせ</h4>
+      <ol class="steps">
+        <li><div><b>LINE公式アカウントを作る</b><span>自分の LINE公式アカウントを作り、Messaging API を使う設定にします (1つの LINE公式アカウントは1つのサーバーにしかつなげません)。</span></div></li>
+        <li><div><b>Webhook URL を入れる</b><span><code>https://(ドメイン)/hpx/line_webhook.php</code> を Webhook URL に入れ、応答設定で Webhook をオンにします。</span></div></li>
+        <li><div><b>トークンを config.php に</b><span>LINE Developers で「チャネルアクセストークン (長期)」と「チャネルシークレット」を出し、<code>$HPX_LINE_TOKEN</code>・<code>$HPX_LINE_SECRET</code> に入れます。</span></div></li>
+        <li><div><b>友だち追加の URL を画面に</b><span>サーバーの設定の「LINE設定」に入れると、マイアカウントの LINE 連携の説明に出ます。</span></div></li>
+      </ol>
+      <p class="note">LINE の無料プランで送れるのは月200通までです。超えると LINE には届かず、メールで送ります。</p>
+      <h4>AI (AIメモ・記録、質問をする、カメラの大きな変化)</h4>
+      <p><a href="https://console.anthropic.com/">Claude Console</a> で API キーを作り、<code>$HPX_AI_KEY</code> に入れます。利用料は使った回数に応じてかかります。モデルや1日の回数はサーバーの設定の「AI設定」「HPX-CAM設定」で変えられます (Haiku にすると安くなります)。</p>
+      <h4>HPX-CAM (蜂場カメラ)</h4>
+      <p>特別な設定は要りません。写真は <code>data</code> に保存され、「写真を残す日数」(初期値365日) を過ぎると自動で消えます。容量に気をつけてください (1台で1年に約2GB)。</p>
+      <h4>熊の出没情報 (くまっぷ)</h4>
+      <p>くまっぷと契約し、読むだけの権限の API キーを作って、サーバーの設定の「くまっぷ連携設定」に貼ります。空なら熊のマークは出ません。</p>
+    </section>
+
+    <section id="d-data">
+      <h3>13. データの置き場所とバックアップ</h3>
+      <ul>
+        <li>記録はすべて <code>data</code> フォルダの中です (アカウントは <code>data/accounts/</code>、サーバーの設定は <code>data/server_settings.json</code>)。</li>
+        <li>いちばん確実なバックアップは、FTP で <code>data</code> フォルダと <code>config.php</code> をまるごとパソコンに保存することです。</li>
+        <li>利用者は、マイアカウントの「バックアップ」や「データ一括ダウンロード」で自分の分を取り出せます。</li>
+        <li>サーバー管理者には、決まった日数ごとに全データのダウンロードを促すお知らせが届きます (サーバーの設定で日数を変えられます)。</li>
+      </ul>
+    </section>
+
+    <section id="d-update">
+      <h3>14. 新しい版への更新</h3>
+      <ol class="steps">
+        <li><div><b>バックアップする</b><span>念のため、<code>data</code> フォルダと <code>config.php</code> をパソコンに保存します。</span></div></li>
+        <li><div><b>新しいファイルを上書きする</b><span>GitHub から新しい <code>server</code> フォルダをダウンロードし、<code>hpx</code> に上書きでアップロードします。</span></div></li>
+        <li><div><b>config.php と data は上書きしない</b><span>この2つは自分のサーバーのものです。新しい版の <code>config.sample.php</code> に新しい項目があれば、要るものだけ <code>config.php</code> に書き足します。</span></div></li>
+      </ol>
+      <p class="note">ほとんどの設定は画面 (data の中) にあるので、更新しても消えません。</p>
+    </section>
+
+    <section id="trouble">
+      <h3>15. 困ったとき</h3>
+      <dl class="spec wide">
+        <div><dt>画面が真っ白・500 エラー</dt><dd>PHP のバージョン (8 以上) と、<code>config.php</code> の書き間違い (<code>'</code>・<code>;</code>) を確かめます。サーバーのエラーログにも原因が出ます</dd></div>
+        <div><dt>初期設定の画面が出ない</dt><dd>もうアカウントがあるとログイン画面になります。初めからやり直すなら、<code>data</code> の中身 (<code>.htaccess</code> 以外) を消します (記録も消えます)</dd></div>
+        <div><dt>メールが届かない</dt><dd>サーバーの設定の「テストメールを送る」で、出たメッセージを見ます。Gmail はアプリパスワード、迷惑メールのフォルダも確かめます</dd></div>
+        <div><dt>HPX-Core の記録が届かない</dt><dd>HPX-Core の送信先 URL とトークンを見直します。401 なら <code>hpx/.htaccess</code> を確かめます</dd></div>
+        <div><dt>お知らせが来ない</dt><dd>定期実行が動いているか (外部サービスの履歴、URL を開いて <code>ok</code>)。マイアカウントでお知らせメールをオフにしていないか</dd></div>
+        <div><dt>data が外から見える</dt><dd><code>data/.htaccess</code> が無いか、<code>.htaccess</code> が効かないサーバーです。すぐに対策します</dd></div>
+        <div><dt>パスワードを忘れた (管理者)</dt><dd>ログイン画面の再設定のリンクを使います (メールの設定が要ります)</dd></div>
+      </dl>
+      <p class="note">解決しないときは <a href="help.php">AI ヘルプ</a>、<a href="faq.html">よくある質問</a>、<a href="https://github.com/Hive-Plus-X/hiveplusx/discussions">フォーラム</a>、<a href="contact.php">お問い合わせ</a> へ。</p>
+    </section>
+
+    <section id="d-safety">
+      <h3>16. 安全に使うために</h3>
+      <ul>
+        <li><code>config.php</code> と <code>data</code> は、人に見せたり GitHub などに上げたりしない。</li>
+        <li>合言葉・パスワード・トークンは、ほかで使っていない長いものにする。</li>
+        <li>サーバー管理者のパスワードは特に大切に。利用者が増えたら、登録方法は「招待」か「申請 → 承認」がおすすめです。</li>
+        <li>https:// で使う (http:// ではパスワードが盗み見られるおそれがあります)。</li>
+        <li>ときどき新しい版に更新し、<code>data</code> のバックアップを取る。</li>
+      </ul>
+    </section>
+    <div class="next-part"><button type="button" data-go="quick">← 簡単セットアップに戻る</button></div>
+  </div>
+</main>
+
+<script>
+/* 簡単セットアップ / 詳細マニュアル の切り替え。?p=detail か、#d-mail などの見出しへのリンクでも選べる */
+(function () {
+  var bs = document.querySelectorAll('.vsw button');
+  function show(k, top) {
+    bs.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === k ? 'true' : 'false'); });
+    document.querySelectorAll('[data-part]').forEach(function (e) { e.hidden = e.getAttribute('data-part') !== k; });
+    if (top) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function pick(k, top) {
+    show(k, top);
+    try { var u = new URL(location.href); u.searchParams.set('p', k); u.hash = ''; history.replaceState(null, '', u); } catch (e) {}
+  }
+  bs.forEach(function (b) { b.addEventListener('click', function () { pick(b.getAttribute('data-v'), false); }); });
+  document.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { pick(b.getAttribute('data-go'), true); }); });
+  function fromUrl() {
+    var k = null, h = location.hash.slice(1);
+    var t = h ? document.getElementById(h) : null;
+    if (t && t.closest('[data-part]')) k = t.closest('[data-part]').getAttribute('data-part');
+    if (!k) { try { k = new URL(location.href).searchParams.get('p'); } catch (e) {} }
+    if (k !== 'quick' && k !== 'detail') k = 'quick';
+    show(k, false);
+    if (t) t.scrollIntoView();
+  }
+  window.addEventListener('hashchange', fromUrl);
+  fromUrl();
+})();
+</script>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <img src="img/hivex_reverse.svg" alt="Hive Plus X" style="height:22px">
+      <small style="margin-top:8px">&copy; 2026 Taro Maeda and Hive Plus X contributors</small>
+    </div>
+    <ul>
+      <li><a href="https://github.com/Hive-Plus-X/hiveplusx">GitHub</a></li>
+      <li><a href="https://github.com/Hive-Plus-X/hiveplusx/discussions">フォーラム</a></li>
+      <li><a href="https://line.me/R/ti/p/@222xdxtk">LINE</a></li>
+      <li><a href="policy.html">オープンソース方針</a></li>
+      <li><a href="faq.html">よくある質問</a></li>
+      <li><a href="help.php">AI ヘルプ</a></li>
+      <li><a href="contact.php">お問い合わせ</a></li>
+      <li><a href="report_admin.php" title="管理" aria-label="管理"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-3px"><path fill="currentColor" d="M19.14 12.94a7.6 7.6 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.3 7.3 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.6 7.6 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg></a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var items = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window)) { items.forEach(function (el) { el.classList.add('shown'); }); return; }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('shown'); io.unobserve(e.target); } });
+  }, { rootMargin: '0px 0px -15% 0px' });
+  items.forEach(function (el) { io.observe(el); });
+})();
+</script>
+</body>
+</html>
