@@ -26,7 +26,7 @@ const H_SITE = 'https://hiveplusx.com/';
 const H_CONTACT = 'contact.php';
 // 材料にするページ (この順でつなぐ。順を変えるとキャッシュが作り直しになるだけで、困ることはない)
 const HPX_PAGES = ['index.html', 'system.html', 'app.html', 'devices.html', 'device-core.html', 'device-w.html', 'device-th.html',
-    'device-f.html', 'device-cam.html', 'install.html', 'server.html', 'user.html'];
+    'device-f.html', 'device-cam.html', 'install.html', 'device-setup.html', 'server.html', 'user.html'];
 const H_Q_MAX = 1000;        // 質問の文字数の上限
 const H_A_MAX = 6000;        // 送り返されてくる回答の文字数の上限 (対話の続きのため)
 const H_TOKEN_MAX_S = 43200; // ページを開いてから12時間は質問できる
