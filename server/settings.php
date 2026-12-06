@@ -56,7 +56,7 @@ foreach ($GROUPS as $g => $gl) {
             . '<button type="submit">自分 (' . h((string)($ME['email'] ?? '')) . ') にテストメールを送る</button></form> <span class="muted">保存してから押してください。</span>';
     }
     if ($g === 'secret' && !HPX_SECRETS_ON_SCREEN) {
-        echo '<p class="muted">秘密は、管理者のアカウントが乗っ取られたときに漏れないよう、この画面では変えません。サーバーの config.php を直接書き換えてください。</p>';
+        echo '<p class="muted">管理者のアカウントが乗っ取られたときに情報が漏れないよう、これらの項目はこの画面では扱いません。サーバーの config.php を直接書き換えてください。</p>';
     }
     echo '</div>';
 }
