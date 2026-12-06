@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.classList.add("js");</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ユーザーマニュアル | Hive Plus X</title>
+<meta name="description" content="養蜂管理アプリ HPX-note と蜂場の機器を使う人のためのユーザーマニュアル。すぐ使いはじめられる簡単マニュアルと、蜂場・巣箱・メモ・タスク・記録・AI・機器のつなぎ方・お知らせ・チームなどの詳細マニュアル。">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --bg:#FAF8F3; --panel:#FFFFFF; --text:#1F2328; --sub:#5B6168; --honey:#F2A900; --honey-soft:#FDF1D2;
+    --forest:#2F5D45; --line:rgba(31,35,40,.12); --on-forest:#FFFFFF;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1E3B2C; --panel:#2F5D45; --text:#FFFFFF; --sub:rgba(255,255,255,.72); --honey-soft:rgba(242,169,0,.16);
+            --line:rgba(255,255,255,.18); --forest:#16291F; }
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    background:var(--bg); color:var(--text); line-height:1.75;
+    font-family:"Inter","Helvetica Neue",Arial,"Hiragino Sans","Noto Sans JP",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a { color:inherit; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 20px; }
+
+  /* ヘッダー */
+  header { background:var(--forest); color:var(--on-forest); position:sticky; top:0; z-index:10; }
+  header .wrap { display:flex; align-items:center; justify-content:space-between; gap:16px; height:60px; }
+  header .brand img { height:26px; display:block; }
+  nav ul { list-style:none; display:flex; gap:22px; font-size:14px; }
+  nav a { text-decoration:none; opacity:.9; padding:4px 0; border-bottom:2px solid transparent; }
+  nav a:hover { opacity:1; border-bottom-color:var(--honey); }
+  .menu-btn { display:none; background:none; border:0; color:inherit; font-size:24px; cursor:pointer; }
+  @media (max-width:760px) {
+    .menu-btn { display:block; }
+    nav { display:none; position:absolute; top:60px; left:0; right:0; background:var(--forest); }
+    nav.open { display:block; }
+    nav ul { flex-direction:column; gap:0; padding:8px 20px 16px; }
+    nav li a { display:block; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.12); }
+  }
+
+  /* ヒーロー */
+  .hero { padding:300px 20px 0; text-align:center; }
+  @media (max-width:760px) { .hero { padding:200px 20px 0; } }
+  .hero .logo { width:min(380px, 70vw); height:auto; }
+  .logo-dark { display:none; }
+  @media (prefers-color-scheme: dark) { .logo-light { display:none; } .logo-dark { display:inline; } }
+  .hero h1 { font-size:clamp(22px, 4vw, 32px); margin-top:28px; letter-spacing:.02em; }
+  .hero p { color:var(--sub); margin:14px auto 0; max-width:720px; }
+  .entry { display:flex; justify-content:center; gap:12px; margin-top:36px; flex-wrap:wrap; }
+  .btn {
+    display:inline-flex; align-items:center; gap:8px; padding:12px 22px; border-radius:999px;
+    text-decoration:none; font-weight:600; font-size:15px; border:1.5px solid var(--forest);
+  }
+  .btn.primary { background:var(--honey); border-color:var(--honey); color:#1F2328; }
+  .btn.ghost { color:var(--text); }
+  @media (prefers-color-scheme: dark) { .btn.ghost { border-color:rgba(255,255,255,.5); } }
+  .hex { width:9px; height:10px; background:currentColor; clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
+
+  /* セクション */
+  /* トピックの間は余白だけで区切る (パソコン 315px、スマホ 210px。2026-11-17 に 450・300px の約70%へ) */
+  section { padding:0; margin-top:315px; }
+  main { padding-bottom:450px; }
+  @media (max-width:760px) { section { margin-top:210px; } main { padding-bottom:300px; } }
+  .eyebrow { font-size:14px; font-weight:700; letter-spacing:.24em; color:var(--honey); text-transform:uppercase; }
+  h2 { font-size:clamp(26px, 3.6vw, 34px); margin-top:6px; line-height:1.4; }
+  .lead { color:var(--sub); margin-top:8px; max-width:720px; }
+  .more { display:inline-block; margin-top:20px; font-weight:600; text-decoration:none; border-bottom:2px solid var(--honey); }
+
+  /* トピック: 左右2列。テキストは上から 左→右→左… (.rev がテキスト右) */
+  .topic { display:grid; grid-template-columns:1fr 1fr; gap:72px; align-items:start; }
+  .topic.rev .text { order:2; }
+  .topic.rev .visual { order:1; }
+  .topic .lead { max-width:none; }
+  .topic ul { margin-top:16px; padding-left:1.2em; color:var(--sub); }
+  .topic .entry { justify-content:flex-start; }
+  @media (max-width:760px) {
+    .topic { grid-template-columns:1fr; gap:36px; }
+    .topic.rev .text, .topic.rev .visual { order:0; }
+  }
+
+  /* しくみ図 (縦の流れ) */
+  .flow { display:flex; flex-direction:column; gap:22px; max-width:360px; margin:0 auto; }
+  .flow .node { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; text-align:center; position:relative; }
+  .flow .node b { display:block; font-size:15px; }
+  .flow .node span { display:block; font-size:12px; color:var(--sub); margin-top:2px; line-height:1.5; }
+  .flow .node:not(:last-child)::after { content:"↓"; position:absolute; left:50%; bottom:-22px; transform:translateX(-50%); color:var(--honey); font-weight:700; line-height:22px; }
+  /* 市販品を使うルーターだけ、少し灰色にして控えめに */
+  .flow .node.shop { background:#F0EFEB; }
+  @media (prefers-color-scheme: dark) { .flow .node.shop { background:rgba(0,0,0,.18); } }
+
+  /* カード */
+  .cards { display:grid; gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 20px; text-decoration:none; display:block; }
+  a.card:hover { border-color:var(--honey); }
+  .card .tag { display:inline-block; font-size:12px; font-weight:700; color:var(--forest); background:var(--honey-soft); padding:2px 10px; border-radius:999px; }
+  @media (prefers-color-scheme: dark) { .card .tag { color:var(--honey); } }
+  .card h3 { font-size:17px; margin-top:8px; }
+  .card p { font-size:14px; color:var(--sub); margin-top:4px; }
+  .card .soon { color:var(--sub); font-size:12px; }
+
+  /* 画面写真の場所 */
+  .shot { aspect-ratio:4/3; width:100%; border-radius:14px; border:1px dashed var(--line); background:var(--panel);
+          display:flex; align-items:center; justify-content:center; color:var(--sub); font-size:13px; }
+
+  /* ダウンロードの図 (公開しているものの一覧) */
+  .files { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px 0; }
+  .files .row { display:flex; align-items:center; gap:14px; padding:18px 24px; }
+  .files .row + .row { border-top:1px solid var(--line); }
+  .files .name { flex:1; min-width:0; }
+  .files .name b { display:block; font-size:16px; font-weight:700; letter-spacing:.01em; }
+  .files .lic { flex:none; font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; background:var(--honey-soft); white-space:nowrap; }
+
+  /* ライセンスの注釈 (各1行) */
+  .lic-notes { margin-top:20px; font-size:14px; }
+  .lic-notes div { display:flex; gap:12px; padding:4px 0; }
+  .lic-notes dt { flex:none; width:112px; font-weight:700; }
+  .lic-notes dd { color:var(--sub); }
+  @media (max-width:760px) { .lic-notes div { flex-direction:column; gap:0; padding:6px 0; } .lic-notes dt { width:auto; } }
+
+  /* フッター */
+  footer { background:var(--forest); color:var(--on-forest); padding:36px 0; font-size:13px; }
+  footer .wrap { display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; }
+  footer ul { list-style:none; display:flex; gap:18px; flex-wrap:wrap; }
+  footer a { opacity:.85; text-decoration:none; }
+  footer a:hover { opacity:1; text-decoration:underline; }
+  footer small { opacity:.7; display:block; }
+  /* スクロールで各トピックが下から少し上がって現れる (JS が動くときだけ。動きを減らす設定の人には出さない) */
+  .js .reveal { opacity:0; transform:translateY(48px); transition:opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1); }
+  .js .reveal.shown { opacity:1; transform:none; }
+  .js .reveal .visual { transition-delay:.15s; }
+  @media (prefers-reduced-motion: reduce) { .js .reveal { opacity:1; transform:none; transition:none; } }
+  /* しくみページ */
+  .hero.sub .eyebrow { margin-bottom:6px; }
+  .hero.sub h1 { font-size:clamp(28px, 5vw, 40px); margin-top:0; }
+  .ico { width:48px; height:48px; color:var(--forest); display:block; }
+  .ico .fill { fill:currentColor; stroke:none; }
+  .ico .accent { stroke:var(--honey); }
+  @media (prefers-color-scheme: dark) { .ico { color:var(--honey); } .ico .accent { stroke:#fff; } }
+  /* 分類ごとの説明 */
+  .role .visual { display:flex; flex-direction:column; gap:18px; }
+  .role .pict { display:flex; gap:14px; }
+  .role .pict .ico { width:72px; height:72px; }
+  .topic .note { font-size:14px; color:var(--sub); margin-top:14px; }
+  .topic .framed { font-size:14px; margin-top:14px; padding:14px 18px; background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--honey); border-radius:10px; }
+  .topic .more + .framed { margin-top:28px; }
+  .spec { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:6px 0; }
+  .spec div { display:grid; grid-template-columns:8.5em 1fr; gap:12px; padding:12px 20px; font-size:14px; }
+  .spec div + div { border-top:1px solid var(--line); }
+  .spec dt { font-weight:700; }
+  .spec dd { color:var(--sub); margin:0; }
+  @media (max-width:760px) { .spec div { grid-template-columns:1fr; gap:2px; } }
+  /* データの流れ */
+  .steps { list-style:none; margin-top:48px; display:grid; gap:14px; counter-reset:st; }
+  .steps li { counter-increment:st; display:grid; grid-template-columns:56px 1fr; gap:18px; align-items:start; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 22px; }
+  .steps li::before { content:counter(st); width:40px; height:40px; border-radius:50%; background:var(--honey); color:#1F2328; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .steps b { display:block; font-size:16px; }
+  .steps span { display:block; color:var(--sub); font-size:14px; margin-top:4px; }
+  .steps .when { display:inline-block; margin-top:8px; font-size:12px; font-weight:700; color:var(--forest); background:var(--honey-soft); padding:2px 10px; border-radius:999px; }
+  @media (prefers-color-scheme: dark) { .steps .when { color:var(--honey); } }
+  /* 導入ガイド */
+  /* HPXシステム / 蜂場 の切り替えボタン (機器ページの版ボタンと同じ見た目) */
+  .vsw { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:36px; }
+  .vsw button { font:inherit; font-size:15px; font-weight:700; padding:10px 28px; border-radius:999px; border:2px solid var(--forest); background:transparent; color:var(--forest); cursor:pointer; }
+  .vsw button[aria-pressed="true"] { background:var(--forest); color:#fff; }
+  @media (prefers-color-scheme: dark) { .vsw button { border-color:var(--honey); color:var(--honey); } .vsw button[aria-pressed="true"] { background:var(--honey); color:#1d1d1b; } }
+  .toc-group { max-width:560px; margin:0 auto; }
+  .next-part { margin-top:72px; text-align:center; }
+  .next-part button { font:inherit; font-size:15px; font-weight:700; padding:12px 26px; border-radius:999px; border:0; background:var(--honey); color:#1F2328; cursor:pointer; }
+  section { scroll-margin-top:72px; }
+  #toc { margin-top:120px; }
+  .toc-list { list-style:none; margin-top:24px; display:grid; gap:10px; counter-reset:tc; }
+  .toc-list li { counter-increment:tc; }
+  .toc-list a { display:flex; align-items:center; gap:14px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 18px; text-decoration:none; font-weight:700; }
+  .toc-list a:hover { border-color:var(--honey); }
+  .toc-list a::before { content:counter(tc); flex:none; width:32px; height:32px; border-radius:50%; background:var(--honey); color:#1F2328; display:flex; align-items:center; justify-content:center; font-size:14px; }
+  @media (max-width:760px) { #toc { margin-top:80px; } }
+  .reveal + .reveal { margin-top:56px; }
+  .steps a { color:var(--text); }
+  code { font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace; font-size:.92em; background:var(--honey-soft); padding:1px 6px; border-radius:6px; word-break:break-all; }
+  .mini { margin-top:10px; font-size:13px; display:grid; gap:6px; }
+  .mini div { display:grid; grid-template-columns:15em 1fr; gap:10px; }
+  .mini dt { font-weight:700; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; word-break:break-all; }
+  .mini dd { color:var(--sub); margin:0; }
+  @media (max-width:760px) { .mini div { grid-template-columns:1fr; gap:0; } }
+  .framed { font-size:14px; margin-top:28px; padding:14px 18px; background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--honey); border-radius:10px; }
+  .spec.wide { margin-top:28px; }
+  .spec.wide div { grid-template-columns:13em 1fr; }
+  @media (max-width:760px) { .spec.wide div { grid-template-columns:1fr; } }
+  .sub-h { font-size:20px; margin-bottom:16px; }
+  .sub-h + .spec.wide { margin-top:0; }
+  .sensors { grid-template-columns:repeat(3, 1fr); gap:18px; margin-bottom:48px; }
+  .sensors .card ul { margin-top:10px; padding-left:1.2em; font-size:14px; color:var(--sub); }
+  .sensors .card li + li { margin-top:4px; }
+  .sensors .more { font-size:14px; margin-top:14px; }
+  @media (max-width:900px) { .sensors { grid-template-columns:1fr; } }
+  /* ユーザーマニュアル (文書の形) */
+  body { font-family:"Inter","Helvetica Neue",Arial,"Hiragino Kaku Gothic ProN","Hiragino Sans","Meiryo","Yu Gothic","Noto Sans JP",sans-serif; }
+  .hero.sub { padding-top:120px; }
+  @media (max-width:760px) { .hero.sub { padding-top:80px; } }
+  .doc { max-width:860px; }
+  .doc section { margin-top:72px; }
+  @media (max-width:760px) { .doc section { margin-top:56px; } }
+  .doc h3 { font-size:clamp(20px, 2.8vw, 24px); line-height:1.4; padding-bottom:6px; border-bottom:2px solid var(--honey); }
+  .doc section > h3:not(:first-child) { margin-top:40px; }
+  .doc h4 { font-size:17px; margin-top:28px; }
+  .doc p { margin-top:12px; }
+  .doc ul { margin-top:12px; padding-left:1.4em; }
+  .doc ul li { margin-top:6px; }
+  .doc .note { font-size:14px; color:var(--sub); }
+  .doc .steps { margin-top:20px; }
+  .doc .steps span + span { margin-top:8px; }
+  .doc .spec.wide { margin-top:20px; }
+  .doc .toc-list { margin-top:24px; }
+  .doc .next-part { margin-top:56px; }
+  em { font-style:normal; font-weight:700; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="img/hivex_reverse.svg" alt="Hive Plus X"></a>
+    <button class="menu-btn" aria-label="メニュー" onclick="document.querySelector('nav').classList.toggle('open')">☰</button>
+    <nav>
+      <ul>
+        <li><a href="app.html">HPX-note</a></li>
+        <li><a href="devices.html">機器をつくる</a></li>
+        <li><a href="install.html">導入ガイド</a></li>
+        <li><a href="download.html">ダウンロード</a></li>
+        <li><a href="index.html#community">コミュニティ</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero wrap sub">
+    <p class="eyebrow">User manual</p>
+    <h1>ユーザーマニュアル</h1>
+    <p>養蜂管理アプリ HPX-note と、蜂場の機器を使う人のためのマニュアルです。<br>まずは「簡単マニュアル」だけで使いはじめられます。画面ごとのくわしい使い方は「詳細マニュアル」を見てください。</p>
+    <div class="vsw" role="group" aria-label="見るマニュアルを選ぶ"><button type="button" data-v="quick" aria-pressed="true">簡単マニュアル</button><button type="button" data-v="detail" aria-pressed="false">詳細マニュアル</button></div>
+  </div>
+
+  <!-- ===================== 簡単マニュアル ===================== -->
+  <div class="doc wrap" data-part="quick">
+    <section id="quick">
+      <p class="eyebrow">Quick start</p>
+      <h2>簡単マニュアル</h2>
+      <p class="lead">はじめて使うときは、この順に進めます。センサを使わず、記録だけに使うときは、手順3と4はとばしてかまいません。</p>
+
+      <ol class="steps">
+        <li><div><b>ログインする</b><span>サーバー管理者から届いた案内メールのリンクを開き、パスワード (8文字以上) を決めます。次からは、メールアドレスとパスワードでログインします。</span></div></li>
+        <li><div><b>蜂場と巣箱を登録する</b><span>上のメニュー「蜂場」で「＋ 蜂場を追加」、「巣箱」でその蜂場を選んで「＋」を押して登録します。</span></div></li>
+        <li><div><b>HPX-Core をつなぐ</b><span>右上の歯車 →「マイアカウント」→「HPX-Core・HPX-CAM の初期設定」に出る「送信先サーバーのURL」と「個人専用トークン」を、HPX-Core の管理画面の「動作設定」に入れます。「センサ」ページに HPX-Core が出たら、蜂場の「蜂場の情報を変更」で「この蜂場の HPX-Core」に選びます。</span></div></li>
+        <li><div><b>センサを巣箱につなぐ</b><span>HPX-Core の管理画面でセンサを登録したあと、巣箱の情報の変更で、その巣箱の重量センサ・温湿度センサを選びます。電柵アラート (HPX-F) は蜂場の情報で選びます。</span></div></li>
+        <li><div><b>記録を書く</b><span>見たことは「メモ」、これからやることは「タスク」、した作業は「記録」に書きます。「AI」に話し言葉で書くと、どれに入れるかを AI が読み取ります。</span></div></li>
+        <li><div><b>お知らせを確かめる</b><span>マイアカウントの「通知メールの送り先」と「お知らせメールのオン/オフ」を確かめます。LINE でも受け取れます。</span></div></li>
+      </ol>
+
+      <p class="framed">HPX-Core の最初の設定 (Wi-Fi など) とセンサの登録は、<a href="install.html#core">導入ガイドの「HPX-Core の設定」「センサの登録方法」</a>にあります。スマホでは、HPX-note をホーム画面に追加するとアプリのように使えます。</p>
+
+      <h3>うまくいかないとき</h3>
+      <dl class="spec wide">
+        <div><dt>ログインできない</dt><dd>ログイン画面の「パスワードを忘れたとき」から再設定のメールを受け取ります。招待のリンクの期限が切れたら、サーバー管理者に送り直してもらいます</dd></div>
+        <div><dt>センサページに HPX-Core が出ない</dt><dd>HPX-Core に入れた URL とトークンが、マイアカウントに出るものと同じかを確かめます。記録が届くのは次の送信の時刻 (15〜60分ごと) です</dd></div>
+        <div><dt>巣箱でセンサを選べない</dt><dd>先に蜂場の情報で「この蜂場の HPX-Core」を選びます。選べるのは、その HPX-Core に登録したセンサだけです</dd></div>
+        <div><dt>お知らせが届かない</dt><dd>迷惑メールのフォルダと、マイアカウントのお知らせメールのオン/オフを確かめます</dd></div>
+      </dl>
+      <p class="note">ほかに困ったときは、<a href="#trouble">詳細マニュアルの「困ったとき」</a>、<a href="help.php">AI ヘルプ</a>、<a href="faq.html">よくある質問</a>へ。</p>
+    </section>
+    <div class="next-part"><button type="button" data-go="detail">詳細マニュアルへ →</button></div>
+  </div>
+
+  <!-- ===================== 詳細マニュアル ===================== -->
+  <div class="doc wrap" data-part="detail">
+    <section id="detail">
+      <p class="eyebrow">Detailed manual</p>
+      <h2>詳細マニュアル</h2>
+      <p class="lead">HPX-note の画面ごとの使い方と、機器のつなぎ方、お知らせ、チーム、データの保存などをまとめています。</p>
+      <ol class="toc-list">
+        <li><a href="#u-screen">画面のメニュー</a></li>
+        <li><a href="#u-login">ログインとアカウント</a></li>
+        <li><a href="#u-apiary">蜂場</a></li>
+        <li><a href="#u-hive">巣箱</a></li>
+        <li><a href="#u-memo">メモ</a></li>
+        <li><a href="#u-task">タスク</a></li>
+        <li><a href="#u-work">記録</a></li>
+        <li><a href="#u-ai">AI</a></li>
+        <li><a href="#u-devices">機器をつなぐ (HPX-Core・センサ)</a></li>
+        <li><a href="#u-sensor">センサページ</a></li>
+        <li><a href="#u-camera">カメラ (HPX-CAM)</a></li>
+        <li><a href="#u-notify">お知らせ・アラート</a></li>
+        <li><a href="#u-team">チーム</a></li>
+        <li><a href="#u-offline">オフラインとホーム画面</a></li>
+        <li><a href="#u-data">データの保存とダウンロード</a></li>
+        <li><a href="#trouble">困ったとき</a></li>
+      </ol>
+    </section>
+
+    <section id="u-screen">
+      <h3>1. 画面のメニュー</h3>
+      <dl class="spec wide">
+        <div><dt>上のメニュー</dt><dd>蜂場・巣箱・メモ・タスク・記録・AI。今日までが期限のタスクの数も出ます</dd></div>
+        <div><dt>右上の歯車</dt><dd>センサ・カメラ・チーム・オフライン・マイアカウント・ログアウト (サーバー管理者には、ユーザー管理・サーバーの設定も)</dd></div>
+        <div><dt>左上のロゴ</dt><dd>押すと蜂場の画面に戻ります</dd></div>
+      </dl>
+      <p class="note">まず触ってみたいときは、<a href="app.html">HPX-note の紹介ページ</a>からデモ用アカウントを開けます (毎日元に戻ります)。</p>
+    </section>
+
+    <section id="u-login">
+      <h3>2. ログインとアカウント</h3>
+      <ul>
+        <li>アカウントはサーバー管理者が作ります。サーバーによっては、ログイン画面から登録や申請ができます。</li>
+        <li>はじめは、届いたメールのリンクを開いてパスワードを決めます。登録のときに「データの利用」への同意を確かめます。</li>
+        <li>ログイン ID はメールアドレスです。パスワードを忘れたら、ログイン画面の「パスワードを忘れたとき」から。</li>
+        <li>表示名・パスワード・メールアドレスは、歯車 →「マイアカウント」で変えられます。</li>
+      </ul>
+    </section>
+
+    <section id="u-apiary">
+      <h3>3. 蜂場</h3>
+      <ul>
+        <li>蜂場ごとのタイルに、巣箱の数、機器の状態、写真と地図、3日間の天気、巣箱の重さと中心温度のグラフ、タスクが並びます。</li>
+        <li>「タイル / 一覧 / 地図」で見せ方を変えられます。地図には緯度・経度を入れた蜂場だけが点で出ます (青 = 正常、黄 = タスクあり、赤 = センサの異常)。</li>
+        <li>「蜂場の情報を変更」で入れるもの: 名前 (必須)、住所、緯度・経度 (「🗺 地図で選ぶ」)、地主・連絡先、写真、天気予報のページ、<b>この蜂場の HPX-Core</b>、電柵アラート、蜂場の気温を測る温湿度センサ、共有するチーム。</li>
+        <li>天気のイラストを押すと、天気予報のページが開きます。熊の出没情報が近くにあると熊のマークが出ます (サーバーで設定しているときだけ)。</li>
+      </ul>
+    </section>
+
+    <section id="u-hive">
+      <h3>4. 巣箱</h3>
+      <ul>
+        <li>上で蜂場を選び、四角いボタンで巣箱を選びます。「＋」で巣箱を追加します。</li>
+        <li>期間 (1日〜全期間) を選ぶと、重さ・温度・湿度のグラフが出ます。グラフを押すと、その時刻の値が出ます。</li>
+        <li><b>巣箱のセンサ</b>: 巣箱の情報の変更で、その巣箱の重量センサ・温湿度センサを選びます。重量センサが1台なら値の2倍を、2台なら合計を巣箱の重さにします。</li>
+        <li><b>基準日</b> (採蜜した日など) を入れると、その日からの重さの増減が出ます。</li>
+        <li><b>アラート設定</b>: 重さや温度の上限・下限を入れると、超えたときにお知らせします。空欄は知らせません。「同じ蜂場の他の巣箱も同じ設定にする」も選べます。</li>
+        <li><b>⚠ 要注意</b>: 押すと、その巣箱の名前が赤くなり、気にかける巣箱がわかります。</li>
+        <li><b>QR コード</b>: ラベルを印刷して巣箱に貼ると、スマホで読むだけでその巣箱の内検メモを書く画面が開きます。</li>
+      </ul>
+    </section>
+
+    <section id="u-memo">
+      <h3>5. メモ</h3>
+      <ul>
+        <li>「＋ メモを書く」で、対象 (蜂場・巣箱) と内容 (内検・ミツバチ・トラブル・開花植物・その他) を選びます。</li>
+        <li>内検は、女王・卵・蜂児・王台・蜂数・貯蜜などを選ぶだけ。行った処置は複数選べます。かかった時間を入れると「記録」にも入ります。</li>
+        <li>ダニ調査は、調べたミツバチの数とダニの数で寄生率 (%) を計算し、グラフに出します。</li>
+        <li>タグ (分蜂・スズメバチなど)、写真 (5枚まで)、🎤 音声入力が使えます。メモ検索で過去のメモを探せます。</li>
+      </ul>
+    </section>
+
+    <section id="u-task">
+      <h3>6. タスク</h3>
+      <ul>
+        <li>これからやる作業を、やること・期限・担当者・対象 (蜂場・巣箱) で登録します。期限が近いと色が付きます。</li>
+        <li>お知らせをオンにすると、期限の日の朝に担当者へメールや LINE で知らせます (時刻はマイアカウントで変えられます)。</li>
+        <li>完了・コピー・変更・削除ができます。下のカレンダーで日にちを押すと、その日が期限のタスクを書けます。</li>
+        <li>📅 の URL を Google カレンダーの「URL で追加」に貼ると、タスクがカレンダーに出ます。</li>
+      </ul>
+    </section>
+
+    <section id="u-work">
+      <h3>7. 記録</h3>
+      <ul>
+        <li>作業項目 (内検・給餌・採蜜など)、日付、時間、作業した人、メモを記録します。採蜜なら採蜜量 (kg) も入れられます。</li>
+        <li>月の合計時間・人ごとの時間・12か月のグラフ、月ごとの採蜜量のグラフが出ます。</li>
+        <li>作業項目は「カスタマイズ」で足す・外す・並べ替えができます。</li>
+      </ul>
+    </section>
+
+    <section id="u-ai">
+      <h3>8. AI</h3>
+      <ul>
+        <li><b>AIメモ・記録</b>: 「山の蜂場の1番を内検、王台2つ、30分」のように書く (🎤 も可) と、蜂場・巣箱と、メモ・記録・タスクのどれかを AI が読み取ります。確かめて直してから「記録する」を押します。</li>
+        <li>📷 で、手書きのノートや記録用紙の写真から読み取ることもできます。</li>
+        <li>直したところを AI が覚えます (「AIが学習したルール」で見る・直す・消す)。</li>
+        <li><b>質問をする</b>: 日本養蜂協会の資料の中だけから、出典付きで答えます。</li>
+        <li>LINE と連携していれば、LINE のトークに送っても記録できます。「質問」で始めると、養蜂の質問に答えます。</li>
+        <li>1日に使える回数には上限があります。AI はサーバーで設定しているときだけ使えます。</li>
+      </ul>
+    </section>
+
+    <section id="u-devices">
+      <h3>9. 機器をつなぐ (HPX-Core・センサ)</h3>
+      <p>センサの記録は、蜂場の HPX-Core が集めてサーバーへ送ります。HPX-Core とセンサの作り方は <a href="devices.html">機器をつくる</a>、最初の設定と蜂場での設置は <a href="install.html">導入ガイド</a> を見てください。</p>
+      <ol class="steps">
+        <li><div><b>URL とトークンを HPX-Core に入れる</b><span>歯車 →「マイアカウント」→「HPX-Core・HPX-CAM の初期設定」に出る「送信先サーバーのURL」と「個人専用トークン」を、HPX-Core の管理画面の「動作設定」に入れます。このトークンを入れた HPX-Core の記録が、あなたのアカウントに入ります。</span></div></li>
+        <li><div><b>センサページで確かめる</b><span>次の送信の時刻を過ぎると、歯車 →「センサ」に HPX-Core が出ます。</span></div></li>
+        <li><div><b>蜂場につなぐ</b><span>蜂場の「蜂場の情報を変更」で「この蜂場の HPX-Core」を選びます。電柵アラート (HPX-F) と、蜂場の気温を測る温湿度センサもここで選びます。</span></div></li>
+        <li><div><b>巣箱につなぐ</b><span>巣箱の情報の変更で、その巣箱の重量センサ・温湿度センサを選びます。選べるのは、その蜂場の HPX-Core に登録したセンサだけです。</span></div></li>
+      </ol>
+      <ul>
+        <li>センサは、HPX-Core の管理画面の「センサの登録」で登録します。重量センサの較正も HPX-Core の管理画面でします。</li>
+        <li>市販の温湿度計 (Inkbird・SwitchBot・BroodMinder) や BroodMinder の重量計も使えます。</li>
+        <li>トークンは人に見せないでください。作り直すと、すべての HPX-Core・HPX-CAM に入れ直しが要ります。</li>
+        <li>センサを付け替えても、前の記録は記録したときの巣箱に残ります。</li>
+      </ul>
+    </section>
+
+    <section id="u-sensor">
+      <h3>10. センサページ</h3>
+      <ul>
+        <li>HPX-Core ごとに、最後に届いた時刻、ファームウェアの版、電池、電波などを出します。電池の値を押すと推移のグラフが出ます。</li>
+        <li>温湿度計・重量センサ・電柵アラート・バッテリーの記録とグラフを見られます。</li>
+        <li><b>温度・湿度の補正</b>: 温湿度計ごとに、表示を足し引きして合わせられます (元の記録は変わりません)。</li>
+        <li><b>風袋引き</b>: 重量センサの今の値をゼロにします。</li>
+        <li><b>お知らせの設定</b>: 記録が止まったときや、電池の電圧が下がったときに知らせる値を、自分用に変えられます。</li>
+        <li><b>データ (CSV)</b>: 「定時記録データ」(保存間隔ごとに1行) か「全データ」を Excel で開ける形でダウンロードできます。</li>
+        <li>HPX-Core をアカウントから外す・元に戻す、記録を消すこともできます。</li>
+      </ul>
+    </section>
+
+    <section id="u-camera">
+      <h3>11. カメラ (HPX-CAM)</h3>
+      <ul>
+        <li>HPX-CAM にも、HPX-Core と同じ URL とトークンを入れます。写真が届くと、歯車 →「カメラ」に出ます。</li>
+        <li>各日の12時ごろの写真が並び、押すとその日の写真をスライドやパラパラ再生で見られます。</li>
+        <li>カメラの設定で、置いている蜂場・撮っている巣箱・撮影の間隔と時間帯・写真の大きさを決めます。</li>
+        <li>写真が大きく変わったとき (巣箱が倒れた、人が来たなど) や、写真が届かないとき、電池が減ったときに知らせます。知らせない時間も決められます。</li>
+        <li>写真は決まった日数で消えます。残したい写真は手元に保存してください。</li>
+      </ul>
+    </section>
+
+    <section id="u-notify">
+      <h3>12. お知らせ・アラート</h3>
+      <p>次のようなときに、メール・LINE・プッシュ通知で知らせます。</p>
+      <ul>
+        <li>電柵の電圧低下 (HPX-F)、巣箱の重さ・温度がアラート設定を超えたとき</li>
+        <li>HPX-Core・センサの記録が届かない、電池の電圧が下がった、12V バッテリーの電圧低下</li>
+        <li>タスクの期限、カメラの大きな変化・写真が届かない</li>
+      </ul>
+      <dl class="spec wide">
+        <div><dt>受け取る先</dt><dd>マイアカウントの「通知メールの送り先」(空ならログインのメールアドレス)</dd></div>
+        <div><dt>種類ごとのオン/オフ</dt><dd>マイアカウントの「お知らせメールのオン/オフ」。全部止めると電柵の電圧低下にも気づけないので注意</dd></div>
+        <div><dt>LINE</dt><dd>マイアカウントの「LINE でお知らせを受け取る」で連携コードを出し、LINE公式アカウントのトークに送ります</dd></div>
+        <div><dt>プッシュ通知</dt><dd>マイアカウントの「プッシュ通知で受け取る」(iPhone はホーム画面に追加してから)</dd></div>
+        <div><dt>知らせる値</dt><dd>記録ストップ・電池の電圧はセンサページの「お知らせの設定」、巣箱の重さ・温度は巣箱の「アラート設定」、タスクの時刻はマイアカウント</dd></div>
+      </dl>
+      <p class="note">チームで共有している蜂場の機器のお知らせは、機器の持ち主の設定の値で判断し、メンバーにも届きます。</p>
+    </section>
+
+    <section id="u-team">
+      <h3>13. チーム</h3>
+      <ul>
+        <li>同じ蜂場を何人かで管理するときに使います。歯車 →「チーム」→「＋ チームを作る」で、作った人がチーム管理者になります。</li>
+        <li>メンバーは、アカウントのある人をメールアドレスで追加します。</li>
+        <li>「＋ 蜂場を共有」で自分の蜂場を共有すると、メンバーもその蜂場のメモ・タスク・記録を見たり書いたりできます (役割による)。</li>
+        <li>共有をやめても、蜂場・メモ・記録は消えません。</li>
+      </ul>
+    </section>
+
+    <section id="u-offline">
+      <h3>14. オフラインとホーム画面</h3>
+      <ul>
+        <li>スマホのブラウザで「ホーム画面に追加」すると、アプリのように使えます。</li>
+        <li>一度開いたページは、電波が無くても見られます。電波が無いときに書いたメモ・記録・タスクは「送信待ち」になり、電波のある所で HPX-note を開くと送ります。</li>
+        <li>iPhone は、HPX-note を閉じている間は送れません。電波のある所でもう一度開いてください。</li>
+        <li>ログアウトすると、端末に残したページと送信待ちのデータが消えます。</li>
+      </ul>
+    </section>
+
+    <section id="u-data">
+      <h3>15. データの保存とダウンロード</h3>
+      <ul>
+        <li><b>データ一括ダウンロード</b> (マイアカウント): 蜂場・巣箱・メモ・タスク・記録・センサの記録を CSV の ZIP で保存します。ときどき保存しておくと安心です。</li>
+        <li><b>バックアップと復元</b> (マイアカウント): 自分の蜂場・メモなどを1つのファイルに保存し、あとで戻せます。</li>
+        <li><b>データの利用について</b>: データを研究や AI の学習に使うことへの同意を確かめられます。</li>
+      </ul>
+    </section>
+
+    <section id="trouble">
+      <h3>16. 困ったとき</h3>
+      <dl class="spec wide">
+        <div><dt>ログインできない</dt><dd>「パスワードを忘れたとき」から再設定。メールが届かないときは迷惑メールのフォルダも。だめならサーバー管理者へ</dd></div>
+        <div><dt>HPX-Core が出ない・止まった</dt><dd>URL とトークン、HPX-Core の電源・Wi-Fi・ルーターを確かめます。HPX-Core の管理画面は、センサページの「管理画面を開く」からも開けます</dd></div>
+        <div><dt>巣箱にセンサの値が出ない</dt><dd>蜂場の「この蜂場の HPX-Core」と、巣箱のセンサの選択を確かめます</dd></div>
+        <div><dt>重さがおかしい</dt><dd>較正は HPX-Core の管理画面で。置き直したあとはセンサページの「風袋引き」</dd></div>
+        <div><dt>お知らせが来ない・多すぎる</dt><dd>マイアカウントの送り先とオン/オフ、センサページの「お知らせの設定」、巣箱の「アラート設定」を見直します</dd></div>
+        <div><dt>書いたものが消えた (スマホ)</dt><dd>電波の無い所で書いたものは「送信待ち」です。電波のある所で HPX-note を開きます</dd></div>
+      </dl>
+      <p class="note">解決しないときは <a href="help.php">AI ヘルプ</a>、<a href="faq.html">よくある質問</a>、<a href="https://github.com/Hive-Plus-X/hiveplusx/discussions">フォーラム</a>、または自分のサーバーの管理者へ。</p>
+    </section>
+    <div class="next-part"><button type="button" data-go="quick">← 簡単マニュアルに戻る</button></div>
+  </div>
+</main>
+
+<script>
+/* 簡単マニュアル / 詳細マニュアル の切り替え。?p=detail か、#u-hive などの見出しへのリンクでも選べる */
+(function () {
+  var bs = document.querySelectorAll('.vsw button');
+  function show(k, top) {
+    bs.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === k ? 'true' : 'false'); });
+    document.querySelectorAll('[data-part]').forEach(function (e) { e.hidden = e.getAttribute('data-part') !== k; });
+    if (top) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function pick(k, top) {
+    show(k, top);
+    try { var u = new URL(location.href); u.searchParams.set('p', k); u.hash = ''; history.replaceState(null, '', u); } catch (e) {}
+  }
+  bs.forEach(function (b) { b.addEventListener('click', function () { pick(b.getAttribute('data-v'), false); }); });
+  document.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { pick(b.getAttribute('data-go'), true); }); });
+  function fromUrl() {
+    var k = null, h = location.hash.slice(1);
+    var t = h ? document.getElementById(h) : null;
+    if (t && t.closest('[data-part]')) k = t.closest('[data-part]').getAttribute('data-part');
+    if (!k) { try { k = new URL(location.href).searchParams.get('p'); } catch (e) {} }
+    if (k !== 'quick' && k !== 'detail') k = 'quick';
+    show(k, false);
+    if (t) t.scrollIntoView();
+  }
+  window.addEventListener('hashchange', fromUrl);
+  fromUrl();
+})();
+</script>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <img src="img/hivex_reverse.svg" alt="Hive Plus X" style="height:22px">
+      <small style="margin-top:8px">&copy; 2026 Taro Maeda and Hive Plus X contributors</small>
+    </div>
+    <ul>
+      <li><a href="https://github.com/Hive-Plus-X/hiveplusx">GitHub</a></li>
+      <li><a href="https://github.com/Hive-Plus-X/hiveplusx/discussions">フォーラム</a></li>
+      <li><a href="https://line.me/R/ti/p/@222xdxtk">LINE</a></li>
+      <li><a href="policy.html">オープンソース方針</a></li>
+      <li><a href="faq.html">よくある質問</a></li>
+      <li><a href="help.php">AI ヘルプ</a></li>
+      <li><a href="contact.php">お問い合わせ</a></li>
+      <li><a href="report_admin.php" title="管理" aria-label="管理"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-3px"><path fill="currentColor" d="M19.14 12.94a7.6 7.6 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.3 7.3 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.6 7.6 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg></a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var items = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window)) { items.forEach(function (el) { el.classList.add('shown'); }); return; }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('shown'); io.unobserve(e.target); } });
+  }, { rootMargin: '0px 0px -15% 0px' });
+  items.forEach(function (el) { io.observe(el); });
+})();
+</script>
+</body>
+</html>
