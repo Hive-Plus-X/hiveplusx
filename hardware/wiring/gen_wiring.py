@@ -1202,7 +1202,11 @@ print("ok Solar")
 # ＋LTE-M の基板の部品と HPX-Solar の小さな基板の部品は 1枚の基板（6×8cm、HPX-Core_LTES_pcb.png）にまとめる。
 # Solar から Core へは USB-C ケーブルを通さず、DFR0559 の 5V ピンから直接。ケースの外から入るのはソーラーパネルの USB-C だけ。
 s = S(1400, 2700)
-title(s, "HPX-Core ＋LTE-M＆ソーラー 取り付けベースの配置図", "試作中 ／ 実機未確認 ／ ケースに入るのはパネルの USB-C だけ")
+# TARO 2026-12-06: 題を「HPX-Core（LTE-M版）取付ベースの配置図」に、右の「線のつながり」と注意を削除。サイトの図は左の配置図だけ (幅 FIGW)
+FIGW = 760
+_w = s.w; s.w = FIGW
+title(s, "HPX-Core（LTE-M版）取付ベースの配置図", "試作中 ／ 実機未確認")
+s.w = _w
 K = 4.8                      # 1mm = 4.8px
 BX, BY = 95, 205             # OBP13-21 の左上
 def mm(x, y): return BX + x * K, BY + y * K
@@ -1213,7 +1217,7 @@ s.add(f'<rect x="{cx0}" y="{cy0}" width="{cx1-cx0}" height="{cy1-cy0}" rx="10" f
 s.text(cx1 - 8, cy0 + 18, "点線 = ケース OB13-21-6W", 12, "end", fill="#757575")
 s.rect(BX, BY, 110 * K, 135 * K, "#eceff1", "#90a4ae", 6, 3)
 s.text(BX + 110 * K + 36, BY + 67 * K, "135mm", 13, fill="#555")
-s.text(BX + 55 * K, BY + 135 * K + 16, "110mm", 13, "middle", fill="#555")
+s.text(BX + 55 * K, BY - 10, "110mm", 13, "middle", fill="#555")
 def spacer(x, y, r=2.6):   # 貼付スペーサーを上から
     px, py = mm(x, y)
     s.top.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{r*K:.1f}" fill="#fafafa" stroke="#616161" stroke-width="2"/>')
@@ -1233,18 +1237,22 @@ s.text(x + 12 * K, y + 18 * K, "（線を通す）", 11, "middle", fill="#90a4ae
 GX, GY = 4, 52
 x, y = mm(GX, GY)
 s.rect(x, y, 60 * K, 80 * K, "#e8d3a8", "#b08d57", 4, 2)
-s.rect(x + 3 * K, y + 7 * K, 25.4 * K, 60 * K, "#37474f", "#102027", 6, 2)
-s.rect(x + 9.7 * K, y + 5.5 * K, 12 * K, 4 * K, "#bdbdbd", "#616161", 3, 1.5)
-s.text(x + 15.7 * K, y + 30 * K, "FireBeetle 2", 13, "middle", "bold", "#fff")
-s.text(x + 15.7 * K, y + 34 * K, "ESP32-E", 12, "middle", "bold", "#fff")
-s.rect(x + 7 * K, y + 58 * K, 17.4 * K, 8 * K, "#212121", "#000", 3, 1)
-s.text(x + 15.7 * K, y + 63 * K, "アンテナ", 10, "middle", "bold", "#eee")
-s.rect(x + 29 * K, y + 64 * K, 30 * K, 15 * K, "#eceff1", "#90a4ae", 4, 2)
-s.text(x + 44 * K, y + 71 * K, "M5Stamp CatM", 11, "middle", "bold", "#263238")
-s.text(x + 44 * K, y + 75 * K, "（両面テープ）", 10, "middle", fill="#455a64")
-s.text(x + 44 * K, y + 22 * K, "5V スイッチ", 11, "middle", "bold", "#5d4520")
-s.text(x + 44 * K, y + 26 * K, "電池・パネルの", 11, "middle", "bold", "#5d4520")
-s.text(x + 44 * K, y + 29.5 * K, "電圧の抵抗", 11, "middle", "bold", "#5d4520")
+# 位置は基板の配線図 (HPX-Core_LTES_pcb) に合わせる: 穴 A1 は基板の左上から (3.3, 7)mm、穴の間 2.54mm
+def hm(h):
+    return GX + 3.3 + (ord(h[0]) - 65) * 2.54, GY + 7 + (int(h[1:]) - 1) * 2.54
+s.rect(x + 4.6 * K, y + 3.4 * K, 25.4 * K, 60 * K, "#37474f", "#102027", 6, 2)          # FireBeetle（B5〜B22・K9〜K22）
+s.rect(x + 11.3 * K, y + 1.4 * K, 12 * K, 4 * K, "#bdbdbd", "#616161", 3, 1.5)
+s.text(x + 17.3 * K, y + 30 * K, "FireBeetle 2", 13, "middle", "bold", "#fff")
+s.text(x + 17.3 * K, y + 34 * K, "ESP32-E", 12, "middle", "bold", "#fff")
+s.rect(x + 8.6 * K, y + 55 * K, 17.4 * K, 8 * K, "#212121", "#000", 3, 1)
+s.text(x + 17.3 * K, y + 60 * K, "アンテナ", 10, "middle", "bold", "#eee")
+s.rect(x + 37.7 * K, y + 43.8 * K, 20.1 * K, 30.1 * K, "#eceff1", "#90a4ae", 4, 2)      # CatM（O16〜O18・V16〜V18、ピンの端が上）
+s.text(x + 47.75 * K, y + 56 * K, "M5Stamp", 11, "middle", "bold", "#263238")
+s.text(x + 47.75 * K, y + 59.5 * K, "CatM", 11, "middle", "bold", "#263238")
+s.text(x + 47.75 * K, y + 63.5 * K, "（ピンの端を上）", 10, "middle", fill="#455a64")
+s.text(x + 47.75 * K, y + 48.5 * K, "アンテナ↖", 10, "middle", fill="#455a64")
+s.text(x + 46 * K, y + 27 * K, "5V スイッチ", 11, "middle", "bold", "#5d4520")
+s.text(x + 23.5 * K, y + 69.5 * K, "電圧の抵抗", 10, "middle", "bold", "#5d4520")
 s.text(x + 30 * K, y - 1.5 * K, "基板 6×8cm（HPX-Core_LTES_pcb.png）", 11, "middle", "bold", "#5d4520")
 for hx, hy in ((2.5, 2.5), (57.5, 2.5), (2.5, 77.5), (57.5, 77.5)):
     spacer(GX + hx, GY + hy, 2.2)
@@ -1252,18 +1260,30 @@ for hx, hy in ((2.5, 2.5), (57.5, 2.5), (2.5, 77.5), (57.5, 77.5)):
 DX, DY = 72, 58
 x, y = mm(DX, DY)
 s.rect(x, y, 33 * K, 63 * K, "#212121", "#000", 8, 3)
-s.text(x + 16.5 * K, y + 30 * K, "DFR0559", 15, "middle", "bold", "#fff")
-s.text(x + 16.5 * K, y + 34 * K, "ソーラーパワー", 11, "middle", fill="#e0e0e0")
-s.text(x + 16.5 * K, y + 37.5 * K, "マネージャー 5V", 11, "middle", fill="#e0e0e0")
-s.text(x + 16.5 * K, y + 41.5 * K, "（縦に置く）", 10, "middle", fill="#bdbdbd")
-tx, ty = mm(DX + 6, DY + 54); s.rect(tx, ty, 10 * K, 6 * K, "#2e7d32", "#1b5e20", 2, 1.5)
-s.text(tx + 5 * K, ty - 4, "SOLAR IN", 10, "middle", "bold", "#a5d6a7")
-tx, ty = mm(DX + 23, DY + 6); s.rect(tx, ty, 6 * K, 10 * K, "#2e7d32", "#1b5e20", 2, 1.5)
-s.text(tx - 4, ty + 6 * K, "BAT IN", 10, "end", "bold", "#fff")
-tx, ty = mm(DX + 4, DY + 14)
-s.text(tx + 1.3 * K, ty - 5, "5V・GND", 9, "start", "bold", "#fff")
+s.text(x + 13 * K, y + 24 * K, "DFR0559", 15, "middle", "bold", "#fff")
+s.text(x + 13 * K, y + 28 * K, "ソーラーパワー", 11, "middle", fill="#e0e0e0")
+s.text(x + 13 * K, y + 31.5 * K, "マネージャー 5V", 11, "middle", fill="#e0e0e0")
+s.text(x + 13 * K, y + 35.5 * K, "（縦に置く）", 10, "middle", fill="#bdbdbd")
+# 端子の位置は実物 (DFR0559 V1.1、TARO の写真 2026-12-06) に合わせた。BAT IN が上の辺、SOLAR IN と USB IN が右の辺、
+# 5V・GND のピンと OFF/ON ジャンパーが下の方、USB OUT (USB-A) が下の辺。
+tx, ty = mm(DX + 5, DY - 1); s.rect(tx, ty, 8 * K, 6 * K, "#f5f0e1", "#9e9e9e", 2, 1.5)            # BAT IN 白い PH コネクタ
+tx, ty = mm(DX + 15, DY - 1.5); s.rect(tx, ty, 10 * K, 7 * K, "#2e7d32", "#1b5e20", 2, 1.5)       # BAT IN ねじ端子 (＋ −)
+s.text(tx + 5 * K, ty + 12 * K, "BAT IN", 10, "middle", "bold", "#fff")
+s.text(tx + 2.5 * K, ty + 5 * K, "＋", 11, "middle", "bold", "#ffcdd2"); s.text(tx + 7.5 * K, ty + 5 * K, "−", 12, "middle", "bold", "#bbdefb")
+tx, ty = mm(DX + 29, DY + 15); s.rect(tx, ty, 6 * K, 8 * K, "#9e9e9e", "#616161", 2, 1.5)         # USB IN (micro、使わない)
+s.text(tx - 4, ty + 5 * K, "USB IN", 9, "end", fill="#bdbdbd")
+tx, ty = mm(DX + 27, DY + 31); s.rect(tx, ty, 8 * K, 12 * K, "#2e7d32", "#1b5e20", 2, 1.5)        # SOLAR IN ねじ端子 (上＋ 下−)
+s.text(tx - 4, ty + 9 * K, "SOLAR IN", 10, "end", "bold", "#a5d6a7")
+s.text(tx + 4 * K, ty + 3.8 * K, "＋", 11, "middle", "bold", "#ffcdd2"); s.text(tx + 4 * K, ty + 10 * K, "−", 12, "middle", "bold", "#bbdefb")
+tx, ty = mm(DX + 11, DY + 45)                                                                    # 5V・GND のピン (下の方)
 for k in range(2):
-    s.add(f'<rect x="{tx:.1f}" y="{ty + k*2.54*K:.1f}" width="{2*K:.1f}" height="{2*K:.1f}" fill="#d4af37"/>')
+    for j in range(3):
+        s.add(f'<rect x="{tx + j*2.54*K:.1f}" y="{ty + k*2.54*K:.1f}" width="{2*K:.1f}" height="{2*K:.1f}" fill="{"#e53935" if k == 0 else "#d4af37"}"/>')
+s.text(tx + 8.5 * K, ty + 1.6 * K, "5V", 9, "start", "bold", "#fff")
+s.text(tx + 8.5 * K, ty + 4.2 * K, "GND", 9, "start", "bold", "#fff")
+s.text(tx + 3.5 * K, ty - 4, "OFF/ON は ON", 9, "middle", fill="#bdbdbd")
+tx, ty = mm(DX + 10, DY + 56); s.rect(tx, ty, 13 * K, 9 * K, "#9e9e9e", "#616161", 2, 1.5)         # USB OUT (USB-A) → FireBeetle の USB-C（TARO 2026-12-06）
+s.text(tx + 6.5 * K, ty + 5.5 * K, "USB OUT", 8, "middle", fill="#212121")
 for hx, hy in ((3.5, 3.5), (29.5, 3.5), (3.5, 59.5), (29.5, 59.5)):
     spacer(DX + hx, DY + hy)
 # ケースの壁の USB-C（入力、パネルから）
@@ -1272,67 +1292,66 @@ s.rect(px - 11 * K, py - 3 * K, 22 * K, 8 * K, "#455a64", "#263238", 4, 2)
 s.rect(px - 4.5 * K, py + 3.5 * K, 9 * K, 3.5 * K, "#b0b0b0", "#666", 4, 1)
 s.text(px, py + 2 * K, "USB-C（入力）", 11, "middle", "bold", "#fff")
 s.text(px, py + 12 * K, "← ソーラーパネルの USB-C", 11, "middle", "bold", "#0d47a1")
-s.text(BX + 55 * K, mm(0, 141)[1] + 66, "USB Type-Cコネクターパネル取付キット ×1 をケースの壁に付ける（ケースの穴はこれだけ）", 12, "middle", "bold", "#333")
-# 線（おおよその通り道）
-s.wire([mm(17, 136), mm(17, 130)], "red")                                         # 入力 USB-C → 基板（VBUS・GND・CC1・CC2 の 4本）
-s.wire([mm(23, 136), mm(23, 131)], "yellow")
-s.wire([mm(26, 131), mm(26, 134), mm(68, 134), mm(68, 124), mm(82, 124), mm(82, 120)], "red")   # 基板 → SOLAR IN
-s.wire([mm(4.5, 38.5), mm(2, 38.5), mm(2, 50), mm(68, 50), mm(68, 66), mm(95, 66)], "red")       # 18650 → BAT IN
-s.wire([mm(42, 50), mm(42, 56)], "red"); s.dot(*mm(42, 50), "red")                                # BAT＋ → 基板（N1）
-s.wire([mm(77, 73), mm(66, 73), mm(66, 85), mm(36, 85), mm(36, 84)], "orange")                  # 5V・GND → 基板（M13・M15）
-s.text(BX, mm(0, 141)[1] + 92, "線の本数・色は右の「線のつながり」と下の表を見る（この図は置き場所の目安）", 11, fill="#555")
+s.text(BX + 55 * K, mm(0, 141)[1] + 66, "ケースの壁（下）の穴は2つ: USB Type-Cコネクターパネル取付キット ×1 と アンテナの SMA", 12, "middle", "bold", "#333")
+# 線。基板の側の端は基板の配線図の穴（L2・M11・D25・B25・C25・M24）の位置
+def land(h, dx=1.2, dy=-1.2, an="start"):
+    px, py = mm(*hm(h))
+    s.top.append(f'<path d="M{px},{py-9} L{px+9},{py} L{px},{py+9} L{px-9},{py} Z" fill="#ffebee" stroke="#d32f2f" stroke-width="2"/>')
+    s.text(px + dx * K, py + dy * K, h, 11, an, "bold", "#c62828", layer=s.top)
+s.wire([mm(23, 136), mm(23, 134), mm(108, 134), mm(108, 92.5), mm(105.5, 92.5)], "red")    # 入力 USB-C の VBUS → SOLAR IN ＋（右の辺、基板を通さない）
+s.wire([mm(25, 136), mm(25, 136.8), mm(110.5, 136.8), mm(110.5, 99), mm(105.5, 99)], "black")  # 入力 USB-C の GND → SOLAR IN −（TARO 2026-12-06）
+_m24 = hm("M24")
+s.wire([mm(_m24[0], 134), mm(*_m24)], "red"); s.dot(*mm(_m24[0], 134), "red")       # パネルの VBUS → 基板 M24（測るだけ）
+_b, _c = hm("B25"), hm("C25")
+s.wire([mm(15.5, 136), mm(15.5, 130), mm(_b[0], 130), mm(*_b)], "yellow")             # CC1 → B25
+s.wire([mm(17.5, 136), mm(17.5, 128), mm(_c[0], 128), mm(*_c)], "yellow")             # CC2 → C25
+s.wire([mm(4.5, 14.5), mm(2, 14.5), mm(2, 38.5)], "red"); s.dot(*mm(2, 38.5), "red")   # ホルダー1 ＋ → ホルダー2 ＋（並列、TARO 2026-12-06）
+s.wire([mm(78.5, 14.5), mm(81, 14.5), mm(81, 38.5)], "black")                          # ホルダー1 − → ホルダー2 −（並列）
+s.wire([mm(78.5, 38.5), mm(81, 38.5), mm(81, 46), mm(94.5, 46), mm(94.5, 56)], "black"); s.dot(*mm(81, 38.5), "black")   # 18650 − → BAT IN −
+s.wire([mm(4.5, 38.5), mm(2, 38.5), mm(2, 50), mm(89.5, 50), mm(89.5, 56)], "red")    # 18650 ＋ → BAT IN ＋ (上の辺)
+_d = hm("D25")
+s.wire([mm(2, 50), mm(2, 116.3), mm(_d[0], 116.3), mm(*_d)], "red"); s.dot(*mm(2, 50), "red")   # BAT＋ → 基板 D25
+_l2, _m11 = hm("L2"), hm("M11")
+s.wire([mm(83, 104), mm(68, 104), mm(68, _l2[1]), mm(*_l2)], "orange")                 # DFR0559 5V → 基板 L2
+s.wire([mm(84, 106.5), mm(70, 106.5), mm(70, _m11[1]), mm(*_m11)], "black")           # DFR0559 GND → 基板 M11
+land("L2", 0, -2.2, "middle"); land("M11", 0, -2.2, "middle"); land("M24", 1.6, 1.0)
+land("B25", -2.2, 0.8, "end"); land("C25", 0, -2.4, "middle"); land("D25", 2.2, 0.8)
+# FireBeetle の電源: DFR0559 の USB OUT → USB-A→USB-C ケーブル → FireBeetle の USB-C（TARO の実機で VCC ピンからは動かなかった 2026-12-06）
+_up = [mm(88.5, 123), mm(88.5, 127.5), mm(66, 127.5), mm(66, 51.2), mm(21.3, 51.2), mm(21.3, 53.4)]
+_d = "M" + " L".join(f"{a},{b}" for a, b in _up)
+s.top.append(f'<path d="{_d}" fill="none" stroke="#fffdf6" stroke-width="10" stroke-linejoin="round"/>')
+s.top.append(f'<path d="{_d}" fill="none" stroke="#5d4037" stroke-width="6" stroke-linejoin="round"/>')
+for _i, _t in enumerate(("茶色の太い線＝USB ケーブル", "DFR0559 の USB OUT", "→ FireBeetle の USB-C", "（USB-C 側は L 字）")):
+    s.text(mm(96.5, 31)[0], mm(96.5, 31)[1] + _i * 15, _t, 10, "middle", "bold" if _i == 0 else "normal", "#5d4037", layer=s.top)
+# LTE-M のアンテナ（TARO 2026-12-06）: CatM の左上の IPEX から IPEX-SMA ケーブルでケースの壁（下）の穴へ。アンテナはケースの外
+_ax = 64
+s.add('<path d="M{},{} L{},{} L{},{} L{},{} L{},{}" fill="none" stroke="#546e7a" stroke-width="3" stroke-dasharray="7 5"/>'.format(
+    *mm(43, 97), *mm(40.4, 97), *mm(40.4, 126.8), *mm(_ax, 126.8), *mm(_ax, 139.5)))
+ax, ay = mm(_ax, 139.5)
+s.rect(ax - 3.5 * K, ay, 7 * K, 6 * K, "#cfd8dc", "#546e7a", 2, 2)
+s.top.append(f'<circle cx="{ax}" cy="{ay + 3 * K}" r="{1.6 * K}" fill="#fffdf6" stroke="#546e7a" stroke-width="2"/>')
+s.text(ax + 5 * K, ay + 4.2 * K, "SMA（アンテナの穴 約6.5mm）", 11, "start", "bold", "#37474f")
+s.text(ax + 5 * K, ay + 7.8 * K, "→ ケースの外にアンテナ", 11, "start", fill="#37474f")
+s.text(mm(65.5, 131)[0], mm(65.5, 131)[1], "IPEX-SMA ケーブル（点線）", 10, "start", "bold", fill="#37474f")
+s.text(BX, mm(0, 141)[1] + 92, "線の色とつなぐ所は下の表を見る。赤い◇は基板の配線図の穴（この図は置き場所の目安）", 11, fill="#555")
 s.text(BX, mm(0, 141)[1] + 112, "○ は貼付スペーサー（DFR0559 に AST3-6B ×4、基板に AST2.5-5B ×4）", 11, fill="#555")
-s.text(BX, mm(0, 141)[1] + 132, "LTE-M のアンテナ（付属の SMA ロッドアンテナ）は、ケースのふたの内側に両面テープで貼る", 11, fill="#555")
+s.text(BX, mm(0, 141)[1] + 132, "LTE-M のアンテナ（付属の SMA アンテナ）は、壁の穴に留めた SMA に外から付ける（穴のすき間は防水する）", 11, fill="#555")
 
-# 右: 線のつながり
-RX0 = 760
-s.text(RX0, BY - 78, "線のつながり", 17, weight="bold")
-def box(x, y, w, h, fill, stroke, t1, t2=None, fc="#fff"):
-    s.rect(x, y, w, h, fill, stroke, 8, 2)
-    s.text(x + w / 2, y + (h / 2 + 5 if not t2 else h / 2 - 4), t1, 14, "middle", "bold", fc)
-    if t2:
-        s.text(x + w / 2, y + h / 2 + 16, t2, 11, "middle", fill=fc)
-box(RX0, BY, 170, 60, "#0d47a1", "#06244f", "ソーラーパネル", "10W/5V（ケースの外）")
-box(RX0 + 230, BY, 130, 60, "#37474f", "#222", "USB-C（入力）", "ケースの壁")
-s.wire([(RX0 + 170, BY + 30), (RX0 + 230, BY + 30)], "black")
-s.rect(RX0, BY + 120, 200, 120, "#fff8e1", "#c9a227", 8, 2)
-s.text(RX0 + 100, BY + 145, "基板（6×8cm）の中", 14, "middle", "bold", "#333")
-s.text(RX0 + 100, BY + 175, "CC1・CC2 → 5.1kΩ → GND", 11, "middle", fill="#333")
-s.text(RX0 + 100, BY + 195, "パネル 100k/20k → IO36", 11, "middle", fill="#333")
-s.text(RX0 + 100, BY + 215, "電池 100k/100k → IO39", 11, "middle", fill="#333")
-s.wire([(RX0 + 270, BY + 60), (RX0 + 270, BY + 90), (RX0 + 100, BY + 90), (RX0 + 100, BY + 120)], "red", "VBUS・GND・CC1・CC2", (RX0 + 110, BY + 84))
-s.rect(RX0 + 300, BY + 300, 150, 150, "#212121", "#000", 8, 2)
-s.text(RX0 + 375, BY + 375, "DFR0559", 15, "middle", "bold", "#fff")
-s.text(RX0 + 375, BY + 440, "充電・5V を作る", 11, "middle", fill="#e0e0e0")
-for n, yy in (("SOLAR", 330), ("BAT", 420)):
-    s.pad(RX0 + 300, BY + yy, n, "L")
-s.pad(RX0 + 450, BY + 330, "5V", "R"); s.pad(RX0 + 450, BY + 380, "GND", "R")
-s.wire([(RX0 + 200, BY + 200), (RX0 + 250, BY + 200), (RX0 + 250, BY + 330), (RX0 + 300, BY + 330)], "red", "パネルの電気", (RX0 + 150, BY + 290))
-box(RX0, BY + 480, 230, 70, "#455a64", "#263238", "18650 ×2（並列）", "保護回路付き")
-s.wire([(RX0 + 230, BY + 515), (RX0 + 270, BY + 515), (RX0 + 270, BY + 420), (RX0 + 300, BY + 420)], "red")
-s.wire([(RX0 + 270, BY + 470), (RX0 + 30, BY + 470), (RX0 + 30, BY + 240)], "red", "BAT＋（測るだけ）", (RX0 + 40, BY + 462))
-box(RX0, BY + 620, 220, 110, "#37474f", "#102027", "FireBeetle 2 ESP32-E", "VCC に 5V（基板の上）")
-box(RX0 + 290, BY + 620, 200, 110, "#eceff1", "#90a4ae", "M5Stamp CatM", "5V は IO4 のスイッチ経由", "#263238")
-s.wire([(RX0 + 450, BY + 330), (RX0 + 540, BY + 330), (RX0 + 540, BY + 590), (RX0 + 110, BY + 590), (RX0 + 110, BY + 620)], "orange", "5V・GND", (RX0 + 470, BY + 320))
-s.wire([(RX0 + 540, BY + 590), (RX0 + 390, BY + 590), (RX0 + 390, BY + 620)], "orange")
-s.wire([(RX0 + 220, BY + 675), (RX0 + 290, BY + 675)], "green", "TX・RX", (RX0 + 222, BY + 665))
-s.wire([(RX0 + 15, BY + 240), (RX0 + 15, BY + 258), (RX0 - 25, BY + 258), (RX0 - 25, BY + 600), (RX0 + 15, BY + 600), (RX0 + 15, BY + 620)], "white")
-s.text(RX0 - 20, BY + 380, "IO36", 11, fill="#555"); s.text(RX0 - 20, BY + 396, "IO39", 11, fill="#555")
-s.text(RX0, BY + 770, "GND（−）はすべて共通（DFR0559 の GND・SOLAR−・BAT−、入力 USB-C の GND、基板の GND）", 12, fill="#555")
-s.text(RX0, BY + 792, "ケースのふたの内側: LTE-M アンテナ（CatM から IPEX-SMA ケーブル 10cm）", 12, fill="#555")
 
 LTES_WIRES = [
     ["線の色（例）", "どこから", "どこへ", "メモ"],
-    ["red", "入力 USB-C の VBUS（＋）", "基板 D29（USB-C VBUS）", "パネルの電気"],
-    ["black", "入力 USB-C の GND（−）", "基板 H33（USB-C GND）", ""],
-    ["yellow", "入力 USB-C の CC1・CC2", "基板 B31（CC1）・E31（CC2）", "基板の 5.1kΩ で GND へ"],
-    ["red", "基板 C29（→ SOLAR＋）", "DFR0559 SOLAR IN ＋", ""],
-    ["black", "基板 I33（→ SOLAR−）", "DFR0559 SOLAR IN −", ""],
+    ["red", "入力 USB-C の VBUS（＋）", "DFR0559 SOLAR IN ＋", "パネルの電気（基板を通さない）"],
+    ["black", "入力 USB-C の GND（−）", "DFR0559 SOLAR IN −", ""],
+    ["yellow", "入力 USB-C の CC1・CC2", "基板 B25（CC1）・C25（CC2）", "基板の 5.1kΩ で GND へ"],
+    ["red", "DFR0559 SOLAR IN ＋", "基板 M24（パネル VBUS）", "パネルの電圧を測るだけ（細い線でよい）"],
     ["red", "18650 の＋（2本並列）", "DFR0559 BAT IN ＋", "ホルダーのリード線をねじ端子へ"],
     ["black", "18650 の−（2本並列）", "DFR0559 BAT IN −", ""],
-    ["red", "DFR0559 BAT IN ＋", "基板 N1（DFR0559 BAT＋）", "電池の電圧を測る分圧へ（細い線でよい）"],
-    ["orange", "DFR0559 5V（ピン）", "基板 M13（DFR0559 5V）", "FireBeetle の VCC と CatM のスイッチへ"],
-    ["black", "DFR0559 GND（ピン）", "基板 M15（DFR0559 GND）", ""],
+    ["red", "ホルダー1 の＋", "ホルダー2 の＋", "2本を並列にする（左の端）"],
+    ["black", "ホルダー1 の−", "ホルダー2 の−", "2本を並列にする（右の端）"],
+    ["red", "DFR0559 BAT IN ＋", "基板 D25（DFR0559 BAT＋）", "電池の電圧を測る分圧へ（細い線でよい）"],
+    ["orange", "DFR0559 5V（ピン）", "基板 L2（DFR0559 5V）", "CatM のスイッチへ。ピンの上の OFF/ON ジャンパーは ON に"],
+    ["USB ケーブル", "DFR0559 USB OUT（USB-A）", "FireBeetle の USB-C", "FireBeetle の電源。USB-A→USB-C ケーブル（USB-C 側が L 字）"],
+    ["black", "DFR0559 GND（ピン）", "基板 M11（DFR0559 GND）", ""],
 ]
 y = table(s, 60, 1180, LTES_WIRES, [140, 320, 360, 420], "中の線（基板の穴は HPX-Core_LTES_pcb.png）")
 LTES_ROWS = [
@@ -1342,31 +1361,20 @@ LTES_ROWS = [
     ["18650 電池ホルダー 1本用（75×21mm）", "2", "横向きにして上の方へ両面テープで貼る。2個を並列につなぐ"],
     ["DFRobot DFR0559 ソーラーパワーマネージャー 5V（63×33mm）", "1", "右下に縦に置き、四隅を AST3-6B で貼る"],
     ["ユニバーサル基板 6×8cm", "1", "左下に縦に置き、四隅を AST2.5-5B で貼る。FireBeetle・CatM・抵抗をまとめる"],
+    ["M5Stamp CatM 付属の SMA アンテナ・IPEX-SMA ケーブル", "1", "ケースの壁（下）に約6.5mm の穴をあけて SMA を留め、アンテナは外に付ける。穴の大きさは SMA の実物で確かめる"],
     ["USB Type-Cコネクターパネル取付キット", "1", "ケースの壁（取り付けベースの下の方向）に付ける。パネルの入力用"],
     ["ナット入り貼付スペーサー AST3-6B ・ AST2.5-5B", "各4個", "DFR0559 に AST3-6B、基板に AST2.5-5B"],
     ["ソーラーパネル 10W/5V（USB-C 出力）", "1", "ケーブルは切らずに入力の USB-C へ差す"],
+    ["USB ケーブル USB-A → USB-C（短い、USB-C 側が L 字）", "1", "DFR0559 の USB OUT から FireBeetle の USB-C へ。上に電池ホルダーがあるので L 字にする"],
 ]
 y = table(s, 60, y + 60, LTES_ROWS, [520, 70, 650], "部品の使いどころ")
-LTES_NOTES = [
-    "・試作中の図です。実機では確かめていません。取り付けベースの大きさ（110×135mm）は TARO さんの値、",
-    "　ほかの部品の大きさは秋月・DFRobot・M5Stack の値、DFR0559 の端子の位置は写真から描いた目安です。",
-    "・ケース OB13-21-6W の中の高さと、OBP13-21 のねじ穴・リブの位置は未確認です。部品を貼る前に、実物に置いて確かめます。",
-    "・＋LTE-M と HPX-Solar を 1つのケースに入れた版です。Solar から Core へは USB-C ケーブルを使わず、DFR0559 の 5V ピンから直接つなぎます。",
-    "・ファームウェアは HPX-Core v1.25 以降のまま使えます（電池＝IO39、パネル＝IO36 は ＋LTE-M＋HPX-Solar と同じ）。",
-    "　動作設定の「電圧の測り方」で「HPX-Solar」を、動作モードは「ディープスリープ」を選びます。",
-    "・FireBeetle の USB-C は上（18650 ホルダーの側）を向くので、書き込むときは FireBeetle をソケットから抜いて行います。",
-    "・LTE-M のアンテナは付属品を使います（技適）。ケースのふたの内側に貼り、電池や金属からなるべく離します。",
-    "　ケースの中で電波が弱いときは、防水のアンテナ中継（SMA）で外に出す方法もあります（ケースの穴が増えます）。",
-    "・18650 は保護回路付きを使い、2本は同じ銘柄・同じ残量で並列にします。0℃以下では充電しないよう、日陰に置きます。",
-    "・DFR0559 の EN は使いません（5V はずっと出します）。何もつながないとき 5V が出るかは未確認です。",
-]
-notes(s, 60, y + 20, LTES_NOTES)
-s.h = int(y + 20 + 34 + 26 * len(LTES_NOTES) + 40)
+LTES_NOTES = []   # TARO 2026-12-06: 注意は削除
+s.h = int(y + 40)
 s.save("HPX-Core_LTES_layout.svg")
 _full = open(os.path.join(OUT, "HPX-Core_LTES_layout.svg"), encoding="utf-8").read()
 _cut = 1110
 open(os.path.join(OUT, "HPX-Core_LTES_layout_fig.svg"), "w", encoding="utf-8").write(
-    _full.replace(f'width="{s.w}" height="{s.h}" viewBox="0 0 {s.w} {s.h}"', f'width="{s.w}" height="{_cut}" viewBox="0 0 {s.w} {_cut}"', 1))
+    _full.replace(f'width="{s.w}" height="{s.h}" viewBox="0 0 {s.w} {s.h}"', f'width="{FIGW}" height="{_cut}" viewBox="0 0 {FIGW} {_cut}"', 1))
 _n = []
 for l in LTES_NOTES:
     if l.startswith("　") and _n: _n[-1] += l[1:]
