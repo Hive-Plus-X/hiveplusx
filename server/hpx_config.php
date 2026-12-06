@@ -21,7 +21,7 @@ function hpx_settings_groups(): array
     return [
         'look' => 'HPX-note の表示',
         'mail' => 'メール設定',
-        'notify' => 'お知らせの基準',
+        'notify' => 'お知らせの設定',
         'users' => 'アカウントと利用者',
         'cam' => 'HPX-CAM (蜂場カメラ)',
         'line' => 'LINE',
@@ -52,15 +52,15 @@ function hpx_settings_def(): array
         'HPX_SMTP_SECURE' => ['g' => 'mail', 'l' => '暗号化の方法', 't' => 'sel', 'd' => 'tls', 'o' => ['tls' => 'tls (ポート587)', 'ssl' => 'ssl (ポート465)']],
         'HPX_CONTACT_TO' => ['g' => 'mail', 'l' => 'サイトのお問い合わせの送り先', 't' => 'email', 'd' => '', 'hp' => '空なら support@hiveplusx.com。'],
         'HPX_REPORT_TO' => ['g' => 'mail', 'l' => '「作った・使ったレポート」が届いたときの知らせ先', 't' => 'email', 'd' => '', 'hp' => '空ならお問い合わせの送り先。'],
-        // お知らせの基準
-        'HPX_HUB_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-Core から届かないとき', 't' => 'int', 'd' => 3600, 'min' => 600, 'max' => 604800, 'u' => '秒', 'hp' => 'この秒数届かなければ知らせます (3600 = 1時間)。'],
-        'HPX_ALERT_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-F の記録が来ないとき', 't' => 'int', 'd' => 3600, 'min' => 600, 'max' => 604800, 'u' => '秒'],
-        'HPX_SENSOR_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-W・HPX-TH・温湿度計の記録が来ないとき', 't' => 'int', 'd' => 86400, 'min' => 600, 'max' => 604800, 'u' => '秒', 'hp' => '86400 = 24時間。'],
-        'HPX_ALERT_BATT_V' => ['g' => 'notify', 'l' => 'HPX-F の電池電圧がこれ未満', 't' => 'float', 'd' => 2.6, 'min' => 1, 'max' => 5, 'u' => 'V'],
-        'HPX_W_BATT_V' => ['g' => 'notify', 'l' => 'HPX-W の電池電圧がこれ未満', 't' => 'float', 'd' => 2.8, 'min' => 1, 'max' => 5, 'u' => 'V'],
-        'HPX_TH_BATT_V' => ['g' => 'notify', 'l' => 'HPX-TH の電池電圧がこれ未満', 't' => 'float', 'd' => 2.7, 'min' => 1, 'max' => 5, 'u' => 'V'],
-        'HPX_BATT12_WARN_V' => ['g' => 'notify', 'l' => '12V バッテリーの電圧がこれ未満', 't' => 'float', 'd' => 12.0, 'min' => 9, 'max' => 15, 'u' => 'V', 'hp' => '鉛バッテリーで残り半分くらいが 12.0V。'],
-        'HPX_BATT12_OK_V' => ['g' => 'notify', 'l' => '12V バッテリーが戻ったとする電圧', 't' => 'float', 'd' => 12.6, 'min' => 9, 'max' => 15, 'u' => 'V', 'hp' => '知らせたあと、これ以上に戻ったら「戻りました」を知らせます。'],
+        // お知らせの設定 (秒の項目は 'mul' => 60 で画面では分)
+        'HPX_HUB_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-Core から届かないとき', 't' => 'int', 'd' => 3600, 'mul' => 60, 'min' => 10, 'max' => 10080, 'u' => '分', 'hp' => 'この時間届かなければ知らせます (60 分 = 1時間)。'],
+        'HPX_ALERT_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-F の記録ストップのアラート', 't' => 'int', 'd' => 3600, 'mul' => 60, 'min' => 10, 'max' => 10080, 'u' => '分'],
+        'HPX_SENSOR_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-W・HPX-TH・温湿度計の記録ストップのアラート', 't' => 'int', 'd' => 86400, 'mul' => 60, 'min' => 10, 'max' => 10080, 'u' => '分', 'hp' => '1440 分 = 24時間。'],
+        'HPX_ALERT_BATT_V' => ['g' => 'notify', 'l' => 'HPX-F の電池電圧低下アラート', 't' => 'float', 'd' => 2.6, 'min' => 1, 'max' => 5, 'u' => 'V'],
+        'HPX_W_BATT_V' => ['g' => 'notify', 'l' => 'HPX-W の電池電圧低下アラート', 't' => 'float', 'd' => 2.8, 'min' => 1, 'max' => 5, 'u' => 'V'],
+        'HPX_TH_BATT_V' => ['g' => 'notify', 'l' => 'HPX-TH の電池電圧低下アラート', 't' => 'float', 'd' => 2.7, 'min' => 1, 'max' => 5, 'u' => 'V'],
+        'HPX_BATT12_WARN_V' => ['g' => 'notify', 'l' => '12V バッテリーの電圧低下アラート', 't' => 'float', 'd' => 12.0, 'min' => 9, 'max' => 15, 'u' => 'V'],
+        'HPX_BATT12_OK_V' => ['g' => 'notify', 'l' => '12V バッテリー電圧の復帰のお知らせ', 't' => 'float', 'd' => 12.6, 'min' => 9, 'max' => 15, 'u' => 'V', 'hp' => '知らせたあと、これ以上に戻ったら「戻りました」を知らせます。'],
         'HPX_TODO_MAIL_HOUR' => ['g' => 'notify', 'l' => 'タスクのお知らせメールを送る時刻', 't' => 'int', 'd' => 7, 'min' => 0, 'max' => 23, 'u' => '時'],
         // アカウントと利用者
         'HPX_SITE_URL' => ['g' => 'users', 'l' => 'HPX-note の URL', 't' => 'url', 'd' => '', 'hp' => '招待・再設定のメールに書く URL の元 (例 https://hiveplusx.com/hpx)。空なら開いたページの URL から決めます。'],
@@ -167,6 +167,7 @@ function hpx_st_parse(array $d, string $raw): array
             if ($t === 'int' && (string)(int)$raw !== ltrim($raw, '+')) return [null, '整数を入れてください'];
             if (isset($d['min']) && $v < $d['min']) return [null, $d['min'] . ' 以上にしてください'];
             if (isset($d['max']) && $v > $d['max']) return [null, $d['max'] . ' 以下にしてください'];
+            if (isset($d['mul'])) $v = $v * $d['mul'];   // 画面の単位 (分) → 保存の単位 (秒)
             return [$v, ''];
         case 'bool': return [$raw === '1', ''];
         case 'key': return preg_match('/^[\x21-\x7e]{8,300}$/', $raw) ? [$raw, ''] : [null, '空白のない英数字・記号で入れてください (コピーしたキーをそのまま貼ります)'];
@@ -215,6 +216,7 @@ function hpx_st_show(array $d, $v): string
             foreach ((array)$v as $w => $alts) $ls[] = $w . ' = ' . implode(', ', (array)$alts);
             return implode("\n", $ls);
         default:
+            if (isset($d['mul']) && is_numeric($v)) { $m = $v / $d['mul']; $v = $m == (int)$m ? (int)$m : round($m, 2); }   // 保存の単位 (秒) → 画面の単位 (分)
             $s = is_float($v) ? rtrim(rtrim(sprintf('%.2f', $v), '0'), '.') : (string)$v;
             return $s;
     }
