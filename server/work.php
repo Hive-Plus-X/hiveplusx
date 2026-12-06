@@ -439,7 +439,7 @@ echo '<div id="todo"></div>';
 $open = todo_sort(array_values(array_filter($works['todos'], fn($t) => empty($t['done']) && ($fa === '' || in_array($t['apiary'] ?? '', [$fa, ''], true)))));
 $nt = parse_target($site, (string)($_GET['new_todo'] ?? ''));
 echo '<details id="todo-form"' . ($nt ? ' open' : '') . '><summary><b>＋ タスクを追加</b></summary><div class="card">'
-    . todo_form($nt ? ['apiary' => $nt[0], 'hive' => $nt[1]] : ['apiary' => $fa], $site, $selfUrl([], 'todo')) . '</div></details>';
+    . todo_form($nt ? ['apiary' => $nt[0], 'hive' => $nt[1]] : ['apiary' => $fa], $site, $selfUrl([], 'todo')) . line_hint_html() . '</div></details>';
 // コピー(「コピー」を押したときだけ出す)
 $cp = null;
 foreach ($works['todos'] as $t) if (($t['id'] ?? '') === (string)($_GET['copy'] ?? '')) $cp = $t;
@@ -591,7 +591,7 @@ if ($doneList) {
 // Googleカレンダーへの配信(一方向)。合言葉はアカウントごと
 $icalKey = (string)(account_load($UID)['ical'] ?? '');
 echo '<details id="ical" class="icalset"><summary>📅 タスクをGoogleカレンダーに表示する' . ($icalKey !== '' ? ' <span class="muted">(配信中)</span>' : '') . '</summary><div class="card">'
-    . '<p class="muted" style="margin-top:0">期限のある未完了のタスクが、期限の日の終日予定として出ます。作業記録で足したり完了にしたりすると、カレンダーにも反映されます (Googleの読み込みは数時間〜1日おきなので、すぐには出ません)。カレンダーで動かしても作業記録には戻りません。</p>';
+    . '<p class="muted" style="margin-top:0">期限のある未完了のタスクが、期限の日の終日予定として出ます。作業記録で足したり完了にしたりすると、カレンダーにも反映されます (Googleの読み込みは数時間〜1日おきなので、すぐには出ません)。Googleカレンダーで予定を変更しても、こちらの予定は変更されません。</p>';
 if ($icalKey === '') {
     echo '<form method="post" class="inl">' . csrf_field() . '<input type="hidden" name="act" value="ical_new"><button type="submit">カレンダー用のURLを作る</button></form>';
 } else {
@@ -621,7 +621,7 @@ echo '<div id="log"></div>';
 $nl = parse_target($site, (string)($_GET['new_log'] ?? ''));
 echo '<details id="log-form"' . ($nl ? ' open' : '') . '><summary><b>＋ 作業を記録</b></summary><div class="card">'
     . log_form($nl ? ['apiary' => $nl[0], 'hive' => $nl[1], 'note' => mb_substr((string)($_GET['note'] ?? ''), 0, 200)] : ['apiary' => $fa], $site, $selfUrl([], 'log'))
-    . '</div></details>';
+    . line_hint_html() . '</div></details>';
 
 if ($month === 'all') {   // すべての月: 今月へ戻るボタンと「すべて」
     $curM = date('Y-m', $now);

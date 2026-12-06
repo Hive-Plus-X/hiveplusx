@@ -39,11 +39,7 @@ echo flash_html();
 echo '<style>.st-row{border-top:1px solid #eee;padding:8px 0}.st-row:first-of-type{border-top:0}.st-ch{display:inline-block;font-size:.8em;background:#F2A900;color:#1F2328;border-radius:10px;padding:0 8px;margin-left:6px}'
     . '.st-in input[type=text],.st-in input[type=number],.st-in select,.st-in textarea{max-width:100%}.st-in input[type=text]{width:28em}.st-in textarea{width:100%;min-height:5em}'
     . '.st-toc a{display:inline-block;margin:2px 10px 2px 0}.st-cf{font-size:.85em;color:#777}</style>';
-echo '<div class="card"><p>ここで変えた値は、config.php の値より優先されます。変えた項目には <span class="st-ch">画面で変更</span> の印が付きます。'
-    . '「config.php の値に戻す」にチェックして保存すると、config.php に書いてある値に戻ります。</p>'
-    . '<p class="muted">config.php に残すもの (この画面では変えられません): データの保存先 ($HPX_DATA_DIR)、前の版からの引き継ぎ用の $HPX_TOKEN・$HPX_VIEW_PASSWORD・$HPX_MAIL_TO、時刻の地域、'
-    . (HPX_SECRETS_ON_SCREEN ? '' : 'パスワード・トークン・API キー。') . '</p>'
-    . '<p class="st-toc">';
+echo '<div class="card"><p class="st-toc">';
 foreach ($GROUPS as $g => $gl) echo '<a href="#g_' . $g . '">' . h($gl) . '</a>';
 echo '</p></div>';
 
@@ -52,6 +48,7 @@ foreach ($GROUPS as $g => $gl) {
     $editable = array_filter($items, 'hpx_setting_editable');
     echo '<h2 id="g_' . $g . '">' . h($gl) . '</h2><div class="card form">';
     if ($editable) echo '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="save"><input type="hidden" name="g" value="' . $g . '">';
+    if ($g === 'notify') echo '<p class="muted">アカウントごとの値は、各自のセンサページの「お知らせの設定」(タスクのメールの時刻はマイアカウント) で変えられます。ここは、変えていないアカウントが使う初期値です。</p>';
     echo hpx_settings_rows($g);
     if ($editable) echo '<p><button type="submit">「' . h($gl) . '」を保存</button></p></form>';
     if ($g === 'bear') echo bear_status_html();
@@ -60,8 +57,8 @@ foreach ($GROUPS as $g => $gl) {
             . '<button type="submit">自分 (' . h((string)($ME['email'] ?? '')) . ') にテストメールを送る</button></form> <span class="muted">保存してから押してください。</span>';
     }
     if ($g === 'secret' && !HPX_SECRETS_ON_SCREEN) {
-        echo '<p class="muted">秘密は、管理者のアカウントが乗っ取られたときに漏れないよう、この画面では変えません。サーバーの config.php を直接書き換えてください。</p>';
+        echo '<p class="muted">管理者のアカウントが乗っ取られたときに情報が漏れないよう、これらの項目はこの画面では扱いません。サーバーの config.php を直接書き換えてください。</p>';
     }
     echo '</div>';
 }
-echo '<p><a href="admin.php">← ユーザー管理へ戻る</a></p></body></html>';
+echo '</body></html>';

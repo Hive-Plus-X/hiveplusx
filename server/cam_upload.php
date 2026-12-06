@@ -33,6 +33,7 @@ elseif (isset($_GET['k'])) $tok = (string)$_GET['k'];
 if (!users_exist()) fail(503, 'account setup required');   // カメラはアカウントを作ってから (初期設定の前は受けない)
 $uid = token_uid($tok);
 if ($uid === null) fail(401, 'unauthorized');
+notify_apply($uid);   // 電池電圧低下アラートの値はカメラの持ち主の「お知らせの設定」
 
 $id = strtoupper((string)($_GET['id'] ?? ''));
 if (!cam_id_ok($id)) fail(400, 'invalid id');
@@ -111,15 +112,22 @@ if (!is_file($file)) {
 $name = trim(preg_replace('/[\x00-\x1F\x7F]/u', '', (string)($_GET['name'] ?? '')) ?? '');
 $c = [];
 $hotMsg = '';   // ケースの温度のお知らせ ('hot' = 高くなった、'ok' = 戻った)
+$battMsg = false;   // 電池電圧低下のお知らせ (2026-12-06 TARO)
 $tc = isset($_GET['tc']) && is_numeric($_GET['tc']) ? round((float)$_GET['tc'], 1) : null;
 if ($tc !== null && ($tc < -40 || $tc > 125)) $tc = null;   // チップの温度として変な値は使わない
-cam_update($uid, $id, function (array $x) use (&$c, &$hotMsg, $now, $t, $core, $saved, $name, $info, $dir, $tc) {
+cam_update($uid, $id, function (array $x) use (&$c, &$hotMsg, &$battMsg, $now, $t, $core, $saved, $name, $info, $dir, $tc) {
     $x['last'] = $now;
     $x['shot'] = max((int)($x['shot'] ?? 0), $t);
     $x['n'] = (int)($x['n'] ?? 0) + $saved;
     $x['via'] = $core;
     $x['w'] = (int)$info[0]; $x['h'] = (int)$info[1];   // 写真の大きさ (px)
     if (isset($_GET['bv']) && is_numeric($_GET['bv'])) $x['bv'] = round((float)$_GET['bv'], 2); else unset($x['bv']);
+    // 電池電圧がサーバーの設定「HPX-CAM の電池電圧低下アラート」未満になったら1回知らせる。0.1V 以上戻ったら (電池を替えたら) また知らせられる
+    if (isset($x['bv']) && $x['bv'] > 0) {
+        $bl = (float)($GLOBALS['HPX_CAM_BATT_V'] ?? 4.2);
+        if ($x['bv'] < $bl && empty($x['battq'])) { $x['battq'] = $now; $battMsg = true; }
+        elseif (!empty($x['battq']) && $x['bv'] >= $bl + 0.1) unset($x['battq']);
+    }
     if (isset($_GET['rssi']) && is_numeric($_GET['rssi'])) $x['rssi'] = (int)$_GET['rssi']; else unset($x['rssi']);
     // ファームのビルド番号 (HPX-CAM v1.06 から。106 → カメラのページで「v1.06」)。送ってこない古い版は消す
     if (isset($_GET['fw']) && ctype_digit((string)$_GET['fw']) && (int)$_GET['fw'] > 0 && (int)$_GET['fw'] < 100000) $x['fw'] = (int)$_GET['fw']; else unset($x['fw']);
@@ -151,7 +159,7 @@ fclose($lock);
 
 // カメラへの返事を先に返して接続を切り (カメラを待たせない)、そのあと前の写真と見くらべる (大きく変わったらお知らせ、hpx_cam_watch.php)
 $out = $reply($saved);
-if (!$saved && $hotMsg === '') { echo $out; exit; }
+if (!$saved && $hotMsg === '' && !$battMsg) { echo $out; exit; }
 ignore_user_abort(true);
 @set_time_limit(120);
 header('Content-Length: ' . strlen($out));
@@ -159,7 +167,7 @@ header('Connection: close');
 echo $out;
 if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
 else { while (ob_get_level() > 0) @ob_end_flush(); flush(); }
-if ($hotMsg !== '') {
+if ($hotMsg !== '' || $battMsg) {
     $nm = cam_name($c, $id);
     $aid = (string)($c['apiary'] ?? '');
     $where = $nm;
@@ -170,9 +178,12 @@ if ($hotMsg !== '') {
             "HPX-CAM のケースの温度が " . $tc . "℃ になりました (知らせる温度 " . cam_hot($c) . "℃ 以上)。\n"
             . "日よけ (ルーフ) や置き場所を確かめてください。温度は起きた直後のカメラのチップの温度で、正確ではない目安です。\n\n"
             . "場所: $where\n時刻: " . date('Y-m-d H:i', $now) . "\nカメラ: " . $url . "\n");
-    else
+    elseif ($hotMsg === 'ok')
         hpx_alert_queue('【HPX】カメラのケースの温度が戻りました (' . $where . ')',
             "HPX-CAM のケースの温度が " . $tc . "℃ に下がりました。\n\n場所: $where\n時刻: " . date('Y-m-d H:i', $now) . "\nカメラ: " . $url . "\n");
+    if ($battMsg)
+        hpx_alert_queue('【HPX】HPX-CAM の電池を交換してください (' . $where . ')',
+            "HPX-CAM の電池電圧が " . number_format((float)$c['bv'], 2) . "V に下がっています。\n電池を交換してください。\n\n場所: $where\n時刻: " . date('Y-m-d H:i', $now) . "\nカメラ: " . $url . "\n");
     hpx_alert_flush(account_site_dir($uid), apiary_alert_to($uid, $aid !== '' ? [$aid] : [], 'device'));
 }
 if ($saved) cam_watch($uid, $id, $dir, $file, $t);

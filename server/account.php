@@ -44,7 +44,17 @@ if (is_post()) {
     }
     if ($act === 'mail_save') {
         $off = array_values(array_filter(array_keys(A_MAIL_KINDS), fn($k) => empty($_POST['mail'][$k])));
-        account_update($UID, function (array $a) use ($off) { $a['mail_off'] = $off; return $a; });
+        // タスクのお知らせメールを送る時刻 (人ごと、2026-12-06 TARO。サーバーの設定と同じなら保存しない)
+        $th = isset($_POST['todo_hour']) && ctype_digit((string)$_POST['todo_hour']) ? max(0, min(23, (int)$_POST['todo_hour'])) : null;
+        account_update($UID, function (array $a) use ($off, $th) {
+            $a['mail_off'] = $off;
+            if ($th !== null) {
+                $n = (array)($a['ncfg'] ?? []);
+                if ($th === (int)notify_base('HPX_TODO_MAIL_HOUR')) unset($n['HPX_TODO_MAIL_HOUR']); else $n['HPX_TODO_MAIL_HOUR'] = $th;
+                if ($n) $a['ncfg'] = $n; else unset($a['ncfg']);
+            }
+            return $a;
+        });
         redirect('account.php#mail', $off === [] ? 'お知らせメールを、すべて受け取るようにしました。'
             : (count($off) === count(A_MAIL_KINDS) ? 'お知らせメールを、すべて止めました。' : '「' . implode('」「', array_map(fn($k) => A_MAIL_KINDS[$k][0], $off)) . '」のメールを止めました。'));
     }
@@ -137,6 +147,10 @@ foreach (A_MAIL_KINDS as $k => [$label, $desc]) {
     echo '<p><label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" name="mail[' . h($k) . ']" value="1"' . (in_array($k, $off, true) ? '' : ' checked') . '> '
         . h($label) . '</label> <span class="muted">' . h($desc) . '</span></p>';
 }
+$th = (int)notify_v($UID, 'HPX_TODO_MAIL_HOUR');
+echo '<p><label>タスクのお知らせメールを送る時刻</label><select name="todo_hour">';
+for ($v = 0; $v <= 23; $v++) echo '<option value="' . $v . '"' . ($v === $th ? ' selected' : '') . '>' . $v . '時</option>';
+echo '</select> <span class="muted">(この時刻を過ぎた最初の確認で送ります)</span></p>';
 echo ($off !== [] && count($off) === count(A_MAIL_KINDS) ? '<p class="ng">いまは、お知らせメールがすべて止まっています。電柵の電圧低下にも気づけないので、ご注意ください。</p>' : '')
     . '<button type="submit">保存</button></form></div>';
 
@@ -255,18 +269,15 @@ if (line_on()) {
 }
 
 $token = (string)($acct['token'] ?? '');
-echo '<h2 id="token">HPX-Core の接続 (機器用トークン)</h2><div class="card form">'
-    . '<p>HPX-Core の管理画面「動作設定」に、次の2つを入れてください。届いた記録はこのアカウントに保存され、センサページに出ます。</p>'
-    . '<details><summary>送信先のURLを表示する</summary><p><input type="text" readonly value="' . h(site_url('')) . '" onclick="this.select()"></p>'
-    . '<p class="muted">HPX-Core (v1.42 から)・HPX-CAM は、この URL を入れれば送り先のファイル名 (receive.php・cam_upload.php) を自動で補います。'
-    . 'HPX-Core v1.41 までは、最後に receive.php を付けた <code>' . h(site_url('receive.php')) . '</code> を入れてください。</p></details>'
-    . '<details><summary>送信先のトークンを表示する</summary><p><input type="text" readonly value="' . h($token) . '" onclick="this.select()"></p>'
+echo '<h2 id="token">HPX-Core・HPX-CAM の初期設定</h2><div class="card form">'
+    . '<p>HPX-Core をこのアカウントに紐づけるために、HPX-Coreの管理画面「動作設定」で、次の2つを入れてください。</p>'
+    . '<details><summary>送信先サーバーのURL</summary><p><input type="text" readonly value="' . h(site_url('')) . '" onclick="this.select()"></p></details>'
+    . '<details><summary>このアカウントと紐づけるための個人専用トークン</summary><p><input type="text" readonly value="' . h($token) . '" onclick="this.select()"></p>'
     . '<p class="muted">このトークンを知っている人は、このアカウントに記録を送れます。人に見せないでください。'
     . ($token !== '' && !empty($acct['token_at']) ? ' (' . h(date('Y-m-d H:i', (int)$acct['token_at'])) . ' に作成)' : '') . '</p></details>'
-    . '<p class="muted">ファームウェアの自動更新は、HPX-Core (v1.41 から)・HPX-CAM (v1.09 から) の管理画面「動作設定」の「ファームウェアを自動更新する」にチェックするだけです。確認先は送信先のURLから自動で決まります。HPX-CAM の送信先のURLとトークンも、HPX-Core と同じものを入れます。</p>'
     . '<p class="muted">このアカウントの HPX-Core: ' . $hubCount . ' 台' . ((int)($HPX_MAX_HUBS ?? 0) > 0 && empty($ME['admin']) ? ' (' . (int)$HPX_MAX_HUBS . ' 台まで)' : '') . '</p>'
-    . '<details><summary>トークンを作り直す</summary><div class="card danger"><p>今のトークンは使えなくなります。つないでいるすべての HPX-Core に、新しいトークンを入れ直してください。'
-    . '入れ直すまでの記録は HPX-Core に貯まり、入れ直した後に送られます。</p>'
+    . '<details><summary>トークンを作り直す</summary><div class="card danger"><p>今のトークンは使えなくなります。すべての HPX-CoreとHPX-CAM に、新しいトークンを入れ直してください。<br>'
+    . '入れ直すまでの記録は HPX-Core やHPX-CAMに保存され（数日分）、入れ直した後に送られます。</p>'
     . '<form method="post" onsubmit="return window.confirm(\'機器用トークンを作り直します。よろしいですか?\')">' . csrf_field()
     . '<input type="hidden" name="act" value="token_new"><button type="submit">作り直す</button></form></div></details></div>';
 // データの利用への同意 (登録のときにチェックする。前からのアカウントはここで同意する)
@@ -281,15 +292,26 @@ echo '<h2 id="export">データ一括ダウンロード</h2><div class="card for
     . '<form method="post" action="export.php">' . csrf_field()
     . '<p>センサの記録: <label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><input type="radio" name="sensor" value="fixed" checked> 定時記録データ</label>'
     . '<label style="display:inline-flex;align-items:center;gap:4px"><input type="radio" name="sensor" value="all"> 全データ</label><br>'
-    . '<span class="muted">定時記録データは、HPX-Core の保存間隔 (15分など) ごとに必ず1行で、記録が無い時刻は日時だけです。全データは、入れ直した時や「今すぐ記録」の分も含むすべての記録を、電池や電波も付けて1件1行で出します。</span></p>'
+    . '<span class="muted">※センサ設定ページのデータダウンロードはセンサごとのデータをダウンロードしますが、ここではすべてのセンサのデータがダウンロードされます。</span></p>'
     . '<p><label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" name="photos" value="1"> 写真も入れる (蜂場とメモの写真。ファイルが大きくなります)</label></p>'
     . '<p><button type="submit">データ一括ダウンロード</button></p></form></div>';
 
 // バックアップと復元(backup.php)
+// 復元で送れるファイルの大きさの上限 (サーバーの upload_max_filesize と post_max_size の小さいほう) を「5MB」のように
+function ini_size_text(): string
+{
+    $b = function (string $v): int { $v = trim($v); $n = (int)$v; $u = strtoupper(substr($v, -1));
+        return $u === 'G' ? $n * 1073741824 : ($u === 'M' ? $n * 1048576 : ($u === 'K' ? $n * 1024 : $n)); };
+    $l = array_filter([$b((string)ini_get('upload_max_filesize')), $b((string)ini_get('post_max_size'))]);
+    if (!$l) return '上限';
+    $m = min($l) / 1048576;
+    return ($m >= 10 ? (string)round($m) : rtrim(rtrim(number_format($m, 1), '0'), '.')) . 'MB';
+}
 $bf = account_dir($UID) . '/backup_before/site';
 echo '<h2 id="backup">バックアップと復元</h2><div class="card form">'
-    . '<p class="muted">自分の蜂場・巣箱・メモ・タスク・作業記録と、タグなどのカスタマイズ、お知らせメールの設定を1つのファイル (hpx_backup_….zip) にまとめます。'
-    . 'あとでこのファイルを選んで「復元する」を押すと、その時の状態に戻せます。上の CSV とちがい、HPX-Server に戻すためのファイルです (Excel では見られません)。</p>'
+    . '<p class="muted">このアカウントの設定を1つのファイル (hpx_backup_….zip) にまとめます。<br>'
+    . 'あとでこのファイルを選んで「復元する」を押すと、その時の状態に戻せます。<br>'
+    . 'ファイルサイズが' . h(ini_size_text()) . 'を超えると復元できなくなるので、その場合は写真やデータを含めずにバックアップファイルを作成してください（写真とデータは上記のデータ一括ダウンロードで別途保存してください）。</p>'
     . '<form method="post" action="backup.php">' . csrf_field() . '<input type="hidden" name="act" value="download">'
     . '<p><label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" name="photos" value="1" checked> 写真も入れる</label><br>'
     . '<label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" name="hubs" value="1" checked> センサの記録も入れる (自分の HPX-Core の全期間。ファイルが大きくなります)</label></p>'

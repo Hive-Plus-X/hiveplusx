@@ -20,13 +20,13 @@ function hpx_settings_groups(): array
 {
     return [
         'look' => 'HPX-note の表示',
-        'mail' => 'メールの送信',
-        'notify' => 'お知らせの基準',
-        'users' => 'アカウントと利用者',
-        'cam' => 'HPX-CAM (蜂場カメラ)',
-        'line' => 'LINE',
-        'bear' => 'クマの出没情報 (くまっぷ)',
-        'ai' => 'AIメモ・記録',
+        'mail' => 'メール設定',
+        'notify' => 'お知らせの初期値',
+        'users' => 'アカウントデータの設定',
+        'cam' => 'HPX-CAM設定',
+        'line' => 'LINE設定',
+        'bear' => 'くまっぷ連携設定',
+        'ai' => 'AI設定',
         'help' => '情報サイトの AI ヘルプ',      // 情報サイトの管理ページ (report_admin.php) で変える
         'demo' => 'デモ用アカウント',            // 同上
         'secret' => 'パスワード・トークン・API キー (秘密)',
@@ -43,30 +43,31 @@ function hpx_settings_def(): array
     $ai = ['claude-opus-5-5' => 'Opus 5.5 (いちばん正確・高い)', 'claude-sonnet-5-5' => 'Sonnet 5.5 (中くらい)', 'claude-haiku-5-5' => 'Haiku 5.5 (いちばん安い)'];
     return [
         // 表示
-        'HPX_ORG_NAME' => ['g' => 'look', 'l' => 'このサーバーを運営する組織名・団体名', 't' => 'str', 'd' => '', 'len' => 12, 'zen' => 8, 'han' => 12, 'hp' => '入れると、上のバーのロゴの横に「× 組織名」と出ます (誰が導入したサーバーかわかるように)。空なら出しません。全角なら8文字、半角の英数字なら12文字まで (混ぜてもよく、全角2文字が半角3文字ぶんです)。'],
+        'HPX_ORG_NAME' => ['g' => 'look', 'l' => 'このサーバーを運営する組織名・団体名', 't' => 'str', 'd' => '', 'len' => 12, 'zen' => 8, 'han' => 12, 'hp' => '入力すると、HPX-noteのタイトルバーのロゴの横に「× 組織名」と出ます。', 'hpimg' => 'img/org_name_sample.png', 'hp2' => '全角8文字、半角英数字12文字が上限'],
         // メール
-        'HPX_SMTP_USER' => ['g' => 'mail', 'l' => 'メールサーバーのログイン名 (ユーザー名)', 't' => 'str', 'd' => '', 'hp' => '送信に使うメールアカウントのログイン名。ふつうはそのメールアドレスです (Gmail なら xxx@gmail.com)。パスワードは config.php の $HPX_SMTP_PASS に書きます。'],
-        'HPX_MAIL_FROM' => ['g' => 'mail', 'l' => '送り元のメールアドレス (差出人)', 't' => 'email', 'd' => '', 'hp' => '受け取った人に見える差出人。空ならログイン名を使うので、ふつうは空のままで大丈夫です (Gmail ではログイン名と違うアドレスにしても、ログイン名に書き換えられます)。'],
-        'HPX_SMTP_HOST' => ['g' => 'mail', 'l' => 'メールサーバー (SMTP サーバー)', 't' => 'str', 'd' => 'smtp.gmail.com', 'hp' => 'メールの会社の案内の「送信サーバー」「SMTP サーバー」。Gmail なら smtp.gmail.com、さくらのメールなら 初期ドメイン (例 xxx.sakura.ne.jp)。'],
-        'HPX_SMTP_PORT' => ['g' => 'mail', 'l' => 'SMTP のポート番号', 't' => 'int', 'd' => 587, 'min' => 1, 'max' => 65535, 'hp' => 'ふつうは 587 (暗号化は tls)。465 のときは暗号化を ssl にします。'],
+        'HPX_SMTP_USER' => ['g' => 'mail', 'l' => '送信用メールサーバーのログイン名', 't' => 'str', 'd' => '', 'hp' => 'お知らせやアラート送信に使うメールアカウントのログイン名。'],
+        'HPX_MAIL_FROM' => ['g' => 'mail', 'l' => '差出人メールアドレス', 't' => 'email', 'd' => '', 'hp' => '受け取った人に見える差出人。未入力ならログイン名が使われます。'],
+        'HPX_SMTP_HOST' => ['g' => 'mail', 'l' => '送信メールサーバー (SMTP サーバー)', 't' => 'str', 'd' => 'smtp.gmail.com', 'hp' => 'Gmail なら smtp.gmail.com、さくらのメールなら 初期ドメイン (例 xxx.sakura.ne.jp)。'],
+        // SMTP のポート番号は画面に出さない (2026-12-05 TARO): 暗号化の方法で決まる (tls = 587、ssl = 465)。ほかの番号が要るときだけ config.php に $HPX_SMTP_PORT を書く
         'HPX_SMTP_SECURE' => ['g' => 'mail', 'l' => '暗号化の方法', 't' => 'sel', 'd' => 'tls', 'o' => ['tls' => 'tls (ポート587)', 'ssl' => 'ssl (ポート465)']],
         'HPX_CONTACT_TO' => ['g' => 'mail', 'l' => 'サイトのお問い合わせの送り先', 't' => 'email', 'd' => '', 'hp' => '空なら support@hiveplusx.com。'],
         'HPX_REPORT_TO' => ['g' => 'mail', 'l' => '「作った・使ったレポート」が届いたときの知らせ先', 't' => 'email', 'd' => '', 'hp' => '空ならお問い合わせの送り先。'],
-        // お知らせの基準
-        'HPX_HUB_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-Core から届かないとき', 't' => 'int', 'd' => 3600, 'min' => 600, 'max' => 604800, 'u' => '秒', 'hp' => 'この秒数届かなければ知らせます (3600 = 1時間)。'],
-        'HPX_ALERT_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-F の記録が来ないとき', 't' => 'int', 'd' => 3600, 'min' => 600, 'max' => 604800, 'u' => '秒'],
-        'HPX_SENSOR_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-W・HPX-TH・温湿度計の記録が来ないとき', 't' => 'int', 'd' => 86400, 'min' => 600, 'max' => 604800, 'u' => '秒', 'hp' => '86400 = 24時間。'],
-        'HPX_ALERT_BATT_V' => ['g' => 'notify', 'l' => 'HPX-F の電池電圧がこれ未満', 't' => 'float', 'd' => 2.6, 'min' => 1, 'max' => 5, 'u' => 'V'],
-        'HPX_W_BATT_V' => ['g' => 'notify', 'l' => 'HPX-W の電池電圧がこれ未満', 't' => 'float', 'd' => 2.8, 'min' => 1, 'max' => 5, 'u' => 'V'],
-        'HPX_TH_BATT_V' => ['g' => 'notify', 'l' => 'HPX-TH の電池電圧がこれ未満', 't' => 'float', 'd' => 2.7, 'min' => 1, 'max' => 5, 'u' => 'V'],
-        'HPX_BATT12_WARN_V' => ['g' => 'notify', 'l' => '12V バッテリーの電圧がこれ未満', 't' => 'float', 'd' => 12.0, 'min' => 9, 'max' => 15, 'u' => 'V', 'hp' => '鉛バッテリーで残り半分くらいが 12.0V。'],
-        'HPX_BATT12_OK_V' => ['g' => 'notify', 'l' => '12V バッテリーが戻ったとする電圧', 't' => 'float', 'd' => 12.6, 'min' => 9, 'max' => 15, 'u' => 'V', 'hp' => '知らせたあと、これ以上に戻ったら「戻りました」を知らせます。'],
+        // お知らせの設定 (秒の項目は 'mul' => 60 で画面では分)
+        'HPX_HUB_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-Core から届かないとき', 't' => 'int', 'd' => 3600, 'mul' => 60, 'min' => 10, 'max' => 10080, 'u' => '分', 'hp' => 'この時間届かなければ知らせます (60 分 = 1時間)。'],
+        'HPX_ALERT_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-F の記録ストップのアラート', 't' => 'int', 'd' => 3600, 'mul' => 60, 'min' => 10, 'max' => 10080, 'u' => '分'],
+        'HPX_SENSOR_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-W・HPX-TH・温湿度計の記録ストップのアラート', 't' => 'int', 'd' => 86400, 'mul' => 60, 'min' => 10, 'max' => 10080, 'u' => '分', 'hp' => '1440 分 = 24時間。'],
+        'HPX_ALERT_BATT_V' => ['g' => 'notify', 'l' => 'HPX-F の電池電圧低下アラート', 't' => 'float', 'd' => 2.6, 'min' => 1, 'max' => 5, 'u' => 'V'],
+        'HPX_W_BATT_V' => ['g' => 'notify', 'l' => 'HPX-W の電池電圧低下アラート', 't' => 'float', 'd' => 2.8, 'min' => 1, 'max' => 5, 'u' => 'V'],
+        'HPX_TH_BATT_V' => ['g' => 'notify', 'l' => 'HPX-TH の電池電圧低下アラート', 't' => 'float', 'd' => 2.7, 'min' => 1, 'max' => 5, 'u' => 'V'],
+        'HPX_CAM_BATT_V' => ['g' => 'notify', 'l' => 'HPX-CAM の電池電圧低下アラート', 't' => 'float', 'd' => 4.2, 'min' => 3, 'max' => 6, 'u' => 'V'],
+        'HPX_BATT12_WARN_V' => ['g' => 'notify', 'l' => '12V バッテリーの電圧低下アラート', 't' => 'float', 'd' => 12.0, 'min' => 9, 'max' => 15, 'u' => 'V'],
+        'HPX_BATT12_OK_V' => ['g' => 'notify', 'l' => '12V バッテリー電圧の復帰のお知らせ', 't' => 'float', 'd' => 12.6, 'min' => 9, 'max' => 15, 'u' => 'V', 'hp' => '知らせたあと、これ以上に戻ったら「戻りました」を知らせます。'],
         'HPX_TODO_MAIL_HOUR' => ['g' => 'notify', 'l' => 'タスクのお知らせメールを送る時刻', 't' => 'int', 'd' => 7, 'min' => 0, 'max' => 23, 'u' => '時'],
         // アカウントと利用者
-        'HPX_SITE_URL' => ['g' => 'users', 'l' => 'HPX-note の URL', 't' => 'url', 'd' => '', 'hp' => '招待・再設定のメールに書く URL の元 (例 https://hiveplusx.com/hpx)。空なら開いたページの URL から決めます。'],
+        // HPX-note の URL (メールのリンクの元) は画面に出さない (2026-12-06 TARO: 開いたページ・機器の送り先から自動で決まる)。要るときだけ config.php に $HPX_SITE_URL
         'HPX_MAX_HUBS' => ['g' => 'users', 'l' => '1つのアカウントにつなげる HPX-Core の台数', 't' => 'int', 'd' => 5, 'min' => 0, 'max' => 1000, 'u' => '台', 'hp' => '0 なら無制限。サーバー管理者はいつも無制限。'],
         'HPX_MAX_CAMS' => ['g' => 'users', 'l' => '1つのアカウントにつなげるカメラの台数', 't' => 'int', 'd' => 5, 'min' => 0, 'max' => 1000, 'u' => '台', 'hp' => '0 なら無制限。'],
-        'HPX_CONSENT_TEXT' => ['g' => 'users', 'l' => '登録のときに同意してもらう「データの利用」の文', 't' => 'text', 'd' => '', 'hp' => '空なら決まった文。'],
+        'HPX_CONSENT_TEXT' => ['g' => 'users', 'l' => '登録のときに同意してもらう「データの利用」の文', 't' => 'text', 'd' => '', 'hp' => '空なら初期定型文。', 'hp2' => defined('A_CONSENT_DEFAULT') ? A_CONSENT_DEFAULT : ''],
         'HPX_TERMS_URL' => ['g' => 'users', 'l' => '利用規約のページの URL', 't' => 'url', 'd' => '', 'hp' => '空なら同意の文にリンクを付けません。'],
         'HPX_EXPORT_REMIND_DAYS' => ['g' => 'users', 'l' => 'サーバー管理者に全データのダウンロードを促すまで', 't' => 'int', 'd' => 30, 'min' => 0, 'max' => 3650, 'u' => '日', 'hp' => '0 なら知らせません。'],
         'HPX_USER_DL_REMIND_DAYS' => ['g' => 'users', 'l' => '利用者に自分のデータのダウンロードを促すまで', 't' => 'int', 'd' => 90, 'min' => 0, 'max' => 3650, 'u' => '日', 'hp' => '0 なら知らせません。'],
@@ -74,11 +75,11 @@ function hpx_settings_def(): array
         'HPX_CAM_KEEP_DAYS' => ['g' => 'cam', 'l' => '写真を残す日数', 't' => 'int', 'd' => 365, 'min' => 0, 'max' => 36500, 'u' => '日', 'hp' => 'これより古い日の写真は自動で消します (0 なら消さない)。カメラ1台で1年 約2GB。'],
         'HPX_CAM_AI_MODEL' => ['g' => 'cam', 'l' => '大きな変化を確かめる AI のモデル', 't' => 'sel', 'd' => 'claude-haiku-5-5', 'o' => $ai, 'hp' => 'Haiku で1回 約0.05円、Sonnet で 約1円。'],
         'HPX_CAM_AI_DAY_MAX' => ['g' => 'cam', 'l' => '1台・1日に AI に聞く回数の上限', 't' => 'int', 'd' => 20, 'min' => 0, 'max' => 1000, 'u' => '回', 'hp' => '0 なら上限なし。'],
-        'HPX_CAM_QUIET_MIN' => ['g' => 'cam', 'l' => '知らせたあと、同じカメラで知らせない時間', 't' => 'int', 'd' => 180, 'min' => 0, 'max' => 10080, 'u' => '分'],
+        // 知らせたあと同じカメラで知らせない時間は、カメラの設定ページでカメラごとに (2026-12-06 TARO、hpx_cam.php の cam_quiet)
         // LINE
         'HPX_LINE_ADD_URL' => ['g' => 'line', 'l' => '友だち追加の URL', 't' => 'url', 'd' => '', 'hp' => '例 https://line.me/R/ti/p/@222xdxtk。マイアカウントの LINE 連携の説明に出します。'],
-        // クマの出没情報 (くまっぷ)
-        'HPX_KUMAP_KEY' => ['g' => 'bear', 'l' => 'くまっぷの API キー', 't' => 'key', 'd' => '', 'hp' => 'くまっぷと契約し、テナント設定ページで権限「points:read」(読むだけ) のキーを作って貼ります (kumap_tk__ で始まる)。入れたキーは末尾4文字だけ出します。変えるときだけ入れて、空のまま保存すると今のキーのままです。空ならこの機能は出ません。読むだけのキーなので、ほかの秘密と違い画面で入れられます。'],
+        // くまっぷ連携設定
+        'HPX_KUMAP_KEY' => ['g' => 'bear', 'l' => 'くまっぷの API キー', 't' => 'key', 'd' => '', 'hp' => 'くまっぷと契約し、テナント設定ページで権限「points:read」(読むだけ) のキーを作って貼ります (kumap_tk__ で始まる)。'],
         'HPX_BEAR_BLINK_DAYS' => ['g' => 'bear', 'l' => '新しい情報のあと、熊のマークを点滅させる日数', 't' => 'int', 'd' => 7, 'min' => 0, 'max' => 365, 'u' => '日'],
         'HPX_KUMAP_API' => ['g' => 'bear', 'l' => 'くまっぷ API の URL', 't' => 'url', 'd' => '', 'hp' => '空なら決まった URL。くまっぷから変更の案内があったときだけ入れます。'],
         'HPX_KUMAP_WEB' => ['g' => 'bear', 'l' => 'くまっぷの画面の URL (お知らせのリンク)', 't' => 'url', 'd' => '', 'hp' => '空なら https://kumap-xenon.web.app'],
@@ -107,8 +108,8 @@ function hpx_settings_def(): array
         'HPX_REPORT_ADMIN_PW' => ['g' => 'site_secret', 'l' => '「作った・使ったレポート」の管理ページのパスワード', 't' => 'secret', 'd' => ''],
         'HPX_LINE_TOKEN' => ['g' => 'secret', 'l' => 'LINE のチャネルアクセストークン', 't' => 'secret', 'd' => ''],
         'HPX_LINE_SECRET' => ['g' => 'secret', 'l' => 'LINE のチャネルシークレット', 't' => 'secret', 'd' => ''],
-        'HPX_AI_KEY' => ['g' => 'secret', 'l' => 'Claude の API キー (AIメモ・記録)', 't' => 'secret', 'd' => ''],
-        'HPX_CAM_AI_KEY' => ['g' => 'secret', 'l' => 'Claude の API キー (カメラ。空なら AIメモのキー)', 't' => 'secret', 'd' => ''],
+        'HPX_AI_KEY' => ['g' => 'secret', 'l' => 'Claude の API キー (AIメモ・記録・カメラ)', 't' => 'secret', 'd' => ''],
+        // カメラ用の $HPX_CAM_AI_KEY は画面に出さない (2026-12-06 TARO: 同じキーを使う)。config.php に書けば今までどおりカメラだけ別のキー
         'HPX_HELP_KEY' => ['g' => 'site_secret', 'l' => 'Claude の API キー (AI ヘルプ。空なら AIメモのキー)', 't' => 'secret', 'd' => ''],
         'HPX_HELP_GITHUB_TOKEN' => ['g' => 'site_secret', 'l' => 'GitHub の読み取り用トークン (非公開リポジトリのときだけ)', 't' => 'secret', 'd' => ''],
     ];
@@ -167,6 +168,7 @@ function hpx_st_parse(array $d, string $raw): array
             if ($t === 'int' && (string)(int)$raw !== ltrim($raw, '+')) return [null, '整数を入れてください'];
             if (isset($d['min']) && $v < $d['min']) return [null, $d['min'] . ' 以上にしてください'];
             if (isset($d['max']) && $v > $d['max']) return [null, $d['max'] . ' 以下にしてください'];
+            if (isset($d['mul'])) $v = $v * $d['mul'];   // 画面の単位 (分) → 保存の単位 (秒)
             return [$v, ''];
         case 'bool': return [$raw === '1', ''];
         case 'key': return preg_match('/^[\x21-\x7e]{8,300}$/', $raw) ? [$raw, ''] : [null, '空白のない英数字・記号で入れてください (コピーしたキーをそのまま貼ります)'];
@@ -215,6 +217,7 @@ function hpx_st_show(array $d, $v): string
             foreach ((array)$v as $w => $alts) $ls[] = $w . ' = ' . implode(', ', (array)$alts);
             return implode("\n", $ls);
         default:
+            if (isset($d['mul']) && is_numeric($v)) { $m = $v / $d['mul']; $v = $m == (int)$m ? (int)$m : round($m, 2); }   // 保存の単位 (秒) → 画面の単位 (分)
             $s = is_float($v) ? rtrim(rtrim(sprintf('%.2f', $v), '0'), '.') : (string)$v;
             return $s;
     }
@@ -306,11 +309,12 @@ function hpx_settings_rows(string $g): string
             default:
                 $o .= '<input type="text"' . $id . ' name="' . $name . '" value="' . hpx_h(hpx_st_show($d, $cur)) . '"' . ($d['t'] === 'email' ? ' inputmode="email"' : ($d['t'] === 'url' ? ' inputmode="url"' : '')) . (isset($d['len']) ? ' maxlength="' . (int)$d['len'] . '"' : '') . '>';
         }
-        if (!empty($d['hp'])) $o .= '<div class="muted">' . hpx_h($d['hp']) . '</div>';
-        $cfgShow = hpx_st_show($d, $cfg);
-        $o .= '<div class="st-cf">config.php の値: ' . ($cfgShow === '' ? '(空)' : hpx_h(mb_strimwidth(str_replace("\n", ' / ', $cfgShow), 0, 80, '…')))
-            . ($changed ? ' <label style="display:inline-flex;align-items:center;gap:4px;margin-left:8px"><input type="checkbox" name="reset[' . $k . ']" value="1"> config.php の値に戻す</label>' : '')
-            . '</div></div>';
+        if (!empty($d['hp'])) $o .= '<div class="muted">' . hpx_h($d['hp'])
+            . (!empty($d['hpimg']) ? '<br><img src="' . hpx_h($d['hpimg']) . '" alt="見本" style="display:block;max-width:100%;height:auto;margin:4px 0">' : '')
+            . (!empty($d['hp2']) ? (empty($d['hpimg']) ? '<br>' : '') . hpx_h($d['hp2']) : '') . '</div>';
+        // 「config.php の値」は出さない (2026-12-05 TARO: 配布する config.php にはこの画面の項目を書かないため)。画面で変えた項目だけ、初期値 (config.php に書いてあればその値) に戻すチェックを出す
+        if ($changed) $o .= '<div class="st-cf"><label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" name="reset[' . $k . ']" value="1"> ' . ($d['t'] === 'key' ? 'キーを消す (この機能を止める)' : '初期値に戻す') . '</label></div>';
+        $o .= '</div>';
     }
     return $o;
 }

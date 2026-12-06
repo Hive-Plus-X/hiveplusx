@@ -213,12 +213,49 @@ function account_hubs_dir(string $uid): string { return account_dir($uid) . '/hu
 function account_load(string $uid): array { return json_load(account_dir($uid) . '/account.json'); }
 function account_update(string $uid, callable $fn): bool { return json_update(account_dir($uid) . '/account.json', $fn); }
 
+// ---- お知らせの設定 (アカウントごと、2026-12-06 TARO) ----
+//   記録ストップ・電圧低下のアラートの値は、機器 (HPX-Core・センサ・カメラ) の持ち主のアカウントの値で判定する。
+//   センサページの「お知らせの設定」で保存 (account.json の ncfg)。保存していない項目はサーバーの設定の値 (= 初期値)。
+//   タスクのお知らせメールの時刻は人ごと (マイアカウント)。共有蜂場のメンバーにも、持ち主の値で判定したお知らせが届く
+const NOTIFY_KEYS = ['HPX_HUB_MISSING_S', 'HPX_ALERT_MISSING_S', 'HPX_SENSOR_MISSING_S', 'HPX_ALERT_BATT_V', 'HPX_W_BATT_V', 'HPX_TH_BATT_V',
+    'HPX_CAM_BATT_V', 'HPX_BATT12_WARN_V', 'HPX_BATT12_OK_V', 'HPX_TODO_MAIL_HOUR'];
+// サーバーの設定の値 (アカウントが決めていないときの値)
+function notify_base(string $k)
+{
+    if (!isset($GLOBALS['HPX_NOTIFY_BASE'])) {
+        $b = [];
+        foreach (NOTIFY_KEYS as $kk) $b[$kk] = $GLOBALS[$kk] ?? (hpx_settings_def()[$kk]['d'] ?? null);
+        $GLOBALS['HPX_NOTIFY_BASE'] = $b;
+    }
+    return $GLOBALS['HPX_NOTIFY_BASE'][$k] ?? null;
+}
+// アカウントが保存した値だけ (無ければ空)
+function notify_saved(string $uid): array
+{
+    static $cache = [];
+    if ($uid === '' || !is_uid($uid)) return [];
+    if (!isset($cache[$uid])) { $c = account_load($uid)['ncfg'] ?? []; $cache[$uid] = is_array($c) ? $c : []; }
+    return $cache[$uid];
+}
+// アカウント $uid で使う値
+function notify_v(string $uid, string $k)
+{
+    $c = notify_saved($uid);
+    if (isset($c[$k]) && is_numeric($c[$k])) return hpx_settings_def()[$k]['t'] === 'int' ? (int)$c[$k] : (float)$c[$k];
+    return notify_base($k);
+}
+// その持ち主の値を $HPX_... に入れる (receive.php・hpx_cron.php・cam_upload.php・sensor.php で、1人の機器を見るとき)
+function notify_apply(string $uid): void
+{
+    foreach (NOTIFY_KEYS as $k) { notify_base($k); $GLOBALS[$k] = notify_v($uid, $k); }
+}
+
 // お知らせメールの種類。マイアカウントで種類ごとにオン/オフできる(account.json の mail_off に、止めた種類を入れる)
 //   招待・パスワード再設定・メールアドレスの確認・チームに追加された、などの手続きのメールは止められない
 const A_MAIL_KINDS = [
     'device' => ['機器の警報', '電柵の電圧低下、HPX-Core やセンサから届かない、電池の交換'],
     'hive' => ['巣箱の警報', '重量・温度が設定した範囲を超えた'],
-    'task' => ['タスクのお知らせ', '期限の前日・当日・期限切れのタスク (毎朝1通)'],
+    'task' => ['タスクのお知らせ', '期限の前日・当日・期限切れのタスク (1日1通、下の時刻に)'],
     'bear' => ['クマの出没情報', '蜂場から5km以内で、くまっぷに新しい情報が載った (くまっぷを使うサーバーだけ)'],
     'camera' => ['カメラの変化', 'HPX-CAM の写真がそれまでと大きく変わった (巣箱が倒れた、人が来た、など)'],
 ];
@@ -406,7 +443,7 @@ function signup_mode(): string
 //   文は config.php の $HPX_CONSENT_TEXT で変えられる。$HPX_TERMS_URL があれば「利用規約」のリンクを付ける
 // ====================================================================
 
-const A_CONSENT_DEFAULT = 'このサーバーの管理者が、私のデータ (蜂場・巣箱・メモ・作業記録・センサの記録など) をダウンロードし、研究や養蜂の改善などに利用することに同意します。';
+const A_CONSENT_DEFAULT = 'このサーバーの管理者が、私のデータ (蜂場・巣箱・メモ・作業記録・センサの記録など) をダウンロードし、研究や養蜂の改善などに利用することに同意します。個人名や連絡先、メールアドレス、蜂場の位置などが公表されることはありません。';
 function consent_text(): string
 {
     global $HPX_CONSENT_TEXT;
@@ -1089,11 +1126,10 @@ function chart_tip_js(): string
 JS;
 }
 
-// 重量センサが巣箱全体を乗せる置き方か。センサページで選んだ置き方 (weight_cal.json の place = full / side) があればそれ、
-//   無ければ機種で決める。BroodMinder の重量計はどれも巣箱全体の重さを送ってくる (TARO 2026-11-21 実機確認) ので2倍にしない
+// 重量センサが巣箱全体の重さを送ってくる重量計か (機種で決める)。BroodMinder の重量計はどれも (片側に置く W5 も、両側の W4 なども)
+//   巣箱全体の重さを送ってくる (TARO 2026-11-21 実機確認) ので、1台なら2倍にしない・2台以上なら半分にして足す (hive_kg)。
+//   センサページの「置き方」は 2026-12-05 TARO 決定で廃止 (weight_cal.json に残っている place は使わない)
 function w_full_place(?array $c): bool
 {
-    $pl = (string)($c['place'] ?? '');
-    if ($pl === 'full' || $pl === 'side') return $pl === 'full';
     return !empty($c['full_hive']) || ($c['src'] ?? '') === 'BroodMinder';
 }

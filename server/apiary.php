@@ -212,10 +212,10 @@ function apiary_form(array $a, string $id, array $hubs, array $sensors, array $s
         . '<p><label>緯度・経度 (「地図で選ぶ」を押して地図上の蜂場の場所を押すと入ります。Googleマップでコピーした「35.6812, 139.7671」などを貼り付けてもかまいません)</label>'
         . '<input type="text" name="map_q" placeholder="35.6812, 139.7671" value="' . h((string)($a['map_q'] ?? '')) . '" oninput="mapPickSync(this)">'
         . ' <button type="button" onclick="mapPick(this)" data-c="' . h($pickC) . '">🗺 地図で選ぶ</button></p>'
-        . '<p><label>天気予報のページ (空でもかまいません。Yahoo!天気・tenki.jp など好きな天気予報サービスで蜂場のある場所のページを開き、その URL を貼り付けると、天気予報のイラストを押したときにそのページが開きます。空なら Yahoo!天気の雨雲レーダーが蜂場の場所で開きます)</label>'
+        . '<p><label>天気予報マークをクリックしたときに開くページ。空の場合は Yahoo!天気の雨雲レーダーが開きます。</label>'
         . '<input type="url" name="wx_url" maxlength="500" placeholder="https://..." value="' . h((string)($a['wx_url'] ?? '')) . '"></p>'
         . '<p><label>蜂場の写真</label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" onchange="shrinkPhoto(this)">'
-        . (($a['photo'] ?? '') !== '' ? ' <label style="display:inline"><input type="checkbox" name="photo_del" value="1"> 写真を外す</label>' : '') . '</p>'
+        . (($a['photo'] ?? '') !== '' ? '<br><label style="display:inline"><input type="checkbox" name="photo_del" value="1"> 写真を外す</label>' : '') . '</p>'
         . '<p><label>巣箱数 (空なら巣箱ページで登録した巣箱の数を出す)</label><input type="number" name="hive_count" min="0" max="9999" value="'
             . h(isset($a['hive_count']) ? (string)(int)$a['hive_count'] : '') . '"> 群</p>'
         . '<p><label>地主・連絡先</label><input type="text" name="owner" value="' . h((string)($a['owner'] ?? '')) . '"></p>'
@@ -372,7 +372,7 @@ function apiary_avg(array $hv, array $sensors, array $all, int $since, int $now)
                 $wItems[] = ['pts' => $pts, 'cal' => $ok ? $c : null, 'per' => $lp];
             }
         }
-        // 巣箱の重さ (重量センサ1台なら2倍 (巣箱全体の重さが届く BroodMinder 1台ならそのまま)、2台以上なら合計)。
+        // 巣箱の重さ (重量センサ1台なら2倍 (巣箱全体の重さが届く BroodMinder 1台ならそのまま)、2台以上なら合計 (BroodMinder は半分にして足す))。
         //   時刻ごとにその時つながっていたセンサで出す。較正していないセンサがつながっていた間は入れない
         if ($wItems) {
             $hk = hive_kg_series_periods($wItems);
@@ -399,7 +399,7 @@ function sensor_chips(array $a, array $hv, array $hubs, array $sensors, string $
     foreach ((array)($a['hubs'] ?? []) as $hid) {
         if (!isset($hubs[$hid])) continue;
         $last = (int)($hubs[$hid]['st']['last_rx'] ?? 0);
-        $ok = $last > 0 && $now - $last < (int)($HPX_HUB_MISSING_S ?? 3600);
+        $ok = $last > 0 && $now - $last < (int)notify_v($hubs[$hid]['o'], 'HPX_HUB_MISSING_S');   // 持ち主の「お知らせの設定」
         $chip('core', 'HPX-Core', $ok ? 'ok' : 'ng', $hubs[$hid]['name'] . ': ' . ($ok ? '受信中' : '届いていません') . '。' . $lastTxt($last),
             $hubs[$hid]['o'] === $GLOBALS['UID'] ? 'sensor.php?' . http_build_query(['hub' => $hid]) : apiary_url($aid));   // センサページは自分の HPX-Core だけ
     }
@@ -407,7 +407,7 @@ function sensor_chips(array $a, array $hv, array $hubs, array $sensors, string $
         if (!isset($sensors[$k])) continue;
         $s = $sensors[$k]['s'];
         $last = (int)($s['last_epoch'] ?? 0);
-        $ok = $last > 0 && $now - $last < (int)($HPX_ALERT_MISSING_S ?? 3600);
+        $ok = $last > 0 && $now - $last < (int)notify_v($sensors[$k]['o'], 'HPX_ALERT_MISSING_S');
         $st = (int)($s['fence_state'] ?? 0);
         $chip('fa', '電柵', !$ok ? 'ng' : ($st !== 0 ? 'alert' : 'ok'),
             $sensors[$k]['name'] . ': ' . (!$ok ? '届いていません' : strip_tags(fence_state_html($s))) . '。' . $lastTxt($last), apiary_url($aid));
@@ -424,13 +424,13 @@ function apiary_state(array $a, array $hubs, array $sensors, int $now): string
     foreach ((array)($a['hubs'] ?? []) as $hid) {
         if (!isset($hubs[$hid])) continue;
         $last = (int)($hubs[$hid]['st']['last_rx'] ?? 0);
-        $st = $last > 0 && $now - $last < (int)($HPX_HUB_MISSING_S ?? 3600) ? ($st === 'none' ? 'ok' : $st) : 'ng';
+        $st = $last > 0 && $now - $last < (int)notify_v($hubs[$hid]['o'], 'HPX_HUB_MISSING_S') ? ($st === 'none' ? 'ok' : $st) : 'ng';
     }
     foreach ((array)($a['fences'] ?? []) as $k) {
         if (!isset($sensors[$k])) continue;
         $s = $sensors[$k]['s'];
         $last = (int)($s['last_epoch'] ?? 0);
-        if (!($last > 0 && $now - $last < (int)($HPX_ALERT_MISSING_S ?? 3600))) { if ($st !== 'alert') $st = 'ng'; }
+        if (!($last > 0 && $now - $last < (int)notify_v($sensors[$k]['o'], 'HPX_ALERT_MISSING_S'))) { if ($st !== 'alert') $st = 'ng'; }
         elseif ((int)($s['fence_state'] ?? 0) !== 0) return 'alert';
         elseif ($st === 'none') $st = 'ok';
     }
@@ -627,6 +627,10 @@ foreach ($tiles as $aid => $a) {
         . '<span style="margin-left:auto;font-size:.75em;font-weight:normal;color:#444;white-space:nowrap">'
         . '登録<a href="hive.php?' . h(http_build_query(['a' => $aid])) . '">' . count($hv) . '群</a>／全' . (isset($a['hive_count']) ? (int)$a['hive_count'] : count($hv)) . '群</span></h2>';
     echo share_line($a) . sensor_chips($a, $hv, $hubs, $sensors, $aid, $now);
+    // この蜂場全体を撮っている HPX-CAM (カメラの設定で蜂場を選び、巣箱は「(蜂場全体)」のもの)。巣箱ページと同じ出し方
+    foreach (cams_visible() as $cmId => $cm) {
+        if ((string)($cm['c']['apiary'] ?? '') === (string)$aid && (string)($cm['c']['hive'] ?? '') === '' && $cm['o'] === ($a['_o'] ?? '')) echo CAM_LINK_CSS . cam_link_html((string)$cmId, $cm);
+    }
     $mq = trim((string)(($a['map_q'] ?? '') !== '' ? $a['map_q'] : ($a['address'] ?? '')));
     $pm = '';
     if (($a['photo'] ?? '') !== '') {
@@ -649,7 +653,7 @@ foreach ($tiles as $aid => $a) {
     foreach ((array)($a['hubs'] ?? []) as $hid) {
         if (!isset($hubs[$hid])) continue;
         $last = (int)($hubs[$hid]['st']['last_rx'] ?? 0);
-        $ok = $last > 0 && $now - $last < (int)($HPX_HUB_MISSING_S ?? 3600);
+        $ok = $last > 0 && $now - $last < (int)notify_v($hubs[$hid]['o'], 'HPX_HUB_MISSING_S');   // 持ち主の「お知らせの設定」
         $hubTxt[] = h($hubs[$hid]['name']) . ' ' . ($ok ? '<span class="ok">受信中</span>' : '<span class="ng">届いていません</span>')
             . ' <span class="muted">' . h($last ? ago_text($last, $now) : '-') . '</span>';
     }
@@ -694,8 +698,8 @@ foreach ($tiles as $aid => $a) {
     }
     echo '<dt>蜂場の温湿度</dt><dd>' . ($thTxt ? implode('<br>', $thTxt) : '<span class="muted">未設定</span>') . '</dd>';
     echo bear_detail_html(site_dir_of((string)$a['_o']), (string)$aid, $a, $now);
+    if (($a['note'] ?? '') !== '') echo '<dt>蜂場の説明・備考</dt><dd>' . nl((string)$a['note']) . '</dd>';
     echo '</dl>';
-    if (($a['note'] ?? '') !== '') echo '<p>' . nl((string)$a['note']) . '</p>';
 
     echo '<h3 style="margin-top:.8em">最近のメモ</h3>';
     $mine = array_slice(array_values(array_filter($memos, fn($m) => ($m['apiary'] ?? '') === $aid)), 0, 3);

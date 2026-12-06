@@ -2,7 +2,7 @@
 // HPX-Server の設定。このファイルを config.php という名前でコピーして、値を入れる。
 //
 // ここに書くのは「最初に決まっている必要があるもの」と「秘密 (パスワード・トークン・API キー)」だけ。
-// それ以外の設定 (メールの送り元、お知らせの基準、台数の上限、AI のモデル、デモ用アカウントなど) は、
+// それ以外の設定 (メールの送り元、お知らせの設定、台数の上限、AI のモデル、デモ用アカウントなど) は、
 // HPX-note にサーバー管理者でログインして、右上の歯車 →「サーバーの設定」で変える (docs/server-setup.md の18章)。
 //   画面で変えた値はデータフォルダの server_settings.json に置き、このファイルの値より優先する。
 //   画面の項目をこのファイルに書いてもよい ($HPX_MAIL_FROM = '...'; など、変数名は画面に出る)。そのときは「config.php の値に戻す」の既定値になる。
@@ -40,13 +40,12 @@ $HPX_CRON_TOKEN = '';
 // 5. 使う機能だけ (空なら、その機能は使わない)
 // ====================================================================
 // LINE公式アカウント (Messaging API) でもお知らせを送る。LINE Developers のチャネルの「チャネルアクセストークン (長期)」と「チャネルシークレット」。
-//   Webhook URL は このフォルダの line_webhook.php。友だち追加の URL は「サーバーの設定」の「LINE」で入れる
+//   Webhook URL は このフォルダの line_webhook.php。友だち追加の URL は「サーバーの設定」の「LINE設定」で入れる
 $HPX_LINE_TOKEN = '';
 $HPX_LINE_SECRET = '';
-// Claude Console (https://console.anthropic.com/) で作った API キー。AIメモ・記録 (画面と LINE) に使う。利用料は使った回数に応じてかかる
+// Claude Console (https://console.anthropic.com/) で作った API キー。AIメモ・記録 (画面と LINE) と HPX-CAM の大きな変化の確認に使う。利用料は使った回数に応じてかかる
+//   (カメラだけ別のキーにしたいときは $HPX_CAM_AI_KEY = '...'; を書き足す)
 $HPX_AI_KEY = '';
-// HPX-CAM の大きな変化を AI で確かめるときのキー。空なら $HPX_AI_KEY を使う
-$HPX_CAM_AI_KEY = '';
 // --- ここから下の3つは、情報サイト (hiveplusx.com) を運営するサーバーだけ。設定はサイトの一番下の歯車の管理ページで ---
 // 情報サイト (hiveplusx.com) の AI ヘルプのキー。空なら $HPX_AI_KEY を使う (どちらも空なら、ヘルプのページは「準備中」)
 $HPX_HELP_KEY = '';

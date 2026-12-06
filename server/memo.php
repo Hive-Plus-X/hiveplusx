@@ -348,8 +348,7 @@ function memo_mite_chart(array $site, array $memos, string $fa, string $fh, int 
     foreach (M_MITE_PERIODS as $d => $lb) $o .= '<a href="' . $sel(['mp' => $d === 365 ? '' : (string)$d]) . '"' . ($d === $days ? ' class="on"' : '') . '>' . $lb . '</a>';
     $o .= '</div>';
     if (!$groups) {
-        return $o . '<p class="muted">検査ミツバチ数とダニ数を入れたダニ調査の記録が、この期間にはありません。'
-            . '内容「内検」のメモの「ダニ調査」に両方入れるとグラフになります。</p></div></details>';
+        return $o . '<p class="muted">ダニ調査の記録がこの期間にありません。</p></div></details>';
     }
     // 名前: 巣箱で絞り込んだときは巣箱名だけ、蜂場で絞り込んだときは巣箱名、すべてのときは「蜂場 / 巣箱」
     $series = []; $leg = ''; $i = 0; $first = $now;
@@ -375,7 +374,7 @@ function memo_mite_chart(array $site, array $memos, string $fa, string $fh, int 
 }
 
 page_head('メモ - ' . S_TITLE, 'memo.php');
-echo '<p class="muted" style="font-size:.85em;margin:0 0 .5em">内検の記録、蜂の異常、外敵、開花植物などについて記載</p>' . flash_html();
+echo '<p class="muted" style="font-size:.85em;margin:0 0 .5em">ミツバチと自然のことについて記載・内検記録も</p>' . flash_html();
 
 // ---- 新しいメモ ----
 $nt = (string)($_GET['new'] ?? '');
@@ -385,7 +384,7 @@ $fromQr = isset($site['hives'][$qr]);
 if ($fromQr) $nt = $site['hives'][$qr]['apiary'] . '|' . $qr;
 $pre = parse_target($site, $nt) ?? ['', ''];   // 対象の初期は「すべて」(蜂場・巣箱のページから来たときはその対象)
 echo '<details id="memo-form"' . ($nt !== '' ? ' open' : '') . '><summary>＋ メモを書く</summary><div class="card">'
-    . memo_form(['apiary' => $pre[0], 'hive' => $pre[1], 'type' => $fromQr ? '内検' : ''], $site, $selfUrl()) . '</div></details>';
+    . memo_form(['apiary' => $pre[0], 'hive' => $pre[1], 'type' => $fromQr ? '内検' : ''], $site, $selfUrl()) . line_hint_html() . '</div></details>';
 if ($fromQr) echo '<script>document.getElementById("memo-form").scrollIntoView();</script>';
 
 // ---- メモ検索(蜂場・巣箱はプルダウン。選んだらすぐ絞り込む) ----

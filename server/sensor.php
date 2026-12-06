@@ -23,7 +23,7 @@ const D_W_MISSING_S = 5400;          // 重量の記録がこの秒数来なけ�
 const D_W_LOW_BV = 2.8;              // 重量センサの電池電圧(V)がこれ未満なら「そろそろ交換」(2.7V未満で測定を止める)
 const D_FENCE_DAYS = 7;              // 電柵の検出の履歴を出す日数
 const D_FENCE_MAX = 100;             // 電柵の検出の履歴の最大行数
-const D_MAIL_MAX = 50;               // メール送信履歴の最大行数
+const D_MAIL_MAX = 20;               // アラート送信ログに出す最大行数 (2026-12-05 TARO: 50→20)
 const D_COLORS = ['#1565c0', '#c62828', '#2e7d32', '#6a1b9a', '#ef6c00', '#00838f', '#5d4037', '#ad1457', '#827717', '#455a64'];   // 10台まで別の色 (HPX-Core v1.19 は最大10台)
 
 function page_head(string $title, bool $refresh = false): void
@@ -64,6 +64,7 @@ function page_head(string $title, bool $refresh = false): void
 // ---- ログイン(hpx_auth.php) ----
 auth_require('sensor.php');   // $ME・$UID・$csrf が決まる
 $notifyTo = account_notify($UID);   // 電柵などの通知メールの送り先
+notify_apply($UID);   // 判定の値は自分の「お知らせの設定」
 
 // ====================================================================
 // 共通
@@ -256,9 +257,9 @@ $hubId = (string)($_GET['hub'] ?? $_POST['hub'] ?? '');
 if (!isset($hubs[$hubId])) $hubId = (string)(array_key_first(array_filter($hubs, fn($hb) => !is_file($hb['dir'] . '/.retired'))) ?? array_key_first($hubs) ?? '');
 $hub = $hubs[$hubId] ?? null;
 
-// グラフごとの期間(pt=温度 ph=湿度 pw=重量 pv=バッテリー・パネル電圧)
+// グラフごとの期間(pt=温度 ph=湿度 pw=重量)
 $per = [];
-foreach (['pt', 'ph', 'pw', 'pv'] as $k) {
+foreach (['pt', 'ph', 'pw'] as $k) {
     $v = (int)($_GET[$k] ?? $_POST[$k] ?? D_PERIOD_DEFAULT);
     $per[$k] = array_key_exists($v, D_PERIODS) ? $v : D_PERIOD_DEFAULT;
 }
@@ -347,9 +348,16 @@ if (isset($_GET['batt']) && $hub) {
     $since = $bp > 0 ? $now - $bp * 86400 : 0;
     $sens = is_array($hub['st']['sensors'] ?? null) ? $hub['st']['sensors'] : [];
     $pts = []; $unit = 'V'; $limit = null; $title = '';
+    $what = '';   // 見出しの「〇〇の電池の電圧」の代わり (12V バッテリー・パネル電圧のとき)
     if ($key === 'core') {
         $title = $hub['name'] . ' (HPX-Core 本体)';
         $pts = read_volts($hub['dir'], $since)['vbat'];
+    } elseif ($key === 'vb' || $key === 'vpv') {
+        // 12V バッテリー・パネル電圧 (有線LAN＋電圧チェック版・LTE-M＆ソーラー版。2026-12-05 TARO: ページ下のグラフをやめて、値を押すとポップアップ)
+        $title = $hub['name'];
+        $what = $key === 'vb' ? 'バッテリー電圧' : 'パネル電圧';
+        $pts = read_volts($hub['dir'], $since)[$key];
+        if ($key === 'vb') $limit = (float)($HPX_BATT12_WARN_V ?? 12.0);
     } elseif (strncmp($key, 'cam:', 4) === 0 && cam_id_ok(substr($key, 4)) && is_file(cam_dir($UID, substr($key, 4)) . '/cam.json')) {
         // HPX-CAM の電池 (cam_upload.php が status.csv に残す。2026-12-01 より前の記録は無い)
         $cid = substr($key, 4);
@@ -376,7 +384,7 @@ if (isset($_GET['batt']) && $hub) {
         }
         if ($v && count($v) >= count($pc)) {
             $pts = $v;
-            $limit = $kind === 'w' ? D_W_LOW_BV : ($kind === 'th' ? D_TH_LOW_V : null);
+            $limit = $kind === 'w' ? (float)$GLOBALS['HPX_W_BATT_V'] : ($kind === 'th' ? (float)$GLOBALS['HPX_TH_BATT_V'] : ($kind === 'fa' ? (float)$GLOBALS['HPX_ALERT_BATT_V'] : null));
         } elseif ($pc) {
             $pts = $pc; $unit = '%';
             $limit = $kind === 'th' ? 20.0 : null;   // 温湿度計は 20% 以下で「交換」(表と同じ)
@@ -385,24 +393,29 @@ if (isset($_GET['batt']) && $hub) {
         echo '<p class="ng">センサが見つかりません。ページを開き直してください。</p>';
         exit;
     }
-    echo '<p style="margin:0 0 6px"><b>' . h($title) . '</b> の電池' . ($pts ? ($unit === 'V' ? 'の電圧' : 'の残り (%)') : '') . '</p><div class="per">';
+    echo '<p style="margin:0 0 6px"><b>' . h($title) . '</b> の' . ($what !== '' ? h($what) : '電池' . ($pts ? ($unit === 'V' ? 'の電圧' : 'の残り (%)') : '')) . '</p><div class="per">';
     foreach (D_BATT_PERIODS as $v => $lb) echo '<a href="#" data-bp="' . $v . '"' . ($bp === $v ? ' class="on"' : '') . '>' . h($lb) . '</a>';
     echo '</div>';
     if (!$pts) {
-        echo '<p class="muted">' . ($bp > 0 ? 'この期間の' : '') . '電池の記録はありません。' . ($bp > 0 ? '「全期間」も見てください。' : '電池の値を送らない機器もあります。')
+        echo '<p class="muted">' . ($bp > 0 ? 'この期間の' : '') . ($what !== '' ? $what : '電池') . 'の記録はありません。' . ($bp > 0 ? '「全期間」も見てください。' : '電池の値を送らない機器もあります。')
             . (strncmp($key, 'cam:', 4) === 0 ? '<br>カメラの電池の記録は、2026年12月1日のサーバーの更新のあとに届いた分から残しています。' : '') . '</p>';
         exit;
     }
     $from = $bp > 0 ? $since : max(0, min((int)$pts[0][0], $now - 86400));
     $dec = $unit === 'V' ? 2 : 0;
-    $series = [['電池' . ($unit === 'V' ? 'の電圧' : 'の残り'), '#2e7d32', $pts]];
-    if ($limit !== null) $series[] = ['交換の目安', '#c62828', [[$from, $limit], [$now, $limit]], '6 4'];
-    echo chart_svg($series, $from, $now, $unit, $unit === 'V' ? 0.3 : 20, $dec);
+    $series = [[$what !== '' ? $what : '電池' . ($unit === 'V' ? 'の電圧' : 'の残り'), $key === 'vpv' ? '#1565c0' : '#2e7d32', $pts]];
+    if ($limit !== null) $series[] = [$key === 'vb' ? '電圧低下アラートの目安' : '交換の目安', '#c62828', [[$from, $limit], [$now, $limit]], '6 4'];
+    echo chart_svg($series, $from, $now, $unit, $key === 'vpv' ? 2 : ($unit === 'V' ? 0.3 : 20), $dec);
     $vals = array_column($pts, 1);
     $last = $pts[count($pts) - 1];
     $fmt = fn(float $x) => number_format($x, $dec) . ' ' . $unit;
     echo '<p style="margin:4px 0">いちばん新しい値 <b>' . h($fmt((float)$last[1])) . '</b> <span class="muted">(' . h(date('Y-m-d H:i', (int)$last[0])) . ')</span><br>'
         . 'この期間の最高 ' . h($fmt((float)max($vals))) . '、最低 ' . h($fmt((float)min($vals))) . '</p>';
+    if ($what !== '') {
+        echo '<p class="muted" style="margin:4px 0">' . ($key === 'vb' ? '昼は充電中なので電圧が高く出ます。' . ($limit !== null ? '赤い点線は電圧低下アラートを出す目安 (' . h($fmt($limit)) . ') です。' : '') : '夜や日かげでは 0V 近くになります。チャージャーコントローラーの仕様が、ソーラーパネル（+）とバッテリー（+）が共通の場合は正しい値が表示されません。')
+            . '線にさわる (マウスを乗せる) と、その時の値が出ます。</p>';
+        exit;
+    }
     echo '<p class="muted" style="margin:4px 0">' . ($unit === 'V'
             ? '電池は使うにつれて少しずつ電圧が下がり、終わり近くで急に下がります。寒い日や夜は一時的に下がることもあります。'
             : '残り (%) は機器が電圧から計算した目安です。寒い日や夜は一時的に下がることもあります。')
@@ -423,6 +436,27 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action'])) {
     $anchor = '';
     if (!hash_equals($csrf, (string)($_POST['csrf'] ?? ''))) {
         $err = 'ページを開き直してから、もう一度操作してください。';
+    } elseif ($act === 'ncfg') {
+        // お知らせの設定 (アカウントごと、2026-12-06 TARO)。サーバーの設定と同じ値・「初期値に戻す」は保存しない
+        if ($UID === demo_uid()) $err = 'デモ用アカウントでは変えられません。';
+        else {
+            $defs = hpx_settings_def();
+            $new = [];
+            foreach (NOTIFY_KEYS as $k) {
+                if ($k === 'HPX_TODO_MAIL_HOUR' || !isset($defs[$k])) continue;
+                if (!empty($_POST['nreset'][$k]) || !isset($_POST['nv'][$k])) continue;
+                [$v, $e] = hpx_st_parse($defs[$k], (string)$_POST['nv'][$k]);
+                if ($e !== '') { $err .= $defs[$k]['l'] . ': ' . $e . ' '; continue; }
+                if (!hpx_st_same($defs[$k], $v, notify_base($k))) $new[$k] = $v;
+            }
+            if ($err === '') account_update($UID, function (array $a) use ($new) {
+                $keep = array_intersect_key((array)($a['ncfg'] ?? []), ['HPX_TODO_MAIL_HOUR' => 1]);   // タスクメールの時刻はマイアカウントの分
+                $a['ncfg'] = $new + $keep;
+                if (!$a['ncfg']) unset($a['ncfg']);
+                return $a;
+            });
+        }
+        $done = 'nsaved'; $anchor = 'notify';
     } elseif (!$hub) {
         $err = '機器が見つかりません。';
     } elseif ($act === 'testmail') {
@@ -532,11 +566,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action'])) {
             } elseif ($act === 'offset') {
                 $off = $num('offset_kg');
                 $c['offset_kg'] = $off === null ? 0 : $off;
-            } elseif ($act === 'place') {
-                // 置き方: side = 巣箱の片側 (1台なら巣箱の重さは2倍)、full = 巣箱全体を乗せる (1台でもそのまま)
-                $pl = (string)($_POST['place'] ?? '');
-                if ($pl !== 'side' && $pl !== 'full') $err = '置き方を選んでください。';
-                else $c['place'] = $pl;
             } else {
                 $err = '不明な操作です。';
             }
@@ -573,7 +602,8 @@ echo '<p class="muted" style="text-align:right;margin:0">' . h(date('Y-m-d H:i',
 if ($msg !== '') echo '<p class="ng">' . h($msg) . '</p>';
 if (isset($_GET['saved'])) echo '<p class="ok">重量センサの設定を保存しました。</p>';
 if (isset($_GET['th_saved'])) echo '<p class="ok">温度・湿度の補正を保存しました。</p>';
-if (isset($_GET['tested'])) echo '<p class="ok">テストメールを送りました。結果は「メール送信履歴」に出ます(届くまで数分かかることがあります)。</p>';
+if (isset($_GET['tested'])) echo '<p class="ok">テストメールを送りました。結果は「アラート送信ログ」に出ます(届くまで数分かかることがあります)。</p>';
+if (isset($_GET['nsaved'])) echo '<p class="ok">お知らせの設定を保存しました。</p>';
 if (isset($_GET['cleared'])) echo '<p class="ok">データをクリアしました。</p>';
 if (isset($_GET['removed'])) echo '<p class="ok">' . h($hub['name'] ?? '') . ' をこのアカウントから外しました。これまでの記録は、紐づけた巣箱・蜂場のグラフにそのまま出ます。</p>';
 if (isset($_GET['unretired'])) echo '<p class="ok">' . h($hub['name'] ?? '') . ' を元に戻しました。</p>';
@@ -624,7 +654,7 @@ $perLinks = function (string $key, string $anchor) use ($per): string {
 
 // 表の「電池」の値を押せるボタンにする (押すと電池のグラフのポップアップ。下の JS)。値が無い (-) ときはそのまま
 $battBtn = fn(string $key, string $html): string => $html === '-' ? $html
-    : '<button type="button" class="bbtn" data-batt="' . h($key) . '" title="押すと電池の移り変わりのグラフが出ます">' . $html . '</button>';
+    : '<button type="button" class="bbtn" data-batt="' . h($key) . '" title="' . ($key === 'vb' ? '押すとバッテリー電圧の変化のグラフが出ます' : ($key === 'vpv' ? '押すとソーラーパネル電圧の変化のグラフが出ます' : '押すと電池の移り変わりのグラフが出ます')) . '">' . $html . '</button>';
 
 // ---- 機器の情報 ----
 // 設置場所: 蜂場管理ページ(apiary.php)でこのハブを紐づけた蜂場
@@ -658,17 +688,17 @@ if (isset($st['vb']) && is_numeric($st['vb'])) {
     $dawnFrom = strtotime(date('Y-m-d', $now - ((int)date('G', $now) < 6 ? 86400 : 0)) . ' 03:00:00');
     $dawn = null;
     foreach (read_volts($dir, $dawnFrom)['vb'] as [$e, $v]) if ($e < $dawnFrom + 3 * 3600 && $v >= 5) $dawn = $dawn === null ? $v : min($dawn, $v);
-    $vbRow = '<dt>バッテリー電圧</dt><dd>' . ($vbNow < 5 ? '<span class="ng">' . h(number_format($vbNow, 2)) . ' V (測れていません。線を確かめてください)</span>'
-            : h(number_format($vbNow, 2)) . ' V' . ($vbNow < $warnV ? ' <span class="ng">低い</span>' : ''))
-        . ($dawn !== null ? '<br><small>今朝 (' . h(date('n/j', $dawnFrom)) . ' 3〜6時) の電圧 ' . h(number_format($dawn, 2)) . ' V → 残りの目安 約 ' . lead_pct($dawn) . '%</small>' : '')
-        . '<br><small class="muted">昼は充電中なので電圧が高く出ます。残りの目安は、充電していない夜明け前の電圧から出しています (鉛バッテリーの場合)。</small></dd>'
-        . ($vpvNow !== null ? '<dt>パネル電圧</dt><dd>' . h(number_format($vpvNow, 2)) . ' V'
-            . ($vpvNow < 1 ? ' <span class="muted">(発電していません。夜・日かげ、または線が外れています)</span>' : ' <span class="muted">(日が当たっています)</span>') . '</dd>' : '');
+    $vbRow = '<dt>バッテリー電圧</dt><dd>' . ($vbNow < 5 ? $battBtn('vb', '<span class="ng">' . h(number_format($vbNow, 2)) . ' V</span>') . ' <span class="ng">(測れていません。線を確かめてください)</span>'
+            : $battBtn('vb', h(number_format($vbNow, 2)) . ' V') . ($vbNow < $warnV ? ' <span class="ng">低い</span>' : ''))
+        . ($dawn !== null ? '<br><small>今朝 (' . h(date('n/j', $dawnFrom)) . ' 3〜6時) の電圧 ' . h(number_format($dawn, 2)) . ' V → 残量の目安 約 ' . lead_pct($dawn) . '%</small>' : '')
+        . '<br><small class="muted">昼は充電中なので電圧が高く出ます。残量の目安は、充電していない夜明け前の電圧から算出しています (鉛バッテリーの場合)。</small></dd>'
+        . ($vpvNow !== null ? '<dt>パネル電圧</dt><dd>' . $battBtn('vpv', h(number_format($vpvNow, 2)) . ' V')
+            . ($vpvNow < 1 ? ' <span class="muted">（発電していないか、チャージャーコントローラーが非対応機種です）</span>' : ' <span class="muted">(日が当たっています)</span>') . '</dd>' : '');
 } elseif (isset($st['vpv']) && is_numeric($st['vpv'])) {
     // ＋LTE-M＆ソーラー版 (HPX-Core v1.24〜): 電池は 18650 (上の「電池電圧」)、パネルは 5V パネル
     $vpvNow = (float)$st['vpv'];
-    $vbRow = '<dt>パネル電圧</dt><dd>' . h(number_format($vpvNow, 2)) . ' V'
-        . ($vpvNow < 1 ? ' <span class="muted">(発電していません。夜・日かげ、または線が外れています)</span>' : ' <span class="muted">(日が当たっています)</span>') . '</dd>';
+    $vbRow = '<dt>パネル電圧</dt><dd>' . $battBtn('vpv', h(number_format($vpvNow, 2)) . ' V')
+        . ($vpvNow < 1 ? ' <span class="muted">（発電していないか、チャージャーコントローラーが非対応機種です）</span>' : ' <span class="muted">(日が当たっています)</span>') . '</dd>';
 }
 $isLte = ($st['net'] ?? '') === 'lte';
 $fw = trim((string)($st['fw'] ?? '') . ((int)($st['build'] ?? 0) ? ' (build ' . (int)$st['build'] . ')' : ''));
@@ -678,16 +708,13 @@ $admHost = (string)($st['host'] ?? '');
 $admLanAp = (string)($st['lanap'] ?? '');
 if ($admIp !== '' || $admHost !== '') {
     $adm = ($admIp !== '' ? '<a class="admbtn" href="' . h('http://' . $admIp . '/') . '" target="_blank" rel="noopener">管理画面を開く</a>' : '')
-        . ($admHost !== '' ? '<a class="admbtn sub" href="' . h('http://' . $admHost . '.local/') . '" target="_blank" rel="noopener">名前で開く (' . h($admHost) . '.local)</a>' : '')
         . '<br><small class="muted">'
-        . ($admIp !== '' ? 'アドレス: http://' . h($admIp) . '/<br>' : '')
-        . '<b>スマートフォンやPCを、HPX-Core と同じネットワーク (同じ Wi-Fi・同じルーター) につないでいるときだけ開けます。</b>'
-        . '外出先や携帯電話の回線 (4G/5G) からは開けません。'
+        . '管理画面URL: ' . implode('　', array_filter([$admIp !== '' ? 'http://' . h($admIp) . '/' : '', $admHost !== '' ? 'http://' . h($admHost) . '.local/' : ''])) . '<br>'
+        . 'スマートフォンやPCを、HPX-Core と同じネットワーク につないでアクセスしてください。<br>'
         . (($st['net'] ?? '') === 'lan' && $admLanAp !== ''
-            ? 'このHPX-Coreは有線LANなので、HPX-Core が出している Wi-Fi「' . h($admLanAp) . '」につないで http://192.168.4.1/ を開く方法もあります。'
+            ? 'このHPX-Coreは有線LANなので、HPX-Core が出している Wi-Fi「' . h($admLanAp) . '」につないで http://192.168.4.1/ を開く方法もあります。<br>'
             : '')
-        . (($st['pm'] ?? '') === 'sleep' ? 'ディープスリープ (電池) で動かしているときは、HPX-Core の RESET ボタンを押してから約10分間だけ開けます。' : '')
-        . 'アドレスは最後にデータが届いたときのものです。ルーターの都合で変わることがあります。名前で開くボタンは iPhone・Mac・Windows 向けで、Android では開けないことがあります。'
+        . 'ディープスリープ モード設定の場合は、HPX-Core の電源を入れなおして、10分以内にアクセスしてください。'
         . '</small>';
 } elseif ($isLte) {
     // LTE-M の IP アドレスは携帯の回線の中のものなので、管理画面には使えない
@@ -735,7 +762,7 @@ if (!$byKind['th']) {
             . ($last && ($last[5] ?? null) !== null ? '<br><small class="muted">本体温度 ' . h(number_format($last[5], 1)) . ' ℃</small>' : '') . '</td>'
             . '<td class="n">' . h($last && $last[2] !== null ? number_format($last[2], 1) . ' %' : '-') . '</td>'
             . '<td class="n">' . $battBtn((string)$mac, $last && $last[3] !== null ? h((int)$last[3] . ' %') . ($last[3] <= 20 ? ' <span class="warn">交換</span>' : '')
-                : ($last && ($last[4] ?? null) !== null ? h(number_format($last[4], 2) . ' V') . ($last[4] < D_TH_LOW_V ? ' <span class="warn">交換</span>' : '') : '-')) . '</td>'
+                : ($last && ($last[4] ?? null) !== null ? h(number_format($last[4], 2) . ' V') . ($last[4] < (float)$GLOBALS['HPX_TH_BATT_V'] ? ' <span class="warn">交換</span>' : '') : '-')) . '</td>'
             . '<td>' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-')
             . ($le > 0 && $now - $le >= D_TH_MISSING_S ? '<br><span class="ng">受信できていません</span>' : '') . '</td></tr>';
         $tp = []; $hp = [];
@@ -771,7 +798,6 @@ $cal = cal_load($dir);
 if (!$byKind['w']) {
     echo '<p class="muted">重量センサの記録はまだありません。</p>';
 } else {
-    echo '<p class="muted">ここの重さは、センサ1台にかかる重さです。巣箱の重さは、巣箱に重量センサが1台なら、置き方が「巣箱の片側」ならその2倍、「巣箱全体を乗せる」ならそのまま (BroodMinder は巣箱全体の重さを送ってくるので、初めから「巣箱全体」)、2台なら2台の合計 (両側に置く使い方) にして、蜂場・巣箱ページに出します。置き方は下の「調整」で選べます。</p>';
     echo '<div class="wrap"><table><tr><th>名前</th><th>巣箱</th><th>重さ</th><th>24時間</th><th>電池</th><th>最後の記録</th></tr>';
     $i = 0;
     $calForms = '';
@@ -799,14 +825,14 @@ if (!$byKind['w']) {
         $note = '';
         if ($failEp > 0 && $failEp >= $le) {
             $note = '<br><span class="ng">' . ((int)($s['w_fail'] ?? 0) === 1 ? '電池交換' : 'HX711 読めず') . '</span>';
-        } elseif ($last && $last[4] !== null && $last[4] < D_W_LOW_BV) {
+        } elseif ($last && $last[4] !== null && $last[4] < (float)$GLOBALS['HPX_W_BATT_V']) {
             $note = '<br><span class="warn">そろそろ交換</span>';
         }
         $seen = max($le, $failEp);
         echo '<tr><td style="white-space:nowrap"><span style="color:' . $color . '">■</span> ' . h($nm) . $note . '</td>'
             . $whereTd((string)$mac)
             . '<td class="n">' . ($last ? ($calOk ? '<b>' . h(kg_text($kg)) . '</b>' : '<span class="warn">較正前</span>')
-                . '<br><span class="muted">' . ($isBm ? 'BroodMinder' : '生の値 ' . h((string)$last[1])) . '</span>' : '-') . '</td>'
+                . ($isBm ? '<br><span class="muted">BroodMinder</span>' : '') : '-') . '</td>'
             . '<td class="n">' . ($diff === null ? '-' : '<span class="' . ($diff >= 0 ? 'ok' : 'warn') . '">' . h(($diff >= 0 ? '+' : '') . number_format($diff, 2)) . ' kg</span>') . '</td>'
             . '<td class="n">' . $battBtn((string)$mac, h($last && $last[4] !== null ? number_format($last[4], 2) . ' V'
                 : ($last && ($last[5] ?? null) !== null ? (int)$last[5] . ' %' : '-'))) . '</td>'   // BroodMinder は電池% (電圧は届かない)
@@ -819,8 +845,7 @@ if (!$byKind['w']) {
         foreach ($per as $k => $v) $hid .= '<input type="hidden" name="' . $k . '" value="' . $v . '">';
         $f = '<details' . ($calOk ? '' : ' open') . '><summary>' . h($nm) . ' の調整' . ($calOk ? '' : ' <span class="warn">(較正がまだです)</span>') . '</summary><div class="card">';
         if ($calOk && $isBm) {
-            $f .= '<p class="muted">BroodMinder の重量計です。BroodMinder の中で較正した重さがそのまま届くので、HPX-Core での較正は要りません。'
-                . (w_full_place($c) ? ' BroodMinder は巣箱全体の重さを送ってくるので、巣箱ページの重さは2倍にせず、この値のままです。' : '')
+            $f .= '<p class="muted">BroodMinder の重量計は較正済みなので、HPX-Core での初期較正は不要です。風袋のみ行って下さい。'
                 . (!empty($c['offset_kg']) ? ' 差し引く重さ ' . h(number_format((float)$c['offset_kg'], 2)) . ' kg。' : '') . '</p>';
         } elseif ($calOk) {
             $f .= '<p class="muted">今の較正値: ゼロ点 ' . h((string)$c['zero']) . ' ・ 1kg あたり ' . h(number_format((float)$c['per_kg'], 1))
@@ -839,14 +864,6 @@ if (!$byKind['w']) {
                 . '<form method="post"><input type="hidden" name="action" value="offset">' . $hid
                 . '<p><b>2. 差し引く重さ</b> <span class="muted">巣箱に乗せる重しなどの重さを入れると、巣箱だけの重さを表示できます。</span><br>'
                 . '<input type="number" step="0.01" name="offset_kg" value="' . h(isset($c['offset_kg']) ? (string)$c['offset_kg'] : '0') . '"> kg '
-                . '<button type="submit">保存</button></p></form>';
-        }
-        if ($calOk) {
-            $full = w_full_place($c);
-            $f .= '<form method="post"><input type="hidden" name="action" value="place">' . $hid
-                . '<p><b>' . ($isBm ? '' : '3. ') . '置き方</b> <span class="muted">巣箱にこのセンサ1台だけのとき、巣箱ページの重さをどうするかを決めます (2台以上なら合計)。</span><br>'
-                . '<label><input type="radio" name="place" value="side"' . ($full ? '' : ' checked') . '> 巣箱の片側に置く (巣箱の重さはこの値の2倍)</label><br>'
-                . '<label><input type="radio" name="place" value="full"' . ($full ? ' checked' : '') . '> 巣箱全体を乗せる (巣箱の重さはこの値のまま)</label><br>'
                 . '<button type="submit">保存</button></p></form>';
         }
         $calForms .= $f . '</div></details>';
@@ -915,7 +932,7 @@ if ($myCams) {
             . '<td>' . ($via !== '' ? h((isset($hubs[$via]) ? $hubs[$via]['name'] : $via)) . ' 経由' : 'Wi-Fi (直接)')
                 . (isset($c['rssi']) && $via === '' ? '<br>' . rssi_text((int)$c['rssi']) : '') . '</td>'
             . '<td class="n">' . (isset($c['tc']) ? h(number_format((float)$c['tc'], 1) . ' ℃') . (!empty($c['hotq']) ? '<br><span class="ng">熱くなっています</span>' : '') : '-') . '</td>'
-            . '<td class="n">' . $battBtn('cam:' . $cid, isset($c['bv']) && (float)$c['bv'] > 0 ? h(number_format((float)$c['bv'], 2) . ' V') : '-') . '</td>'
+            . '<td class="n">' . $battBtn('cam:' . $cid, isset($c['bv']) && (float)$c['bv'] > 0 ? h(number_format((float)$c['bv'], 2) . ' V') . ((float)$c['bv'] < (float)($GLOBALS['HPX_CAM_BATT_V'] ?? 4.2) ? ' <span class="warn">交換</span>' : '') : '-') . '</td>'
             . '<td>' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-')
             . ($late > 0 ? '<br><span class="ng">届いていません</span>' : '') . '</td></tr>';
     }
@@ -923,7 +940,26 @@ if ($myCams) {
 }
 $mails = read_mail_log($dir . '/mail.log');
 $fails = count(array_filter($mails, fn($ln) => (explode(' ', $ln, 4)[2] ?? '') !== 'sent'));
-echo '<details><summary><b>メール送信履歴</b> (新しい順、最大' . D_MAIL_MAX . '件)'
+// ---- お知らせの設定 (アカウントごと、2026-12-06 TARO。持ち主の値で判定し、共有蜂場のメンバーにも同じお知らせが届く) ----
+echo '<h2 id="notify">お知らせの設定</h2><details' . (isset($_GET['nsaved']) ? ' open' : '') . '><summary><b>記録ストップ・電圧低下のアラートの値</b></summary>'
+    . '<p class="muted">このアカウントの機器 (HPX-Core・センサ・カメラ) に使います。共有の蜂場のメンバーにも、ここの値で判定したお知らせが届きます。'
+    . '変えていない欄は、サーバーの初期値を使います。</p>'
+    . '<form method="post" action="' . h(self_url([], 'notify')) . '"><input type="hidden" name="csrf" value="' . h($csrf) . '"><input type="hidden" name="action" value="ncfg">'
+    . '<input type="hidden" name="hub" value="' . h($hubId) . '">';
+$nSaved = notify_saved($UID);
+foreach (NOTIFY_KEYS as $k) {
+    $d = hpx_settings_def()[$k] ?? null;
+    if (!$d || $k === 'HPX_TODO_MAIL_HOUR') continue;
+    $mine = array_key_exists($k, $nSaved);
+    echo '<p><label for="n_' . h($k) . '">' . h($d['l']) . '</label><input type="number" id="n_' . h($k) . '" name="nv[' . h($k) . ']" value="' . h(hpx_st_show($d, notify_v($UID, $k))) . '"'
+        . ($d['t'] === 'float' ? ' step="0.01"' : ' step="1"') . (isset($d['min']) ? ' min="' . $d['min'] . '"' : '') . (isset($d['max']) ? ' max="' . $d['max'] . '"' : '')
+        . ' style="width:7em"> ' . h((string)($d['u'] ?? ''))
+        . ' <small class="muted">(初期値 ' . h(hpx_st_show($d, notify_base($k))) . ' ' . h((string)($d['u'] ?? '')) . ')</small>'
+        . ($mine ? ' <label style="display:inline;font-weight:normal"><input type="checkbox" name="nreset[' . h($k) . ']" value="1"> 初期値に戻す</label>' : '')
+        . (($d['hp'] ?? '') !== '' ? '<br><small class="muted">' . h($d['hp']) . '</small>' : '') . '</p>';
+}
+echo '<p><button type="submit">保存</button></p></form></details>';
+echo '<h2 id="mail-log">アラート送信ログ</h2><details><summary><b>送信履歴</b> (新しい順、最大' . D_MAIL_MAX . '件)'
     . ($mails ? ' 最新 ' . h(substr($mails[0], 5, 11)) : '') . ($fails ? ' <span class="ng">失敗 ' . $fails . '件</span>' : '') . '</summary>';
 echo '<form method="post" style="margin:8px 0"><input type="hidden" name="action" value="testmail"><input type="hidden" name="csrf" value="' . h($csrf) . '">'
     . '<input type="hidden" name="hub" value="' . h($hubId) . '"><button type="submit">テストメールを送る</button> <span class="muted">送り先: ' . h($notifyTo !== '' ? $notifyTo : '(未設定)') . ' <a href="account.php#notify">変える</a>' . '</span></form>';
@@ -951,15 +987,6 @@ echo '<h2 id="g-temp">温度のグラフ</h2>' . $perLinks('pt', 'g-temp');
 echo $tS ? chart_svg($tS, $range($per['pt']), $now, '℃', 2) : '<p class="muted">温湿度計の記録はまだありません。</p>';
 echo '<h2 id="g-hum">湿度のグラフ</h2>' . $perLinks('ph', 'g-hum');
 echo $hS ? chart_svg($hS, $range($per['ph']), $now, '%', 5, 0) : '<p class="muted">温湿度計の記録はまだありません。</p>';
-if ($vbRow !== '') {   // 有線LAN＋電圧チェック版のときだけ
-    $fv = $range($per['pv']);
-    $vs = read_volts($dir, $fv);
-    $vS = [];
-    if ($vs['vb']) $vS[] = ['バッテリー電圧', '#c62828', $vs['vb']];
-    if ($vs['vpv']) $vS[] = ['パネル電圧', '#1565c0', $vs['vpv'], '6 4'];
-    echo '<h2 id="g-volt">バッテリー・パネル電圧のグラフ</h2>' . $perLinks('pv', 'g-volt');
-    echo $vS ? chart_svg($vS, $fv, $now, 'V', 2, 2) : '<p class="muted">この期間の記録はありません。</p>';
-}
 
 // データダウンロードの選択 (定時記録データ / 全データ と間隔)。GET で sensor.php?download=1 を開く
 function dl_form(string $hubId, int $guess): string
@@ -976,16 +1003,12 @@ function dl_form(string $hubId, int $guess): string
 echo '<h2 id="data">データ</h2>';
 $size = @filesize($dir . '/ble.csv');
 echo '<div class="card"><b>データダウンロード</b><br><span class="muted">' . h($hub['name']) . ' の全期間の記録を CSV で保存します'
-    . ($size ? ' (約 ' . h(number_format(max(1, (int)round($size / 1024)))) . ' KB' . ($data['first'] ? '、' . h(date('Y-m-d', $data['first'])) . ' から' : '') . ')' : '')
-    . '。日時ごとに1行で、温湿度計・重量・電柵アラートを列に並べます。見出しの次の行に、紐づけた巣箱・蜂場を書きます (途中で付け替えたセンサは、紐づけ先ごとに列を分けます)。</span><br>'
-    . '<span class="muted">「定時記録データ」は保存間隔の区切り (15分なら 00・15・30・45分) ごとに必ず1行で、記録が無い時刻 (センサの不調や HPX-Core の停止など) は日時だけ書いて値は空にします。'
-    . 'HPX-Core を入れ直した時や「今すぐ記録」で取った、区切りでない時刻の記録は入れません。「全データ」は記録のあるすべての時刻を出します。</span><br>'
-    . ($removedSens ? '<span class="muted">HPX-Core で削除したセンサ (' . h(implode('、', array_map(fn($m) => (string)(($removedSens[$m]['name'] ?? '') !== '' ? $removedSens[$m]['name'] : $m), array_keys($removedSens))))
-        . ') は画面に出しませんが、過去の記録は消さずに残してあり、この CSV に入ります。もう一度登録すると、また画面に出ます。</span><br>' : '')
+    . ($size ? ' (約 ' . h(number_format(max(0.1, round($size / 1048576, 1)), 1)) . 'MB' . ($data['first'] ? '、' . h(date('Y-m-d', $data['first'])) . ' から' : '') . ')' : '')
+    . '。</span><br>'
     . dl_form($hubId, ble_guess_step($data)) . '</div>';
 echo '<details><summary><b>データクリア</b></summary><div class="card danger">'
-    . '<p>' . h($hub['name']) . ' の記録 (温湿度・重量・電柵)、状態の履歴、メール送信履歴を消します。<b>先に CSV をダウンロードしてください。</b><br>'
-    . '<span class="muted">消したファイルは、サーバーのデータフォルダの中の cleared/ に日時の名前で残ります。重量の較正と機器の設定は消えません。</span></p>'
+    . '<p>' . h($hub['name']) . ' の全記録を消します。<b>先に CSV をダウンロードしてください。</b><br>'
+    . '<span class="muted">重量較正とセンサ登録設定は消えません。</span></p>'
     . '<form method="post" onsubmit="return window.confirm(\'' . h($hub['name']) . ' のデータをクリアします。よろしいですか?\')">'
     . '<input type="hidden" name="action" value="clear"><input type="hidden" name="csrf" value="' . h($csrf) . '"><input type="hidden" name="hub" value="' . h($hubId) . '">'
     . '<p>確認のため、機器名 <b>' . h($hub['name']) . '</b> を入れてください<br><input type="text" name="confirm_name" autocomplete="off" required></p>'
@@ -1009,12 +1032,16 @@ if (is_file($dir . '/.retired')) {
 }
 // ---- HPX-Core の引っ越し (2026-11-28) ----
 $others = array_filter($hubs, fn($hb, $id) => $id !== $hubId && !is_file($hb['dir'] . '/.retired'), ARRAY_FILTER_USE_BOTH);
-echo '<details id="move"><summary><b>この HPX-Core を新しい HPX-Core へ引っ越す (入れ替え)</b></summary><div class="card danger">'
-    . '<p>HPX-Core を新しいものに入れ替えたときに使います。' . h($hub['name']) . ' のこれまでの記録、センサの名前、風袋引き・差し引く重さ、温度・湿度の補正、蜂場・巣箱の紐づけを、新しい HPX-Core へそっくり引き継ぎます。'
-    . '巣箱・蜂場のグラフは途切れずに続きます。</p>'
-    . '<p class="muted">手順: (1) 古い HPX-Core の管理画面で「今すぐ計測してサーバーへ送信」を押す → (2) 同じく「設定の書き出し・読み込み」で設定を書き出す → (3) 古い HPX-Core の電源を切る → '
-    . '(4) 新しい HPX-Core で設定を読み込む (HPX-Core v1.43 以降) → (5) 新しい HPX-Core から届いたら、ここで選んで「引っ越す」。<br>'
-    . '引っ越したあと古い HPX-Core から届いたものは保存しません (同じセンサの記録が二重にならないように)。古い HPX-Core のフォルダはサーバーの hubs_moved/ に残します。</p>';
+echo '<details id="move"><summary><b>HPX-Coreの入れ替え（引っ越し)</b></summary><div class="card danger">'
+    . '<p>' . h($hub['name']) . ' のこれまでのすべての記録と設定などを、新しい HPX-Core へ丸ごと引き継ぎます。<br>'
+    . '巣箱・蜂場のグラフは途切れずに継続します。</p>'
+    . '<p>手順:<br><b>事前準備（HPX-Coreで行うこと）</b><br>'
+    . '(1) 引っ越し元（この HPX-Core）の管理画面で「今すぐ計測してサーバーへ送信」を押す →<br>'
+    . '(2) 引っ越し元（この HPX-Core）「設定の書き出し・読み込み」で設定を書き出す →<br>'
+    . '(3) 引っ越し元（この HPX-Core）の電源を切る →<br>'
+    . '(4) 新しい HPX-Core（引っ越し先） で設定を読み込む →</p>'
+    . '<p><b>ここで行う手順</b><br>'
+    . '(5) 下記で 新しい HPX-Coreを選択して、引っ越すボタンを押す。</p>';
 if (!$others) {
     echo '<p>新しい HPX-Core からまだ届いていません。新しい HPX-Core をネットにつなぎ、このアカウントのトークンで一度送ってから開き直してください。</p>';
 } else {
@@ -1032,8 +1059,10 @@ if (!$others) {
 echo '</div></details>';
 $moves = core_moves(account_hubs_dir($UID));
 if ($moves) {
-    echo '<details><summary><b>引っ越した HPX-Core (' . count($moves) . ')</b></summary><div class="card">'
-        . '<p class="muted">ここにある HPX-Core から届いたものは保存しません。工場出荷状態に戻して別の蜂場などでまた使うときは「また使う」を押してください。次に届いたら、新しい HPX-Core として出ます。</p><table>'
+    echo '<details><summary><b>引っ越し元のHPX-Core (' . count($moves) . ')の扱い</b></summary><div class="card">'
+        . '<p class="muted">引っ越し元の古いHPX-Coreを、別の蜂場などでまた使うときの手順です。<br>'
+        . '(1)工場出荷状態に戻す。（チップボードの電源を入れなおして（あるいはリセットボタンを押して）3秒以内にBootボタンを5秒長押しする。）<br>'
+        . '(2)下の「また使う」を押してください。</p><table>'
         . '<tr><th>古い HPX-Core</th><th>引っ越し先</th><th>日時</th><th></th></tr>';
     foreach ($moves as $old => $e) {
         $to = (string)($e['to'] ?? '');
@@ -1046,14 +1075,14 @@ if ($moves) {
     echo '</table></div></details>';
 }
 // ---- 電池のグラフのポップアップ (表の電池の値を押すと開く) ----
-echo '<dialog id="bdlg" class="bdlg"><div class="bdlgh"><b>電池の移り変わり</b><button type="button" class="bdlgx" aria-label="閉じる">×</button></div><div id="bdlgb"></div></dialog>'
+echo '<dialog id="bdlg" class="bdlg"><div class="bdlgh"><b id="bdlgt">電池の移り変わり</b><button type="button" class="bdlgx" aria-label="閉じる">×</button></div><div id="bdlgb"></div></dialog>'
     . '<script>(function(){'
-    . 'var dlg=document.getElementById("bdlg"),body=document.getElementById("bdlgb"),cur="",base=' . json_encode('sensor.php?' . http_build_query(['hub' => $hubId])) . ';'
+    . 'var dlg=document.getElementById("bdlg"),body=document.getElementById("bdlgb"),tt=document.getElementById("bdlgt"),cur="",base=' . json_encode('sensor.php?' . http_build_query(['hub' => $hubId])) . ';'
     . 'function load(key,bp){cur=key;body.innerHTML="<p class=\"muted\">読み込み中…</p>";'
     . 'fetch(base+"&batt="+encodeURIComponent(key)+"&bp="+bp,{credentials:"same-origin",cache:"no-store"}).then(function(r){'
     . 'if(r.redirected)throw "login";if(!r.ok)throw "ng";return r.text();}).then(function(t){if(cur!==key)return;body.innerHTML=t;if(window.hpxTipInit)window.hpxTipInit(body);})'
     . '.catch(function(e){body.innerHTML=e==="login"?"<p class=\"ng\">ログインが切れました。ページを開き直してください。</p>":"<p class=\"ng\">読み込めませんでした。電波の状態を確かめて、もう一度押してください。</p>";});}'
-    . 'document.addEventListener("click",function(ev){var b=ev.target.closest(".bbtn");if(b){ev.preventDefault();if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","");load(b.getAttribute("data-batt"),0);return;}'
+    . 'document.addEventListener("click",function(ev){var b=ev.target.closest(".bbtn");if(b){ev.preventDefault();if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","");var k=b.getAttribute("data-batt");tt.textContent=k==="vb"?"バッテリー電圧の変化":(k==="vpv"?"ソーラーパネル電圧の変化":"電池の移り変わり");load(k,0);return;}'
     . 'var a=ev.target.closest("#bdlgb a[data-bp]");if(a){ev.preventDefault();load(cur,a.getAttribute("data-bp"));}});'
     . 'dlg.querySelector(".bdlgx").addEventListener("click",function(){dlg.close();});'
     . 'dlg.addEventListener("click",function(ev){if(ev.target===dlg)dlg.close();});'

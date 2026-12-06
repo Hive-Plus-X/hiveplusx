@@ -45,7 +45,7 @@ const S_MEMO_EVENTS = ['スズメバチ', '分蜂', '逃去', '盗蜂', '大量�
 const S_FLOWER_PLANTS = ['ウメ', 'サクラ', 'ナタネ (菜の花)', 'レンゲ', 'タンポポ', 'リンゴ', 'ミカン', 'ニセアカシア', 'トチノキ', 'クローバー',
     'ヘアリーベッチ', 'エゴノキ', 'クリ', 'ユリノキ', 'シナノキ', 'ネズミモチ・トウネズミモチ', 'カラスザンショウ', 'ハゼノキ', 'キハダ', 'ソバ', 'ヒマワリ', 'セイタカアワダチソウ'];
 const S_FLOWER_STAGES = ['つぼみ', '咲き始め', '満開', '終わり', '不明'];   // 「-」(空) は書いていない、「不明」は見たが分からない
-const S_FLOWER_VISITS = ['多い', 'ふつう', '少ない', '見ない', '不明'];
+const S_FLOWER_VISITS = ['多い', 'ふつう', '少ない', '不明'];
 function flower_plants_custom(): array
 {
     $v = site_read('flower_plants');
@@ -656,6 +656,14 @@ JS;
 
 // 音声入力ボタン(🎤)。data-voice の付いたメモ欄の上に出す。文字起こしはブラウザの音声認識(Web Speech API、日本語)が
 // するので、サーバーには文字だけが届き、音声は送らず保存もしない。使えないブラウザではボタンを出さない
+// 入力画面に小さく出す「LINE と連携すると、LINE から入力できます。」(サーバーで LINE と AI が使えるときだけ。デモ用アカウントは連携できないので出さない)
+function line_hint_html(): string
+{
+    global $ME;
+    if (!function_exists('ai_on') || !ai_on() || is_demo($ME ?? null)) return '';
+    return '<p class="muted" style="font-size:.8em;margin:.3em 0 0"><a href="account.php#line">LINEと連携</a>すると、LINEから入力できます。</p>';
+}
+
 function voice_js(): string
 {
     return <<<'JS'
@@ -707,8 +715,10 @@ function voice_js(): string
     btn.title = '話した言葉を文字にしてメモに入れます (音声は保存しません)';
     var msg = document.createElement('span'); msg.className = 'vmsg';
     btn.onclick = function(){ start(ta, btn, msg); };
-    row.appendChild(btn); row.appendChild(msg);
-    ta.parentNode.insertBefore(row, ta);
+    row.appendChild(btn);
+    if (ta.getAttribute('data-voice-hint')) { var hint = document.createElement('span'); hint.className = 'vmsg'; hint.textContent = ta.getAttribute('data-voice-hint'); row.appendChild(hint); }   // ボタンの右の説明 (AIメモ・記録)
+    row.appendChild(msg);
+    ta.parentNode.insertBefore(row, ta.hasAttribute('data-voice-below') ? ta.nextSibling : ta);   // data-voice-below なら欄の下に (AIメモ・記録)
   });
   // 保存するときは止める
   document.addEventListener('submit', stop, true);

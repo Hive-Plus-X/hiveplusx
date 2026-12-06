@@ -97,10 +97,12 @@ if (is_post()) {
         if (!isset(CAM_HOT_LEVELS[$hot])) $hot = CAM_HOT_DEFAULT;
         $watch = (int)($_POST['watch'] ?? 2);
         if (!isset(CW_LEVELS[$watch])) $watch = 2;
-        cam_update($UID, $cid, function (array $x) use ($aid, $hvid, $iv, $h0, $h1, $name, $watch, $sz, $fl, $hot) {
+        $wqm = max(0, min(10080, (int)($_POST['wqm'] ?? cam_quiet(cam_load($UID, $cid)))));
+        cam_update($UID, $cid, function (array $x) use ($aid, $hvid, $iv, $h0, $h1, $name, $watch, $sz, $fl, $hot, $wqm) {
             if ($sz >= 0) $x['sz'] = $sz; else unset($x['sz']);
             if ($fl >= 0) $x['fl'] = $fl; else unset($x['fl']);
             $x['hot'] = $hot;
+            $x['wqm'] = $wqm;
             $x['name'] = $name; $x['apiary'] = $aid; $x['hive'] = $hvid; $x['watch'] = $watch;
             if ($watch === 0) unset($x['wp']);
             $x['iv'] = in_array($iv, CAM_IVS, true) ? $iv : CAM_IV_DEFAULT; $x['h0'] = $h0; $x['h1'] = $h1;
@@ -344,15 +346,20 @@ if ($cam['own']) {
     echo '<details id="set" class="card form" style="margin-top:1.4em"><summary>⚙ このカメラの設定</summary>'
         . '<form method="post">' . csrf_field() . '<input type="hidden" name="c" value="' . h($cid) . '"><input type="hidden" name="act" value="save">'
         . '<p><label>名前</label><input type="text" name="name" value="' . h((string)($c['name'] ?? '')) . '" maxlength="30" placeholder="' . h('HPX-CAM ' . substr($cid, -4)) . '"></p>'
-        . '<p><label>置いている蜂場 (チームで共有した蜂場なら、メンバーも写真を見られます)</label><select name="apiary"><option value="">(選ばない)</option>';
+        . '<p><label>設置蜂場</label><select name="apiary" id="camA" onchange="camHv()"><option value="">(選ばない)</option>';
     foreach ($own as $k => $a) echo '<option value="' . h((string)$k) . '"' . ((string)$k === $aid ? ' selected' : '') . '>' . h((string)$a['name']) . '</option>';
-    echo '</select></p><p><label>撮っている巣箱 (選ぶと巣箱のページにもリンクが出ます。蜂場全体を撮るときは選ばない)</label><select name="hive"><option value="">(選ばない)</option>';
+    echo '</select></p><p><label>巣箱・蜂場用の指定</label><select name="hive" id="camH"><option value="">(蜂場全体)</option>';
     $hvSel = (string)($c['hive'] ?? '');
-    foreach (site_of_owner($site, $UID)['hives'] as $k => $x) {
+    $hvs = site_of_owner($site, $UID)['hives'];
+    uasort($hvs, fn($p, $q) => strnatcasecmp((string)($p['name'] ?? ''), (string)($q['name'] ?? '')));   // 名前順 (「(蜂場全体)」はいつも一番上)
+    foreach ($hvs as $k => $x) {
         if (!isset($own[(string)($x['apiary'] ?? '')])) continue;
-        echo '<option value="' . h((string)$k) . '"' . ((string)$k === $hvSel ? ' selected' : '') . '>' . h($own[(string)$x['apiary']]['name'] . ' / ' . (string)($x['name'] ?? '')) . '</option>';
+        echo '<option value="' . h((string)$k) . '" data-a="' . h((string)$x['apiary']) . '"' . ((string)$k === $hvSel ? ' selected' : '') . '>' . h((string)($x['name'] ?? '')) . '</option>';
     }
-    echo '</select></p><p><label>撮影の間隔</label><select name="iv">';
+    // 巣箱は、上で選んだ蜂場の巣箱だけ出す (蜂場を変えたら、ほかの蜂場の巣箱は外す)
+    echo '</select></p><script>function camHv(){var a=document.getElementById("camA").value,h=document.getElementById("camH");'
+        . 'for(var i=1;i<h.options.length;i++){var o=h.options[i],ok=a!==""&&o.getAttribute("data-a")===a;o.hidden=!ok;o.disabled=!ok;if(!ok&&o.selected)h.value="";}}camHv();</script>'
+        . '<p><label>撮影の間隔</label><select name="iv">';
     foreach (CAM_IVS as $v) echo $opt($v, $iv, $v . '分ごと');
     echo '</select></p><p><label>撮影する時間帯 (夜は暗くて写らないので、昼だけにすると電池と通信量が節約できます)</label><select name="h0">';
     for ($v = 0; $v <= 23; $v++) echo $opt($v, $h0, $v . '時');
@@ -361,19 +368,24 @@ if ($cam['own']) {
     echo '</select> まで</p><p><label>写真の大きさ (大きいほど電池と通信量が増えます。ふつうは SVGA で十分です)</label><select name="sz">'
         . $opt(-1, cam_sz($c), 'カメラの管理画面の設定のまま' . (isset($c['w']) ? ' (今 ' . (int)$c['w'] . '×' . (int)$c['h'] . ')' : ''));
     foreach (CAM_SIZES as $v => $lb) echo $opt($v, cam_sz($c), $lb);
-    echo '</select><br><small class="muted">ここで選ぶと、カメラの管理画面の設定より優先します (HPX-CAM v1.04 から)。</small></p>';
+    echo '</select></p>';
     echo '<p><label>写真の向き (左右や上下が反対に写るとき)</label><select name="fl">' . $opt(-1, cam_fl($c), 'カメラの管理画面の設定のまま');
     foreach (CAM_FLIPS as $v => $lb) echo $opt($v, cam_fl($c), $lb);
-    echo '</select><br><small class="muted">ここで選ぶと、カメラの管理画面の設定より優先します (HPX-CAM v1.07 から。カメラが次に写真を送ったあと、その次の写真から変わります)。</small></p>';
+    echo '</select></p>';
     echo '<p><label>ケースが熱くなったときのお知らせ (「機器の警報」のメール・LINE)</label><select name="hot">';
     foreach (CAM_HOT_LEVELS as $v => $lb) echo $opt($v, cam_hot($c), $lb);
-    echo '</select><br><small class="muted">起きた直後のカメラのチップの温度で、正確ではない目安です (HPX-CAM v1.05 から)。'
-        . '知らせたあと ' . CAM_HOT_BACK . '℃ 下がったら「戻りました」を送ります。</small></p>';
-    echo '<p><label>写真が大きく変わったときのお知らせ (巣箱が倒れた、人が来た、など)</label><select name="watch">';
+    echo '</select><br><small class="muted">' . CAM_HOT_BACK . '℃ 下がったら「戻りました」を送ります。</small></p>';
+    echo '<p><label>写真に変化があったときのお知らせ (巣箱が倒れた、人が来た、など)</label><select name="watch">';
     foreach (CW_LEVELS as $v => $lb) echo $opt($v, cw_level($c), $lb);
-    echo '</select><br><small class="muted">前の写真と見くらべて、大きく変わったら蜂場のメンバーにお知らせメール (LINE) を送ります。'
-        . (cw_ai_key() !== '' ? 'そのときだけ AI が写真を見て、明るさ・影・天気だけの違いなら送りません。' : 'AI のキーが設定されていないので、2枚続けて変わったままのときに送ります (明るさ・影で送ることがあります)。')
-        . '暗い時間の写真は比べません。</small></p><p><button>保存</button></p></form>'
+    echo '</select><br><small class="muted">'
+        . (cw_ai_key() !== '' ? '写真に大きな変化があったら、AIが判断してお知らせメール (LINE) を送ります。明るさ・影・天気だけの違いなら送りません。'
+            : '写真に大きな変化があったら、お知らせメール (LINE) を送ります。AI のキーが設定されていないので、2枚続けて変わったままのときに送ります (明るさ・影で送ることがあります)。')
+        . '</small></p>';
+    $qOpts = CAM_QUIET_OPTS;
+    if (!isset($qOpts[cam_quiet($c)])) { $qOpts[cam_quiet($c)] = cam_quiet($c) . '分'; ksort($qOpts); }
+    echo '<p><label>知らせたあと、このカメラで知らせない時間</label><select name="wqm">';
+    foreach ($qOpts as $v => $lb) echo $opt($v, cam_quiet($c), $lb);
+    echo '</select></p><p><button type="submit">保存</button></p></form>'
         . '<p class="muted">カメラの ID: ' . h($cid) . ' ・ 届いた写真 通算 ' . (int)($c['n'] ?? 0) . '枚 ・ 写真は '
         . ((int)($HPX_CAM_KEEP_DAYS ?? 365) > 0 ? (int)($HPX_CAM_KEEP_DAYS ?? 365) . '日たつと自動で消します' : '消さずに残します') . '<br>'
         . '送り先: <code>' . h(site_url('cam_upload.php')) . '</code> (トークンは HPX-Core と同じ機器用トークン)</p>'

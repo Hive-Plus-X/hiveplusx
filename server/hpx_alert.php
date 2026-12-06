@@ -158,7 +158,9 @@ function hpx_smtp_send(array $to, string $from, string $subject, string $body): 
     global $HPX_SMTP_HOST, $HPX_SMTP_PORT, $HPX_SMTP_USER, $HPX_SMTP_PASS, $HPX_SMTP_SECURE;
     $host = (string)$HPX_SMTP_HOST;
     $secure = (string)($HPX_SMTP_SECURE ?? 'tls');
-    $port = (int)($HPX_SMTP_PORT ?? ($secure === 'ssl' ? 465 : 587));
+    // ポートは暗号化の方法で決める (tls = 587、ssl = 465)。config.php に 587・465 以外の番号が書いてあるときだけ、その番号を使う
+    $port = $secure === 'ssl' ? 465 : 587;
+    if (isset($HPX_SMTP_PORT) && (int)$HPX_SMTP_PORT > 0 && !in_array((int)$HPX_SMTP_PORT, [465, 587], true)) $port = (int)$HPX_SMTP_PORT;
     $ctx = stream_context_create(['ssl' => ['peer_name' => $host, 'verify_peer' => true, 'verify_peer_name' => true]]);
     $fp = @stream_socket_client(($secure === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port, $errno, $errstr, 15,
         STREAM_CLIENT_CONNECT, $ctx);

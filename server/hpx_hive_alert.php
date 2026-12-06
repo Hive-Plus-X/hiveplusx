@@ -23,13 +23,28 @@ function hive_alert_conf(array $hv): array
 }
 
 // 巣箱の重さ: 重量センサが1台なら巣箱の片側に置く使い方 (巣箱の半分の重さがかかる) なので、センサの値の2倍。
-//   2台以上なら (巣箱の両側に1台ずつなど、全体の重さがセンサにかかる) センサの値の合計。どれかのセンサの値が無ければ null
+//   2台以上なら (巣箱の両側に1台ずつなど、全体の重さがセンサにかかる) センサの値の合計 (BroodMinder は半分にしてから)。どれかのセンサの値が無ければ null
 const HW_PAIR_S = 600;        // 2台以上のとき、同じ時刻の記録とみなす幅(前後この秒数まで)
-//   $full: その1台が巣箱全体の重さが届く重量計 (BroodMinder-W3/W4・W5・W+。weight_cal.json の full_hive) なら2倍にしない
-function hive_kg(array $kgs, bool $full = false): ?float
+//   $full: センサごとの「巣箱全体の重さが届く重量計か」(BroodMinder。w_full_place) の配列 ($kgs と同じ順)。bool なら全部同じ
+//   計算のきまり (2026-12-05 TARO):
+//     1台:  ふつうの重量センサ (HPX-W など、巣箱の片側) は値の2倍。BroodMinder (W5 も W4 なども巣箱全体の重さを送る) は値のまま
+//     2台以上: ふつうの重量センサは値のまま、BroodMinder は値の半分にして、合計する (W5 2台なら平均、W5 + HPX-W なら W5 の半分 + HPX-W)
+function hive_w_factor(int $n, bool $full): float
+{
+    return $n <= 1 ? ($full ? 1.0 : 2.0) : ($full ? 0.5 : 1.0);
+}
+function hive_w_fulls($full, int $n): array
+{
+    return is_array($full) ? array_values(array_map('boolval', $full)) + array_fill(0, $n, false) : array_fill(0, $n, (bool)$full);
+}
+function hive_kg(array $kgs, $full = false): ?float
 {
     if (!$kgs || in_array(null, $kgs, true)) return null;
-    return count($kgs) === 1 ? ($full ? 1 : 2) * (float)reset($kgs) : (float)array_sum($kgs);
+    $kgs = array_values($kgs);
+    $fl = hive_w_fulls($full, count($kgs));
+    $sum = 0.0;
+    foreach ($kgs as $i => $v) $sum += hive_w_factor(count($kgs), $fl[$i]) * (float)$v;
+    return $sum;
 }
 // 巣箱の重さの出し方の説明
 function hive_weight_how(int $n, bool $full = false): string
@@ -41,18 +56,25 @@ function hive_full_single(array $cals): bool
 {
     return count($cals) === 1 && w_full_place(reset($cals));
 }
+// 較正の一覧から、センサごとの「巣箱全体の重さが届く重量計か」の配列
+function hive_full_list(array $cals): array
+{
+    return array_map(fn($c) => w_full_place(is_array($c) ? $c : null), array_values($cals));
+}
 // センサごとの重さの記録 [[[epoch, kg], ...], ...] (それぞれ古い順) から、巣箱の重さの記録 [[epoch, kg], ...] を作る。
 //   1台なら2倍。2台以上なら、1台目の記録の時刻に、ほかのセンサのいちばん近い記録 (前後 HW_PAIR_S 秒まで) を足す。どれかが無い時刻は出さない
-function hive_kg_series(array $series, bool $full = false): array
+function hive_kg_series(array $series, $full = false): array
 {
     $series = array_values($series);
     if (!$series) return [];
-    if (count($series) === 1) return array_map(fn($p) => [$p[0], ($full ? 1 : 2) * $p[1]], $series[0]);
+    $nS = count($series);
+    $fac = array_map(fn($f) => hive_w_factor($nS, $f), hive_w_fulls($full, $nS));
+    if ($nS === 1) return array_map(fn($p) => [$p[0], $fac[0] * $p[1]], $series[0]);
     $out = [];
     $idx = array_fill(0, count($series), 0);
     foreach ($series[0] as $p) {
         $t = $p[0];
-        $sum = $p[1];
+        $sum = $fac[0] * $p[1];
         for ($s = 1; $s < count($series); $s++) {
             $r = $series[$s];
             $n = count($r);
@@ -61,7 +83,7 @@ function hive_kg_series(array $series, bool $full = false): array
             while ($i + 1 < $n && abs($r[$i + 1][0] - $t) <= abs($r[$i][0] - $t)) $i++;
             $idx[$s] = $i;
             if (abs($r[$i][0] - $t) > HW_PAIR_S) continue 2;
-            $sum += $r[$i][1];
+            $sum += $fac[$s] * $r[$i][1];
         }
         $out[] = [$t, $sum];
     }
@@ -87,7 +109,7 @@ function hive_kg_series_periods(array $items): array
         }));
         if (!$act || in_array(null, array_column($act, 'cal'), true)) continue;
         $ser = array_map(fn($it) => array_values(array_filter($it['pts'], fn($p) => $p[0] >= $a && $p[0] < $b)), $act);
-        foreach (hive_kg_series($ser, hive_full_single(array_column($act, 'cal'))) as $p) $out[] = $p;
+        foreach (hive_kg_series($ser, hive_full_list(array_column($act, 'cal'))) as $p) $out[] = $p;
     }
     return $out;
 }
@@ -166,11 +188,11 @@ function hive_weight_base(string $owner, array $hv): array
             $beps[] = $b ? (int)$b[0] : (int)($at[$m][1] ?? 0);
         }
     }
-    $full = hive_full_single($cals);
+    $full = hive_full_list($cals);
     $kg = hive_kg($kgs, $full);
     if ($kg === null) return [];
     $bkg = hive_kg($bkgs, $full);
-    return [['hive', hive_weight_how(count($kgs), $full), $kg, $bkg, $bkg !== null ? $kg - $bkg : null, min($eps), min($beps)]];
+    return [['hive', hive_weight_how(count($kgs), hive_full_single($cals)), $kg, $bkg, $bkg !== null ? $kg - $bkg : null, min($eps), min($beps)]];
 }
 
 // すべてのアカウントの巣箱の警報を見て、超えた・戻ったときにメールを送る(hpx_cron.php から)

@@ -31,6 +31,7 @@ if (users_exist()) {
     if ($uid === demo_uid() && demo_dummy_on()) { echo json_encode(['ok' => true, 'saved' => 0]); exit; }
     $hubsDir = account_hubs_dir($uid);
     $notifyTo = account_notify($uid);
+    notify_apply($uid);   // アラートの値はこの HPX-Core の持ち主の「お知らせの設定」(2026-12-06)
 } else {
     if ($HPX_TOKEN === '' || $HPX_TOKEN === 'CHANGE-ME-to-a-long-random-string') fail(500, 'token not configured');
     if (!hash_equals($HPX_TOKEN, $tok)) fail(401, 'unauthorized');
@@ -333,7 +334,7 @@ if ($vb !== null && $vb >= 5.0) {
         hpx_alert_queue("【HPX】バッテリーの電圧が下がっています ($name)",
             "ハブ「$name」のバッテリー電圧が " . number_format($vb, 2) . " V になりました (知らせる電圧: $warnV V 未満)。$pvTxt\n"
             . "時刻: " . date('Y-m-d H:i', $now) . "\n\n"
-            . "鉛バッテリーは 12.0V で残り半分くらいです。このまま下がると、ソーラーチャージャーが HPX-Core への電気を切ることがあります。\n"
+            . "このまま下がると、ソーラーチャージャーが HPX-Core への電気を切ることがあります。\n"
             . "曇りや雪が続いていないか、パネルの汚れや線の外れがないか見てください。\n");
     } elseif ($vbLow && $vb >= $okV) {
         $vbLow = false;
