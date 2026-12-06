@@ -12,30 +12,30 @@
     [
      "red",
      "入力 USB-C の VBUS（＋）",
-     "基板 D29（USB-C VBUS）",
+     "基板 Q25（USB-C VBUS）",
      "パネルの電気"
     ],
     [
      "black",
      "入力 USB-C の GND（−）",
-     "基板 H33（USB-C GND）",
+     "基板 S27（USB-C GND）",
      ""
     ],
     [
      "yellow",
      "入力 USB-C の CC1・CC2",
-     "基板 B31（CC1）・E31（CC2）",
+     "基板 B25（CC1）・C25（CC2）",
      "基板の 5.1kΩ で GND へ"
     ],
     [
      "red",
-     "基板 C29（→ SOLAR＋）",
+     "基板 R25（→ SOLAR＋）",
      "DFR0559 SOLAR IN ＋",
      ""
     ],
     [
      "black",
-     "基板 I33（→ SOLAR−）",
+     "基板 T27（→ SOLAR−）",
      "DFR0559 SOLAR IN −",
      ""
     ],
@@ -54,19 +54,19 @@
     [
      "red",
      "DFR0559 BAT IN ＋",
-     "基板 N1（DFR0559 BAT＋）",
+     "基板 D25（DFR0559 BAT＋）",
      "電池の電圧を測る分圧へ（細い線でよい）"
     ],
     [
      "orange",
      "DFR0559 5V（ピン）",
-     "基板 M13（DFR0559 5V）",
+     "基板 L9（DFR0559 5V）",
      "FireBeetle の VCC と CatM のスイッチへ"
     ],
     [
      "black",
      "DFR0559 GND（ピン）",
-     "基板 M15（DFR0559 GND）",
+     "基板 L11（DFR0559 GND）",
      ""
     ]
    ]
