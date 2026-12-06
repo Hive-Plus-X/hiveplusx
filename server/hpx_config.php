@@ -26,7 +26,7 @@ function hpx_settings_groups(): array
         'cam' => 'HPX-CAM (蜂場カメラ)',
         'line' => 'LINE',
         'bear' => 'クマの出没情報 (くまっぷ)',
-        'ai' => 'AIメモ・記録',
+        'ai' => 'AI設定',
         'help' => '情報サイトの AI ヘルプ',      // 情報サイトの管理ページ (report_admin.php) で変える
         'demo' => 'デモ用アカウント',            // 同上
         'secret' => 'パスワード・トークン・API キー (秘密)',
@@ -313,7 +313,7 @@ function hpx_settings_rows(string $g): string
             . (!empty($d['hpimg']) ? '<br><img src="' . hpx_h($d['hpimg']) . '" alt="見本" style="display:block;max-width:100%;height:auto;margin:4px 0">' : '')
             . (!empty($d['hp2']) ? (empty($d['hpimg']) ? '<br>' : '') . hpx_h($d['hp2']) : '') . '</div>';
         // 「config.php の値」は出さない (2026-12-05 TARO: 配布する config.php にはこの画面の項目を書かないため)。画面で変えた項目だけ、初期値 (config.php に書いてあればその値) に戻すチェックを出す
-        if ($changed) $o .= '<div class="st-cf"><label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" name="reset[' . $k . ']" value="1"> 初期値に戻す</label></div>';
+        if ($changed) $o .= '<div class="st-cf"><label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" name="reset[' . $k . ']" value="1"> ' . ($d['t'] === 'key' ? 'キーを消す (この機能を止める)' : '初期値に戻す') . '</label></div>';
         $o .= '</div>';
     }
     return $o;
