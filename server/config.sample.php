@@ -40,7 +40,7 @@ $HPX_CRON_TOKEN = '';
 // 5. 使う機能だけ (空なら、その機能は使わない)
 // ====================================================================
 // LINE公式アカウント (Messaging API) でもお知らせを送る。LINE Developers のチャネルの「チャネルアクセストークン (長期)」と「チャネルシークレット」。
-//   Webhook URL は このフォルダの line_webhook.php。友だち追加の URL は「サーバーの設定」の「LINE」で入れる
+//   Webhook URL は このフォルダの line_webhook.php。友だち追加の URL は「サーバーの設定」の「LINE設定」で入れる
 $HPX_LINE_TOKEN = '';
 $HPX_LINE_SECRET = '';
 // Claude Console (https://console.anthropic.com/) で作った API キー。AIメモ・記録 (画面と LINE) と HPX-CAM の大きな変化の確認に使う。利用料は使った回数に応じてかかる

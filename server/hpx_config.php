@@ -24,7 +24,7 @@ function hpx_settings_groups(): array
         'notify' => 'お知らせの設定',
         'users' => 'アカウントと利用者',
         'cam' => 'HPX-CAM (蜂場カメラ)',
-        'line' => 'LINE',
+        'line' => 'LINE設定',
         'bear' => 'くまっぷ連携設定',
         'ai' => 'AI設定',
         'help' => '情報サイトの AI ヘルプ',      // 情報サイトの管理ページ (report_admin.php) で変える
