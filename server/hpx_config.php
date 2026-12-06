@@ -59,6 +59,7 @@ function hpx_settings_def(): array
         'HPX_ALERT_BATT_V' => ['g' => 'notify', 'l' => 'HPX-F の電池電圧低下アラート', 't' => 'float', 'd' => 2.6, 'min' => 1, 'max' => 5, 'u' => 'V'],
         'HPX_W_BATT_V' => ['g' => 'notify', 'l' => 'HPX-W の電池電圧低下アラート', 't' => 'float', 'd' => 2.8, 'min' => 1, 'max' => 5, 'u' => 'V'],
         'HPX_TH_BATT_V' => ['g' => 'notify', 'l' => 'HPX-TH の電池電圧低下アラート', 't' => 'float', 'd' => 2.7, 'min' => 1, 'max' => 5, 'u' => 'V'],
+        'HPX_CAM_BATT_V' => ['g' => 'notify', 'l' => 'HPX-CAM の電池電圧低下アラート', 't' => 'float', 'd' => 4.2, 'min' => 3, 'max' => 6, 'u' => 'V'],
         'HPX_BATT12_WARN_V' => ['g' => 'notify', 'l' => '12V バッテリーの電圧低下アラート', 't' => 'float', 'd' => 12.0, 'min' => 9, 'max' => 15, 'u' => 'V'],
         'HPX_BATT12_OK_V' => ['g' => 'notify', 'l' => '12V バッテリー電圧の復帰のお知らせ', 't' => 'float', 'd' => 12.6, 'min' => 9, 'max' => 15, 'u' => 'V', 'hp' => '知らせたあと、これ以上に戻ったら「戻りました」を知らせます。'],
         'HPX_TODO_MAIL_HOUR' => ['g' => 'notify', 'l' => 'タスクのお知らせメールを送る時刻', 't' => 'int', 'd' => 7, 'min' => 0, 'max' => 23, 'u' => '時'],

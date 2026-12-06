@@ -909,7 +909,7 @@ if ($myCams) {
             . '<td>' . ($via !== '' ? h((isset($hubs[$via]) ? $hubs[$via]['name'] : $via)) . ' 経由' : 'Wi-Fi (直接)')
                 . (isset($c['rssi']) && $via === '' ? '<br>' . rssi_text((int)$c['rssi']) : '') . '</td>'
             . '<td class="n">' . (isset($c['tc']) ? h(number_format((float)$c['tc'], 1) . ' ℃') . (!empty($c['hotq']) ? '<br><span class="ng">熱くなっています</span>' : '') : '-') . '</td>'
-            . '<td class="n">' . $battBtn('cam:' . $cid, isset($c['bv']) && (float)$c['bv'] > 0 ? h(number_format((float)$c['bv'], 2) . ' V') : '-') . '</td>'
+            . '<td class="n">' . $battBtn('cam:' . $cid, isset($c['bv']) && (float)$c['bv'] > 0 ? h(number_format((float)$c['bv'], 2) . ' V') . ((float)$c['bv'] < (float)($GLOBALS['HPX_CAM_BATT_V'] ?? 4.2) ? ' <span class="warn">交換</span>' : '') : '-') . '</td>'
             . '<td>' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-')
             . ($late > 0 ? '<br><span class="ng">届いていません</span>' : '') . '</td></tr>';
     }
