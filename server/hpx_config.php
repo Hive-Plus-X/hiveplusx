@@ -22,7 +22,7 @@ function hpx_settings_groups(): array
         'look' => 'HPX-note の表示',
         'mail' => 'メール設定',
         'notify' => 'お知らせの初期値',
-        'users' => 'アカウントと利用者',
+        'users' => 'アカウントデータの設定',
         'cam' => 'HPX-CAM設定',
         'line' => 'LINE設定',
         'bear' => 'くまっぷ連携設定',
