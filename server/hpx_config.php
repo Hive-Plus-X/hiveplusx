@@ -43,7 +43,7 @@ function hpx_settings_def(): array
     $ai = ['claude-opus-5-5' => 'Opus 5.5 (いちばん正確・高い)', 'claude-sonnet-5-5' => 'Sonnet 5.5 (中くらい)', 'claude-haiku-5-5' => 'Haiku 5.5 (いちばん安い)'];
     return [
         // 表示
-        'HPX_ORG_NAME' => ['g' => 'look', 'l' => 'このサーバーを運営する組織名・団体名', 't' => 'str', 'd' => '', 'len' => 12, 'zen' => 8, 'han' => 12, 'hp' => '入れると、上のバーのロゴの横に「× 組織名」と出ます (誰が導入したサーバーかわかるように)。空なら出しません。全角なら8文字、半角の英数字なら12文字まで (混ぜてもよく、全角2文字が半角3文字ぶんです)。'],
+        'HPX_ORG_NAME' => ['g' => 'look', 'l' => 'このサーバーを運営する組織名・団体名', 't' => 'str', 'd' => '', 'len' => 12, 'zen' => 8, 'han' => 12, 'hp' => '入力すると、HPX-noteのタイトルバーのロゴの横に「× 組織名」と出ます。', 'hpimg' => 'img/org_name_sample.png', 'hp2' => '全角8文字、半角英数字12文字が上限'],
         // メール
         'HPX_SMTP_USER' => ['g' => 'mail', 'l' => 'メールサーバーのログイン名 (ユーザー名)', 't' => 'str', 'd' => '', 'hp' => '送信に使うメールアカウントのログイン名。ふつうはそのメールアドレスです (Gmail なら xxx@gmail.com)。パスワードは config.php の $HPX_SMTP_PASS に書きます。'],
         'HPX_MAIL_FROM' => ['g' => 'mail', 'l' => '送り元のメールアドレス (差出人)', 't' => 'email', 'd' => '', 'hp' => '受け取った人に見える差出人。空ならログイン名を使うので、ふつうは空のままで大丈夫です (Gmail ではログイン名と違うアドレスにしても、ログイン名に書き換えられます)。'],
@@ -306,11 +306,15 @@ function hpx_settings_rows(string $g): string
             default:
                 $o .= '<input type="text"' . $id . ' name="' . $name . '" value="' . hpx_h(hpx_st_show($d, $cur)) . '"' . ($d['t'] === 'email' ? ' inputmode="email"' : ($d['t'] === 'url' ? ' inputmode="url"' : '')) . (isset($d['len']) ? ' maxlength="' . (int)$d['len'] . '"' : '') . '>';
         }
-        if (!empty($d['hp'])) $o .= '<div class="muted">' . hpx_h($d['hp']) . '</div>';
+        if (!empty($d['hp'])) $o .= '<div class="muted">' . hpx_h($d['hp'])
+            . (!empty($d['hpimg']) ? '<br><img src="' . hpx_h($d['hpimg']) . '" alt="見本" style="display:block;max-width:100%;height:auto;margin:4px 0">' : '')
+            . (!empty($d['hp2']) ? (empty($d['hpimg']) ? '<br>' : '') . hpx_h($d['hp2']) : '') . '</div>';
+        // config.php の値は、書いてあるときだけ出す (2026-12-05 TARO: 「config.php の値: (空)」は出さない)
         $cfgShow = hpx_st_show($d, $cfg);
-        $o .= '<div class="st-cf">config.php の値: ' . ($cfgShow === '' ? '(空)' : hpx_h(mb_strimwidth(str_replace("\n", ' / ', $cfgShow), 0, 80, '…')))
+        if ($cfgShow !== '' || $changed) $o .= '<div class="st-cf">' . ($cfgShow !== '' ? 'config.php の値: ' . hpx_h(mb_strimwidth(str_replace("\n", ' / ', $cfgShow), 0, 80, '…')) : '')
             . ($changed ? ' <label style="display:inline-flex;align-items:center;gap:4px;margin-left:8px"><input type="checkbox" name="reset[' . $k . ']" value="1"> config.php の値に戻す</label>' : '')
-            . '</div></div>';
+            . '</div>';
+        $o .= '</div>';
     }
     return $o;
 }
