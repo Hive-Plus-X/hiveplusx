@@ -503,9 +503,20 @@ $left = max(0, h_day_max() - h_count_read($dir, $dev, substr(hash('sha256', (str
   body { background:var(--bg); color:var(--text); line-height:1.75;
          font-family:"Inter","Helvetica Neue",Arial,"Hiragino Kaku Gothic ProN","Hiragino Sans","Meiryo","Yu Gothic","Noto Sans JP",sans-serif; -webkit-font-smoothing:antialiased; }
   .wrap { max-width:760px; margin:0 auto; padding:0 20px; }
-  header { background:var(--forest); color:var(--on-forest); }
-  header .wrap { max-width:1080px; display:flex; align-items:center; height:60px; }
-  header img { height:26px; display:block; }
+  header { background:var(--forest); color:var(--on-forest); position:sticky; top:0; z-index:10; }
+  header .wrap { max-width:1080px; display:flex; align-items:center; justify-content:space-between; gap:16px; height:60px; }
+  header .brand img { height:26px; display:block; }
+  nav ul { list-style:none; display:flex; gap:22px; font-size:14px; }
+  nav a { color:inherit; text-decoration:none; opacity:.9; padding:4px 0; border-bottom:2px solid transparent; }
+  nav a:hover { opacity:1; border-bottom-color:var(--honey); }
+  .menu-btn { display:none; background:none; border:0; color:inherit; font-size:24px; cursor:pointer; }
+  @media (max-width:760px) {
+    .menu-btn { display:block; }
+    nav { display:none; position:absolute; top:60px; left:0; right:0; background:var(--forest); }
+    nav.open { display:block; }
+    nav ul { flex-direction:column; gap:0; padding:8px 20px 16px; }
+    nav li a { display:block; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.12); }
+  }
   main { padding:72px 0 120px; }
   @media (max-width:760px) { main { padding:40px 0 100px; } }
   .eyebrow { font-size:14px; font-weight:700; letter-spacing:.24em; color:var(--honey); text-transform:uppercase; }
@@ -541,7 +552,21 @@ $left = max(0, h_day_max() - h_count_read($dir, $dev, substr(hash('sha256', (str
 </style>
 </head>
 <body>
-<header><div class="wrap"><a href="./"><img src="img/hivex_reverse.svg" alt="Hive Plus X"></a></div></header>
+<header>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="img/hivex_reverse.svg" alt="Hive Plus X"></a>
+    <button class="menu-btn" aria-label="メニュー" onclick="document.querySelector('nav').classList.toggle('open')">☰</button>
+    <nav>
+      <ul>
+        <li><a href="app.html">HPX-note</a></li>
+        <li><a href="devices.html">機器をつくる</a></li>
+        <li><a href="install.html">導入ガイド</a></li>
+        <li><a href="download.html">ダウンロード</a></li>
+        <li><a href="index.html#community">コミュニティ</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
 <main>
   <div class="wrap">
     <p class="eyebrow">Help</p>
