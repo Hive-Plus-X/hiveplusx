@@ -1239,10 +1239,10 @@ s.text(x + 15.7 * K, y + 30 * K, "FireBeetle 2", 13, "middle", "bold", "#fff")
 s.text(x + 15.7 * K, y + 34 * K, "ESP32-E", 12, "middle", "bold", "#fff")
 s.rect(x + 7 * K, y + 58 * K, 17.4 * K, 8 * K, "#212121", "#000", 3, 1)
 s.text(x + 15.7 * K, y + 63 * K, "アンテナ", 10, "middle", "bold", "#eee")
-s.rect(x + 37.7 * K, y + 26 * K, 20 * K, 30 * K, "#eceff1", "#90a4ae", 4, 2)          # CatM はピンソケットに差す（TARO 2026-12-06）
-s.text(x + 47.7 * K, y + 39 * K, "M5Stamp", 11, "middle", "bold", "#263238")
-s.text(x + 47.7 * K, y + 42.5 * K, "CatM", 11, "middle", "bold", "#263238")
-s.text(x + 47.7 * K, y + 46.5 * K, "（ピンで差す）", 10, "middle", fill="#455a64")
+s.rect(x + 37.7 * K, y + 44 * K, 20 * K, 30 * K, "#eceff1", "#90a4ae", 4, 2)          # CatM はピンソケットに差す（TARO 2026-12-06）
+s.text(x + 47.7 * K, y + 55 * K, "M5Stamp", 11, "middle", "bold", "#263238")
+s.text(x + 47.7 * K, y + 58.5 * K, "CatM", 11, "middle", "bold", "#263238")
+s.text(x + 47.7 * K, y + 62.5 * K, "（ピンで差す）", 10, "middle", fill="#455a64")
 s.text(x + 44 * K, y + 14 * K, "5V スイッチ", 11, "middle", "bold", "#5d4520")
 s.text(x + 24 * K, y + 71 * K, "電池・パネルの電圧の抵抗", 11, "middle", "bold", "#5d4520")
 s.text(x + 30 * K, y - 1.5 * K, "基板 6×8cm（HPX-Core_LTES_pcb.png）", 11, "middle", "bold", "#5d4520")
@@ -1286,9 +1286,9 @@ s.text(px, py + 2 * K, "USB-C（入力）", 11, "middle", "bold", "#fff")
 s.text(px, py + 12 * K, "← ソーラーパネルの USB-C", 11, "middle", "bold", "#0d47a1")
 s.text(BX + 55 * K, mm(0, 141)[1] + 66, "USB Type-Cコネクターパネル取付キット ×1 をケースの壁に付ける（ケースの穴はこれだけ）", 12, "middle", "bold", "#333")
 # 線（おおよその通り道）
-s.wire([mm(23, 136), mm(23, 134), mm(48, 134), mm(48, 121)], "red")                 # 入力 USB-C の VBUS・GND → 基板（Q25・S27）
+s.wire([mm(38, 134), mm(38, 118)], "red"); s.dot(*mm(38, 134), "red")             # パネルの VBUS → 基板（M24、測るだけ）
 s.wire([mm(17, 136), mm(17, 131), mm(11, 131), mm(11, 121)], "yellow")               # 入力 USB-C の CC1・CC2 → 基板（B25・C25）
-s.wire([mm(50.5, 121), mm(50.5, 128), mm(108, 128), mm(108, 93), mm(107, 93)], "red")   # 基板（R25・T27）→ SOLAR IN (右の辺)
+s.wire([mm(23, 136), mm(23, 134), mm(108, 134), mm(108, 93), mm(107, 93)], "red")   # 入力 USB-C の VBUS・GND → SOLAR IN（右の辺、基板を通さない）
 s.wire([mm(4.5, 38.5), mm(2, 38.5), mm(2, 50), mm(89.5, 50), mm(89.5, 57)], "red")             # 18650 → BAT IN (上の辺)
 s.wire([mm(2, 50), mm(2, 121), mm(15, 121)], "red"); s.dot(*mm(2, 50), "red")                    # BAT＋ → 基板（D25）
 s.wire([mm(83, 104), mm(68, 104), mm(68, 82), mm(35, 82)], "orange")                 # 5V・GND (下の方のピン) → 基板（L9・L11）
@@ -1312,14 +1312,15 @@ s.text(RX0 + 100, BY + 145, "基板（6×8cm）の中", 14, "middle", "bold", "#
 s.text(RX0 + 100, BY + 175, "CC1・CC2 → 5.1kΩ → GND", 11, "middle", fill="#333")
 s.text(RX0 + 100, BY + 195, "パネル 100k/20k → IO36", 11, "middle", fill="#333")
 s.text(RX0 + 100, BY + 215, "電池 100k/100k → IO39", 11, "middle", fill="#333")
-s.wire([(RX0 + 270, BY + 60), (RX0 + 270, BY + 90), (RX0 + 100, BY + 90), (RX0 + 100, BY + 120)], "red", "VBUS・GND・CC1・CC2", (RX0 + 110, BY + 84))
+s.wire([(RX0 + 270, BY + 60), (RX0 + 270, BY + 90), (RX0 + 100, BY + 90), (RX0 + 100, BY + 120)], "yellow", "CC1・CC2", (RX0 + 110, BY + 84))
 s.rect(RX0 + 300, BY + 300, 150, 150, "#212121", "#000", 8, 2)
 s.text(RX0 + 375, BY + 375, "DFR0559", 15, "middle", "bold", "#fff")
 s.text(RX0 + 375, BY + 440, "充電・5V を作る", 11, "middle", fill="#e0e0e0")
 for n, yy in (("SOLAR", 330), ("BAT", 420)):
     s.pad(RX0 + 300, BY + yy, n, "L")
 s.pad(RX0 + 450, BY + 330, "5V", "R"); s.pad(RX0 + 450, BY + 380, "GND", "R")
-s.wire([(RX0 + 200, BY + 200), (RX0 + 250, BY + 200), (RX0 + 250, BY + 330), (RX0 + 300, BY + 330)], "red", "パネルの電気", (RX0 + 150, BY + 290))
+s.wire([(RX0 + 330, BY + 60), (RX0 + 330, BY + 270), (RX0 + 250, BY + 270), (RX0 + 250, BY + 330), (RX0 + 300, BY + 330)], "red", "パネルの電気（VBUS・GND）", (RX0 + 340, BY + 150))
+s.wire([(RX0 + 250, BY + 270), (RX0 + 180, BY + 270), (RX0 + 180, BY + 240)], "red", "VBUS（測るだけ）", (RX0 + 110, BY + 290))
 box(RX0, BY + 480, 230, 70, "#455a64", "#263238", "18650 ×2（並列）", "保護回路付き")
 s.wire([(RX0 + 230, BY + 515), (RX0 + 270, BY + 515), (RX0 + 270, BY + 420), (RX0 + 300, BY + 420)], "red")
 s.wire([(RX0 + 270, BY + 470), (RX0 + 30, BY + 470), (RX0 + 30, BY + 240)], "red", "BAT＋（測るだけ）", (RX0 + 40, BY + 462))
@@ -1335,11 +1336,10 @@ s.text(RX0, BY + 792, "ケースのふたの内側: LTE-M アンテナ（CatM �
 
 LTES_WIRES = [
     ["線の色（例）", "どこから", "どこへ", "メモ"],
-    ["red", "入力 USB-C の VBUS（＋）", "基板 Q25（USB-C VBUS）", "パネルの電気"],
-    ["black", "入力 USB-C の GND（−）", "基板 S27（USB-C GND）", ""],
+    ["red", "入力 USB-C の VBUS（＋）", "DFR0559 SOLAR IN ＋", "パネルの電気（基板を通さない）"],
+    ["black", "入力 USB-C の GND（−）", "DFR0559 SOLAR IN −", ""],
     ["yellow", "入力 USB-C の CC1・CC2", "基板 B25（CC1）・C25（CC2）", "基板の 5.1kΩ で GND へ"],
-    ["red", "基板 R25（→ SOLAR＋）", "DFR0559 SOLAR IN ＋", ""],
-    ["black", "基板 T27（→ SOLAR−）", "DFR0559 SOLAR IN −", ""],
+    ["red", "DFR0559 SOLAR IN ＋", "基板 M24（パネル VBUS）", "パネルの電圧を測るだけ（細い線でよい）"],
     ["red", "18650 の＋（2本並列）", "DFR0559 BAT IN ＋", "ホルダーのリード線をねじ端子へ"],
     ["black", "18650 の−（2本並列）", "DFR0559 BAT IN −", ""],
     ["red", "DFR0559 BAT IN ＋", "基板 D25（DFR0559 BAT＋）", "電池の電圧を測る分圧へ（細い線でよい）"],

@@ -12,13 +12,13 @@
     [
      "red",
      "入力 USB-C の VBUS（＋）",
-     "基板 Q25（USB-C VBUS）",
-     "パネルの電気"
+     "DFR0559 SOLAR IN ＋",
+     "パネルの電気（基板を通さない）"
     ],
     [
      "black",
      "入力 USB-C の GND（−）",
-     "基板 S27（USB-C GND）",
+     "DFR0559 SOLAR IN −",
      ""
     ],
     [
@@ -29,15 +29,9 @@
     ],
     [
      "red",
-     "基板 R25（→ SOLAR＋）",
      "DFR0559 SOLAR IN ＋",
-     ""
-    ],
-    [
-     "black",
-     "基板 T27（→ SOLAR−）",
-     "DFR0559 SOLAR IN −",
-     ""
+     "基板 M24（パネル VBUS）",
+     "パネルの電圧を測るだけ（細い線でよい）"
     ],
     [
      "red",
