@@ -40,6 +40,14 @@ const CAM_HOT_LEVELS = [0 => '知らせない', 45 => '45℃ 以上', 50 => '50�
 const CAM_HOT_DEFAULT = 60;
 const CAM_HOT_BACK = 5;
 function cam_hot(array $c): int { $v = (int)($c['hot'] ?? CAM_HOT_DEFAULT); return isset(CAM_HOT_LEVELS[$v]) ? $v : CAM_HOT_DEFAULT; }
+// 写真の変化を知らせたあと、同じカメラで知らせない時間 (分)。カメラの設定ページでカメラごとに選ぶ (2026-12-06 TARO、cam.json wqm)。
+// 選んでいないカメラは config.php の $HPX_CAM_QUIET_MIN (あれば) か 180分
+const CAM_QUIET_OPTS = [0 => '間をあけない (変化のたびに知らせる)', 30 => '30分', 60 => '1時間', 120 => '2時間', 180 => '3時間', 360 => '6時間', 720 => '12時間', 1440 => '24時間'];
+function cam_quiet(array $c): int
+{
+    if (isset($c['wqm'])) return max(0, min(10080, (int)$c['wqm']));
+    return max(0, min(10080, (int)($GLOBALS['HPX_CAM_QUIET_MIN'] ?? 180)));
+}
 function cam_iv(array $c): int { return in_array((int)($c['iv'] ?? 0), CAM_IVS, true) ? (int)$c['iv'] : CAM_IV_DEFAULT; }
 function cam_hours(array $c): array
 {

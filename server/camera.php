@@ -97,10 +97,12 @@ if (is_post()) {
         if (!isset(CAM_HOT_LEVELS[$hot])) $hot = CAM_HOT_DEFAULT;
         $watch = (int)($_POST['watch'] ?? 2);
         if (!isset(CW_LEVELS[$watch])) $watch = 2;
-        cam_update($UID, $cid, function (array $x) use ($aid, $hvid, $iv, $h0, $h1, $name, $watch, $sz, $fl, $hot) {
+        $wqm = max(0, min(10080, (int)($_POST['wqm'] ?? cam_quiet(cam_load($UID, $cid)))));
+        cam_update($UID, $cid, function (array $x) use ($aid, $hvid, $iv, $h0, $h1, $name, $watch, $sz, $fl, $hot, $wqm) {
             if ($sz >= 0) $x['sz'] = $sz; else unset($x['sz']);
             if ($fl >= 0) $x['fl'] = $fl; else unset($x['fl']);
             $x['hot'] = $hot;
+            $x['wqm'] = $wqm;
             $x['name'] = $name; $x['apiary'] = $aid; $x['hive'] = $hvid; $x['watch'] = $watch;
             if ($watch === 0) unset($x['wp']);
             $x['iv'] = in_array($iv, CAM_IVS, true) ? $iv : CAM_IV_DEFAULT; $x['h0'] = $h0; $x['h1'] = $h1;
@@ -378,7 +380,12 @@ if ($cam['own']) {
     echo '</select><br><small class="muted">'
         . (cw_ai_key() !== '' ? '写真に大きな変化があったら、AIが判断してお知らせメール (LINE) を送ります。明るさ・影・天気だけの違いなら送りません。'
             : '写真に大きな変化があったら、お知らせメール (LINE) を送ります。AI のキーが設定されていないので、2枚続けて変わったままのときに送ります (明るさ・影で送ることがあります)。')
-        . '</small></p><p><button>保存</button></p></form>'
+        . '</small></p>';
+    $qOpts = CAM_QUIET_OPTS;
+    if (!isset($qOpts[cam_quiet($c)])) { $qOpts[cam_quiet($c)] = cam_quiet($c) . '分'; ksort($qOpts); }
+    echo '<p><label>知らせたあと、このカメラで知らせない時間</label><select name="wqm">';
+    foreach ($qOpts as $v => $lb) echo $opt($v, cam_quiet($c), $lb);
+    echo '</select></p><p><button>保存</button></p></form>'
         . '<p class="muted">カメラの ID: ' . h($cid) . ' ・ 届いた写真 通算 ' . (int)($c['n'] ?? 0) . '枚 ・ 写真は '
         . ((int)($HPX_CAM_KEEP_DAYS ?? 365) > 0 ? (int)($HPX_CAM_KEEP_DAYS ?? 365) . '日たつと自動で消します' : '消さずに残します') . '<br>'
         . '送り先: <code>' . h(site_url('cam_upload.php')) . '</code> (トークンは HPX-Core と同じ機器用トークン)</p>'

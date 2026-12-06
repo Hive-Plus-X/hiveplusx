@@ -75,7 +75,7 @@ function hpx_settings_def(): array
         'HPX_CAM_KEEP_DAYS' => ['g' => 'cam', 'l' => '写真を残す日数', 't' => 'int', 'd' => 365, 'min' => 0, 'max' => 36500, 'u' => '日', 'hp' => 'これより古い日の写真は自動で消します (0 なら消さない)。カメラ1台で1年 約2GB。'],
         'HPX_CAM_AI_MODEL' => ['g' => 'cam', 'l' => '大きな変化を確かめる AI のモデル', 't' => 'sel', 'd' => 'claude-haiku-5-5', 'o' => $ai, 'hp' => 'Haiku で1回 約0.05円、Sonnet で 約1円。'],
         'HPX_CAM_AI_DAY_MAX' => ['g' => 'cam', 'l' => '1台・1日に AI に聞く回数の上限', 't' => 'int', 'd' => 20, 'min' => 0, 'max' => 1000, 'u' => '回', 'hp' => '0 なら上限なし。'],
-        'HPX_CAM_QUIET_MIN' => ['g' => 'cam', 'l' => '知らせたあと、同じカメラで知らせない時間', 't' => 'int', 'd' => 180, 'min' => 0, 'max' => 10080, 'u' => '分'],
+        // 知らせたあと同じカメラで知らせない時間は、カメラの設定ページでカメラごとに (2026-12-06 TARO、hpx_cam.php の cam_quiet)
         // LINE
         'HPX_LINE_ADD_URL' => ['g' => 'line', 'l' => '友だち追加の URL', 't' => 'url', 'd' => '', 'hp' => '例 https://line.me/R/ti/p/@222xdxtk。マイアカウントの LINE 連携の説明に出します。'],
         // クマの出没情報 (くまっぷ)

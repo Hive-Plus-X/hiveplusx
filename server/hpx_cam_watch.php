@@ -7,7 +7,7 @@
 //   2. AI で確認 (有料、AI のキーがあるときだけ): 見くらべで大きく変わったときだけ、前と今の写真を AI (Claude) に見せて
 //      「巣箱が倒れた・ずれた、人や動物がいる、ふたが開いた」などかを聞く。明るさ・影・天気だけの違いなら知らせない。
 //      キーが無ければ、2枚続けて大きく変わったまま (一時的な影や鳥ではない) のときに知らせる。
-//   知らせたあと $HPX_CAM_QUIET_MIN 分は、同じカメラでは知らせない (知らせすぎ・料金の上がりすぎを防ぐ)。
+//   知らせたあと cam_quiet() 分 (カメラごとの設定) は、同じカメラでは知らせない (知らせすぎ・料金の上がりすぎを防ぐ)。
 //
 //   cam.json に書くもの: watch(0=知らせない / 1=少なめ / 2=ふつう / 3=多め、無ければ 2)、ws(前の写真の縮めた白黒と時刻)、
 //     wp(見くらべで変わったが、まだ知らせていない時の元の写真)、wq(最後に知らせた時刻)、wai(AI に聞いた日と回数)、
@@ -136,7 +136,7 @@ function cw_ai_check(string $before, string $after, string $camName): array
 // 届いた写真1枚を見る。cam_upload.php で保存したあと (カメラへの返事を返したあと) に呼ぶ
 function cam_watch(string $uid, string $id, string $dir, string $file, int $t): void
 {
-    global $HPX_CAM_QUIET_MIN, $HPX_CAM_AI_DAY_MAX;
+    global $HPX_CAM_AI_DAY_MAX;
     $c = cam_load($uid, $id);
     $lv = cw_level($c);
     if ($lv === 0) return;
@@ -166,7 +166,7 @@ function cam_watch(string $uid, string $id, string $dir, string $file, int $t): 
 
     // ---- 大きく変わった ----
     $now = time();
-    $quiet = max(0, (int)($HPX_CAM_QUIET_MIN ?? 180)) * 60;
+    $quiet = cam_quiet($c) * 60;
     $inQuiet = $now - (int)($c['wq'] ?? 0) < $quiet;
     $useAi = cw_ai_key() !== '' && function_exists('curl_init');
     $send = false; $note = '';
