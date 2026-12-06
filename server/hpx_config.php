@@ -25,7 +25,7 @@ function hpx_settings_groups(): array
         'users' => 'アカウントと利用者',
         'cam' => 'HPX-CAM (蜂場カメラ)',
         'line' => 'LINE',
-        'bear' => 'クマの出没情報 (くまっぷ)',
+        'bear' => 'くまっぷ連携設定',
         'ai' => 'AI設定',
         'help' => '情報サイトの AI ヘルプ',      // 情報サイトの管理ページ (report_admin.php) で変える
         'demo' => 'デモ用アカウント',            // 同上
@@ -78,7 +78,7 @@ function hpx_settings_def(): array
         // 知らせたあと同じカメラで知らせない時間は、カメラの設定ページでカメラごとに (2026-12-06 TARO、hpx_cam.php の cam_quiet)
         // LINE
         'HPX_LINE_ADD_URL' => ['g' => 'line', 'l' => '友だち追加の URL', 't' => 'url', 'd' => '', 'hp' => '例 https://line.me/R/ti/p/@222xdxtk。マイアカウントの LINE 連携の説明に出します。'],
-        // クマの出没情報 (くまっぷ)
+        // くまっぷ連携設定
         'HPX_KUMAP_KEY' => ['g' => 'bear', 'l' => 'くまっぷの API キー', 't' => 'key', 'd' => '', 'hp' => 'くまっぷと契約し、テナント設定ページで権限「points:read」(読むだけ) のキーを作って貼ります (kumap_tk__ で始まる)。入れたキーは末尾4文字だけ出します。変えるときだけ入れて、空のまま保存すると今のキーのままです。空ならこの機能は出ません。読むだけのキーなので、ほかの秘密と違い画面で入れられます。'],
         'HPX_BEAR_BLINK_DAYS' => ['g' => 'bear', 'l' => '新しい情報のあと、熊のマークを点滅させる日数', 't' => 'int', 'd' => 7, 'min' => 0, 'max' => 365, 'u' => '日'],
         'HPX_KUMAP_API' => ['g' => 'bear', 'l' => 'くまっぷ API の URL', 't' => 'url', 'd' => '', 'hp' => '空なら決まった URL。くまっぷから変更の案内があったときだけ入れます。'],
