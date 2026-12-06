@@ -958,7 +958,7 @@ foreach (NOTIFY_KEYS as $k) {
         . ($mine ? ' <label style="display:inline;font-weight:normal"><input type="checkbox" name="nreset[' . h($k) . ']" value="1"> 初期値に戻す</label>' : '')
         . (($d['hp'] ?? '') !== '' ? '<br><small class="muted">' . h($d['hp']) . '</small>' : '') . '</p>';
 }
-echo '<p><button>保存</button></p></form></details>';
+echo '<p><button type="submit">保存</button></p></form></details>';
 echo '<h2 id="mail-log">アラート送信ログ</h2><details><summary><b>送信履歴</b> (新しい順、最大' . D_MAIL_MAX . '件)'
     . ($mails ? ' 最新 ' . h(substr($mails[0], 5, 11)) : '') . ($fails ? ' <span class="ng">失敗 ' . $fails . '件</span>' : '') . '</summary>';
 echo '<form method="post" style="margin:8px 0"><input type="hidden" name="action" value="testmail"><input type="hidden" name="csrf" value="' . h($csrf) . '">'

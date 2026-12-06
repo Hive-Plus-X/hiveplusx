@@ -385,7 +385,7 @@ if ($cam['own']) {
     if (!isset($qOpts[cam_quiet($c)])) { $qOpts[cam_quiet($c)] = cam_quiet($c) . '分'; ksort($qOpts); }
     echo '<p><label>知らせたあと、このカメラで知らせない時間</label><select name="wqm">';
     foreach ($qOpts as $v => $lb) echo $opt($v, cam_quiet($c), $lb);
-    echo '</select></p><p><button>保存</button></p></form>'
+    echo '</select></p><p><button type="submit">保存</button></p></form>'
         . '<p class="muted">カメラの ID: ' . h($cid) . ' ・ 届いた写真 通算 ' . (int)($c['n'] ?? 0) . '枚 ・ 写真は '
         . ((int)($HPX_CAM_KEEP_DAYS ?? 365) > 0 ? (int)($HPX_CAM_KEEP_DAYS ?? 365) . '日たつと自動で消します' : '消さずに残します') . '<br>'
         . '送り先: <code>' . h(site_url('cam_upload.php')) . '</code> (トークンは HPX-Core と同じ機器用トークン)</p>'
