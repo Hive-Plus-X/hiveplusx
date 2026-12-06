@@ -39,11 +39,7 @@ echo flash_html();
 echo '<style>.st-row{border-top:1px solid #eee;padding:8px 0}.st-row:first-of-type{border-top:0}.st-ch{display:inline-block;font-size:.8em;background:#F2A900;color:#1F2328;border-radius:10px;padding:0 8px;margin-left:6px}'
     . '.st-in input[type=text],.st-in input[type=number],.st-in select,.st-in textarea{max-width:100%}.st-in input[type=text]{width:28em}.st-in textarea{width:100%;min-height:5em}'
     . '.st-toc a{display:inline-block;margin:2px 10px 2px 0}.st-cf{font-size:.85em;color:#777}</style>';
-echo '<div class="card"><p>ここで変えた値は、config.php の値より優先されます。変えた項目には <span class="st-ch">画面で変更</span> の印が付きます。'
-    . '「config.php の値に戻す」にチェックして保存すると、config.php に書いてある値に戻ります。</p>'
-    . '<p class="muted">config.php に残すもの (この画面では変えられません): データの保存先 ($HPX_DATA_DIR)、前の版からの引き継ぎ用の $HPX_TOKEN・$HPX_VIEW_PASSWORD・$HPX_MAIL_TO、時刻の地域、'
-    . (HPX_SECRETS_ON_SCREEN ? '' : 'パスワード・トークン・API キー。') . '</p>'
-    . '<p class="st-toc">';
+echo '<div class="card"><p class="st-toc">';
 foreach ($GROUPS as $g => $gl) echo '<a href="#g_' . $g . '">' . h($gl) . '</a>';
 echo '</p></div>';
 
