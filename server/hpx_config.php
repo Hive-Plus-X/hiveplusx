@@ -45,10 +45,10 @@ function hpx_settings_def(): array
         // 表示
         'HPX_ORG_NAME' => ['g' => 'look', 'l' => 'このサーバーを運営する組織名・団体名', 't' => 'str', 'd' => '', 'len' => 12, 'zen' => 8, 'han' => 12, 'hp' => '入力すると、HPX-noteのタイトルバーのロゴの横に「× 組織名」と出ます。', 'hpimg' => 'img/org_name_sample.png', 'hp2' => '全角8文字、半角英数字12文字が上限'],
         // メール
-        'HPX_SMTP_USER' => ['g' => 'mail', 'l' => 'メールサーバーのログイン名 (ユーザー名)', 't' => 'str', 'd' => '', 'hp' => '送信に使うメールアカウントのログイン名。ふつうはそのメールアドレスです (Gmail なら xxx@gmail.com)。パスワードは config.php の $HPX_SMTP_PASS に書きます。'],
-        'HPX_MAIL_FROM' => ['g' => 'mail', 'l' => '送り元のメールアドレス (差出人)', 't' => 'email', 'd' => '', 'hp' => '受け取った人に見える差出人。空ならログイン名を使うので、ふつうは空のままで大丈夫です (Gmail ではログイン名と違うアドレスにしても、ログイン名に書き換えられます)。'],
-        'HPX_SMTP_HOST' => ['g' => 'mail', 'l' => 'メールサーバー (SMTP サーバー)', 't' => 'str', 'd' => 'smtp.gmail.com', 'hp' => 'メールの会社の案内の「送信サーバー」「SMTP サーバー」。Gmail なら smtp.gmail.com、さくらのメールなら 初期ドメイン (例 xxx.sakura.ne.jp)。'],
-        'HPX_SMTP_PORT' => ['g' => 'mail', 'l' => 'SMTP のポート番号', 't' => 'int', 'd' => 587, 'min' => 1, 'max' => 65535, 'hp' => 'ふつうは 587 (暗号化は tls)。465 のときは暗号化を ssl にします。'],
+        'HPX_SMTP_USER' => ['g' => 'mail', 'l' => '送信用メールサーバーのログイン名', 't' => 'str', 'd' => '', 'hp' => 'お知らせやアラート送信に使うメールアカウントのログイン名。'],
+        'HPX_MAIL_FROM' => ['g' => 'mail', 'l' => '差出人メールアドレス', 't' => 'email', 'd' => '', 'hp' => '受け取った人に見える差出人。未入力ならログイン名が使われます。'],
+        'HPX_SMTP_HOST' => ['g' => 'mail', 'l' => '送信メールサーバー (SMTP サーバー)', 't' => 'str', 'd' => 'smtp.gmail.com', 'hp' => 'Gmail なら smtp.gmail.com、さくらのメールなら 初期ドメイン (例 xxx.sakura.ne.jp)。'],
+        // SMTP のポート番号は画面に出さない (2026-12-05 TARO): 暗号化の方法で決まる (tls = 587、ssl = 465)。ほかの番号が要るときだけ config.php に $HPX_SMTP_PORT を書く
         'HPX_SMTP_SECURE' => ['g' => 'mail', 'l' => '暗号化の方法', 't' => 'sel', 'd' => 'tls', 'o' => ['tls' => 'tls (ポート587)', 'ssl' => 'ssl (ポート465)']],
         'HPX_CONTACT_TO' => ['g' => 'mail', 'l' => 'サイトのお問い合わせの送り先', 't' => 'email', 'd' => '', 'hp' => '空なら support@hiveplusx.com。'],
         'HPX_REPORT_TO' => ['g' => 'mail', 'l' => '「作った・使ったレポート」が届いたときの知らせ先', 't' => 'email', 'd' => '', 'hp' => '空ならお問い合わせの送り先。'],
