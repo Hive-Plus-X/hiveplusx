@@ -44,7 +44,17 @@ if (is_post()) {
     }
     if ($act === 'mail_save') {
         $off = array_values(array_filter(array_keys(A_MAIL_KINDS), fn($k) => empty($_POST['mail'][$k])));
-        account_update($UID, function (array $a) use ($off) { $a['mail_off'] = $off; return $a; });
+        // タスクのお知らせメールを送る時刻 (人ごと、2026-12-06 TARO。サーバーの設定と同じなら保存しない)
+        $th = isset($_POST['todo_hour']) && ctype_digit((string)$_POST['todo_hour']) ? max(0, min(23, (int)$_POST['todo_hour'])) : null;
+        account_update($UID, function (array $a) use ($off, $th) {
+            $a['mail_off'] = $off;
+            if ($th !== null) {
+                $n = (array)($a['ncfg'] ?? []);
+                if ($th === (int)notify_base('HPX_TODO_MAIL_HOUR')) unset($n['HPX_TODO_MAIL_HOUR']); else $n['HPX_TODO_MAIL_HOUR'] = $th;
+                if ($n) $a['ncfg'] = $n; else unset($a['ncfg']);
+            }
+            return $a;
+        });
         redirect('account.php#mail', $off === [] ? 'お知らせメールを、すべて受け取るようにしました。'
             : (count($off) === count(A_MAIL_KINDS) ? 'お知らせメールを、すべて止めました。' : '「' . implode('」「', array_map(fn($k) => A_MAIL_KINDS[$k][0], $off)) . '」のメールを止めました。'));
     }
@@ -137,6 +147,10 @@ foreach (A_MAIL_KINDS as $k => [$label, $desc]) {
     echo '<p><label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" name="mail[' . h($k) . ']" value="1"' . (in_array($k, $off, true) ? '' : ' checked') . '> '
         . h($label) . '</label> <span class="muted">' . h($desc) . '</span></p>';
 }
+$th = (int)notify_v($UID, 'HPX_TODO_MAIL_HOUR');
+echo '<p><label>タスクのお知らせメールを送る時刻</label><select name="todo_hour">';
+for ($v = 0; $v <= 23; $v++) echo '<option value="' . $v . '"' . ($v === $th ? ' selected' : '') . '>' . $v . '時</option>';
+echo '</select> <span class="muted">(この時刻を過ぎた最初の確認で送ります)</span></p>';
 echo ($off !== [] && count($off) === count(A_MAIL_KINDS) ? '<p class="ng">いまは、お知らせメールがすべて止まっています。電柵の電圧低下にも気づけないので、ご注意ください。</p>' : '')
     . '<button type="submit">保存</button></form></div>';
 

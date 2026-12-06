@@ -64,6 +64,7 @@ function page_head(string $title, bool $refresh = false): void
 // ---- ログイン(hpx_auth.php) ----
 auth_require('sensor.php');   // $ME・$UID・$csrf が決まる
 $notifyTo = account_notify($UID);   // 電柵などの通知メールの送り先
+notify_apply($UID);   // 判定の値は自分の「お知らせの設定」
 
 // ====================================================================
 // 共通
@@ -383,7 +384,7 @@ if (isset($_GET['batt']) && $hub) {
         }
         if ($v && count($v) >= count($pc)) {
             $pts = $v;
-            $limit = $kind === 'w' ? D_W_LOW_BV : ($kind === 'th' ? D_TH_LOW_V : null);
+            $limit = $kind === 'w' ? (float)$GLOBALS['HPX_W_BATT_V'] : ($kind === 'th' ? (float)$GLOBALS['HPX_TH_BATT_V'] : ($kind === 'fa' ? (float)$GLOBALS['HPX_ALERT_BATT_V'] : null));
         } elseif ($pc) {
             $pts = $pc; $unit = '%';
             $limit = $kind === 'th' ? 20.0 : null;   // 温湿度計は 20% 以下で「交換」(表と同じ)
@@ -435,6 +436,27 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action'])) {
     $anchor = '';
     if (!hash_equals($csrf, (string)($_POST['csrf'] ?? ''))) {
         $err = 'ページを開き直してから、もう一度操作してください。';
+    } elseif ($act === 'ncfg') {
+        // お知らせの設定 (アカウントごと、2026-12-06 TARO)。サーバーの設定と同じ値・「初期値に戻す」は保存しない
+        if ($UID === demo_uid()) $err = 'デモ用アカウントでは変えられません。';
+        else {
+            $defs = hpx_settings_def();
+            $new = [];
+            foreach (NOTIFY_KEYS as $k) {
+                if ($k === 'HPX_TODO_MAIL_HOUR' || !isset($defs[$k])) continue;
+                if (!empty($_POST['nreset'][$k]) || !isset($_POST['nv'][$k])) continue;
+                [$v, $e] = hpx_st_parse($defs[$k], (string)$_POST['nv'][$k]);
+                if ($e !== '') { $err .= $defs[$k]['l'] . ': ' . $e . ' '; continue; }
+                if (!hpx_st_same($defs[$k], $v, notify_base($k))) $new[$k] = $v;
+            }
+            if ($err === '') account_update($UID, function (array $a) use ($new) {
+                $keep = array_intersect_key((array)($a['ncfg'] ?? []), ['HPX_TODO_MAIL_HOUR' => 1]);   // タスクメールの時刻はマイアカウントの分
+                $a['ncfg'] = $new + $keep;
+                if (!$a['ncfg']) unset($a['ncfg']);
+                return $a;
+            });
+        }
+        $done = 'nsaved'; $anchor = 'notify';
     } elseif (!$hub) {
         $err = '機器が見つかりません。';
     } elseif ($act === 'testmail') {
@@ -581,6 +603,7 @@ if ($msg !== '') echo '<p class="ng">' . h($msg) . '</p>';
 if (isset($_GET['saved'])) echo '<p class="ok">重量センサの設定を保存しました。</p>';
 if (isset($_GET['th_saved'])) echo '<p class="ok">温度・湿度の補正を保存しました。</p>';
 if (isset($_GET['tested'])) echo '<p class="ok">テストメールを送りました。結果は「アラート送信ログ」に出ます(届くまで数分かかることがあります)。</p>';
+if (isset($_GET['nsaved'])) echo '<p class="ok">お知らせの設定を保存しました。</p>';
 if (isset($_GET['cleared'])) echo '<p class="ok">データをクリアしました。</p>';
 if (isset($_GET['removed'])) echo '<p class="ok">' . h($hub['name'] ?? '') . ' をこのアカウントから外しました。これまでの記録は、紐づけた巣箱・蜂場のグラフにそのまま出ます。</p>';
 if (isset($_GET['unretired'])) echo '<p class="ok">' . h($hub['name'] ?? '') . ' を元に戻しました。</p>';
@@ -739,7 +762,7 @@ if (!$byKind['th']) {
             . ($last && ($last[5] ?? null) !== null ? '<br><small class="muted">本体温度 ' . h(number_format($last[5], 1)) . ' ℃</small>' : '') . '</td>'
             . '<td class="n">' . h($last && $last[2] !== null ? number_format($last[2], 1) . ' %' : '-') . '</td>'
             . '<td class="n">' . $battBtn((string)$mac, $last && $last[3] !== null ? h((int)$last[3] . ' %') . ($last[3] <= 20 ? ' <span class="warn">交換</span>' : '')
-                : ($last && ($last[4] ?? null) !== null ? h(number_format($last[4], 2) . ' V') . ($last[4] < D_TH_LOW_V ? ' <span class="warn">交換</span>' : '') : '-')) . '</td>'
+                : ($last && ($last[4] ?? null) !== null ? h(number_format($last[4], 2) . ' V') . ($last[4] < (float)$GLOBALS['HPX_TH_BATT_V'] ? ' <span class="warn">交換</span>' : '') : '-')) . '</td>'
             . '<td>' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-')
             . ($le > 0 && $now - $le >= D_TH_MISSING_S ? '<br><span class="ng">受信できていません</span>' : '') . '</td></tr>';
         $tp = []; $hp = [];
@@ -802,7 +825,7 @@ if (!$byKind['w']) {
         $note = '';
         if ($failEp > 0 && $failEp >= $le) {
             $note = '<br><span class="ng">' . ((int)($s['w_fail'] ?? 0) === 1 ? '電池交換' : 'HX711 読めず') . '</span>';
-        } elseif ($last && $last[4] !== null && $last[4] < D_W_LOW_BV) {
+        } elseif ($last && $last[4] !== null && $last[4] < (float)$GLOBALS['HPX_W_BATT_V']) {
             $note = '<br><span class="warn">そろそろ交換</span>';
         }
         $seen = max($le, $failEp);
@@ -917,6 +940,25 @@ if ($myCams) {
 }
 $mails = read_mail_log($dir . '/mail.log');
 $fails = count(array_filter($mails, fn($ln) => (explode(' ', $ln, 4)[2] ?? '') !== 'sent'));
+// ---- お知らせの設定 (アカウントごと、2026-12-06 TARO。持ち主の値で判定し、共有蜂場のメンバーにも同じお知らせが届く) ----
+echo '<h2 id="notify">お知らせの設定</h2><details' . (isset($_GET['nsaved']) ? ' open' : '') . '><summary><b>記録ストップ・電圧低下のアラートの値</b></summary>'
+    . '<p class="muted">このアカウントの機器 (HPX-Core・センサ・カメラ) に使います。共有の蜂場のメンバーにも、ここの値で判定したお知らせが届きます。'
+    . '変えていない欄は、サーバーの初期値を使います。</p>'
+    . '<form method="post" action="' . h(self_url([], 'notify')) . '"><input type="hidden" name="csrf" value="' . h($csrf) . '"><input type="hidden" name="action" value="ncfg">'
+    . '<input type="hidden" name="hub" value="' . h($hubId) . '">';
+$nSaved = notify_saved($UID);
+foreach (NOTIFY_KEYS as $k) {
+    $d = hpx_settings_def()[$k] ?? null;
+    if (!$d || $k === 'HPX_TODO_MAIL_HOUR') continue;
+    $mine = array_key_exists($k, $nSaved);
+    echo '<p><label for="n_' . h($k) . '">' . h($d['l']) . '</label><input type="number" id="n_' . h($k) . '" name="nv[' . h($k) . ']" value="' . h(hpx_st_show($d, notify_v($UID, $k))) . '"'
+        . ($d['t'] === 'float' ? ' step="0.01"' : ' step="1"') . (isset($d['min']) ? ' min="' . $d['min'] . '"' : '') . (isset($d['max']) ? ' max="' . $d['max'] . '"' : '')
+        . ' style="width:7em"> ' . h((string)($d['u'] ?? ''))
+        . ' <small class="muted">(初期値 ' . h(hpx_st_show($d, notify_base($k))) . ' ' . h((string)($d['u'] ?? '')) . ')</small>'
+        . ($mine ? ' <label style="display:inline;font-weight:normal"><input type="checkbox" name="nreset[' . h($k) . ']" value="1"> 初期値に戻す</label>' : '')
+        . (($d['hp'] ?? '') !== '' ? '<br><small class="muted">' . h($d['hp']) . '</small>' : '') . '</p>';
+}
+echo '<p><button>保存</button></p></form></details>';
 echo '<h2 id="mail-log">アラート送信ログ</h2><details><summary><b>送信履歴</b> (新しい順、最大' . D_MAIL_MAX . '件)'
     . ($mails ? ' 最新 ' . h(substr($mails[0], 5, 11)) : '') . ($fails ? ' <span class="ng">失敗 ' . $fails . '件</span>' : '') . '</summary>';
 echo '<form method="post" style="margin:8px 0"><input type="hidden" name="action" value="testmail"><input type="hidden" name="csrf" value="' . h($csrf) . '">'

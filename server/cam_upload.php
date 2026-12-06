@@ -33,6 +33,7 @@ elseif (isset($_GET['k'])) $tok = (string)$_GET['k'];
 if (!users_exist()) fail(503, 'account setup required');   // カメラはアカウントを作ってから (初期設定の前は受けない)
 $uid = token_uid($tok);
 if ($uid === null) fail(401, 'unauthorized');
+notify_apply($uid);   // 電池電圧低下アラートの値はカメラの持ち主の「お知らせの設定」
 
 $id = strtoupper((string)($_GET['id'] ?? ''));
 if (!cam_id_ok($id)) fail(400, 'invalid id');

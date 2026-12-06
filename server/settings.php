@@ -48,6 +48,7 @@ foreach ($GROUPS as $g => $gl) {
     $editable = array_filter($items, 'hpx_setting_editable');
     echo '<h2 id="g_' . $g . '">' . h($gl) . '</h2><div class="card form">';
     if ($editable) echo '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="save"><input type="hidden" name="g" value="' . $g . '">';
+    if ($g === 'notify') echo '<p class="muted">アカウントごとの値は、各自のセンサページの「お知らせの設定」(タスクのメールの時刻はマイアカウント) で変えられます。ここは、変えていないアカウントが使う初期値です。</p>';
     echo hpx_settings_rows($g);
     if ($editable) echo '<p><button type="submit">「' . h($gl) . '」を保存</button></p></form>';
     if ($g === 'bear') echo bear_status_html();

@@ -44,6 +44,7 @@ if (users_exist()) {
 }
 
 foreach ($places as [$hubsDir, , $notifyTo, $owner]) {
+    $limit = (int)notify_v($owner, 'HPX_HUB_MISSING_S');   // 持ち主の「お知らせの設定」(2026-12-06)
     foreach (glob($hubsDir . '/*/state.json') ?: [] as $statePath) {
         $dir = dirname($statePath);
         $st = json_decode((string)@file_get_contents($statePath), true);
@@ -90,8 +91,14 @@ check_hive_alerts($now);
 // ---- タスクのリマインド(1日1回、$HPX_TODO_MAIL_HOUR 時を過ぎた最初の実行で) ----
 //   期限の前日・当日と、期限を過ぎた未完了の タスクを、人ごとに1通にまとめる。
 //   担当者がいればその人(蜂場をまだ見られて、停止中でないとき)、いなければ蜂場の持ち主に送る
-$sentFlag = data_dir() . '/.todo_mailed';
-if ((int)date('G', $now) >= $hour && trim((string)@file_get_contents($sentFlag)) !== $today) {
+//   送る時刻は人ごと (マイアカウントの「タスクのお知らせメールを送る時刻」、決めていなければサーバーの設定の値。2026-12-06)
+$sentPath = data_dir() . '/.todo_mailed.json';   // 送り先 => 送った日
+$sent = json_decode((string)@file_get_contents($sentPath), true);
+if (!is_array($sent)) $sent = [];
+$hourOf = fn(string $to): int => $to === '' ? $hour : (int)notify_v($to, 'HPX_TODO_MAIL_HOUR');
+$minHour = min(array_merge([$hour], array_map(fn($p) => $hourOf((string)$p[3]), $places)));   // いちばん早い人の時刻
+$oldDone = trim((string)@file_get_contents(data_dir() . '/.todo_mailed')) === $today;   // 前の作り (全員同じ時刻) で今日もう送った
+if ((int)date('G', $now) >= $minHour && !$oldDone) {
     $tomorrow = date('Y-m-d', $now + 86400);
     $byTo = [];   // 送り先のアカウントid(初期設定の前は '') => [並べ替えのキー => 行]
     foreach ($places as [, $siteDir, , $owner]) {
@@ -118,13 +125,15 @@ if ((int)date('G', $now) >= $hour && trim((string)@file_get_contents($sentFlag))
     }
     foreach ($byTo as $to => $lines) {
         if ($to !== '' && $to === demo_uid()) continue;   // デモ用アカウントにはタスクのメールを送らない
+        if ((int)date('G', $now) < $hourOf((string)$to) || ($sent[(string)$to] ?? '') === $today) continue;   // その人の時刻の前・今日もう送った
+        $sent[(string)$to] = $today;
         ksort($lines);
         hpx_alert_queue('【HPX】タスクのお知らせ (' . count($lines) . '件)',
             "期限が近い・過ぎている作業があります。\n\n" . implode("\n", $lines) . "\n\n済んだものはタスクページで「完了」にしてください。\n" . site_url('task.php') . "\n");
         if ($to === '') hpx_alert_flush(data_dir(), null);
         else hpx_alert_flush(account_site_dir((string)$to), account_notify((string)$to, 'task'));   // タスクのお知らせを止めている人は '' (送らない)
     }
-    @file_put_contents($sentFlag, $today);
+    @file_put_contents($sentPath, json_encode(array_filter($sent, fn($d) => $d === $today), JSON_UNESCAPED_UNICODE));
 }
 // デモ用アカウントを毎日 $HPX_DEMO_RESET_HOUR 時を過ぎた最初の実行で、初期状態 (data/demo_seed/) に戻す
 $demoFlag = data_dir() . '/.demo_reset';

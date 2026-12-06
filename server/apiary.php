@@ -399,7 +399,7 @@ function sensor_chips(array $a, array $hv, array $hubs, array $sensors, string $
     foreach ((array)($a['hubs'] ?? []) as $hid) {
         if (!isset($hubs[$hid])) continue;
         $last = (int)($hubs[$hid]['st']['last_rx'] ?? 0);
-        $ok = $last > 0 && $now - $last < (int)($HPX_HUB_MISSING_S ?? 3600);
+        $ok = $last > 0 && $now - $last < (int)notify_v($hubs[$hid]['o'], 'HPX_HUB_MISSING_S');   // 持ち主の「お知らせの設定」
         $chip('core', 'HPX-Core', $ok ? 'ok' : 'ng', $hubs[$hid]['name'] . ': ' . ($ok ? '受信中' : '届いていません') . '。' . $lastTxt($last),
             $hubs[$hid]['o'] === $GLOBALS['UID'] ? 'sensor.php?' . http_build_query(['hub' => $hid]) : apiary_url($aid));   // センサページは自分の HPX-Core だけ
     }
@@ -407,7 +407,7 @@ function sensor_chips(array $a, array $hv, array $hubs, array $sensors, string $
         if (!isset($sensors[$k])) continue;
         $s = $sensors[$k]['s'];
         $last = (int)($s['last_epoch'] ?? 0);
-        $ok = $last > 0 && $now - $last < (int)($HPX_ALERT_MISSING_S ?? 3600);
+        $ok = $last > 0 && $now - $last < (int)notify_v($sensors[$k]['o'], 'HPX_ALERT_MISSING_S');
         $st = (int)($s['fence_state'] ?? 0);
         $chip('fa', '電柵', !$ok ? 'ng' : ($st !== 0 ? 'alert' : 'ok'),
             $sensors[$k]['name'] . ': ' . (!$ok ? '届いていません' : strip_tags(fence_state_html($s))) . '。' . $lastTxt($last), apiary_url($aid));
@@ -424,13 +424,13 @@ function apiary_state(array $a, array $hubs, array $sensors, int $now): string
     foreach ((array)($a['hubs'] ?? []) as $hid) {
         if (!isset($hubs[$hid])) continue;
         $last = (int)($hubs[$hid]['st']['last_rx'] ?? 0);
-        $st = $last > 0 && $now - $last < (int)($HPX_HUB_MISSING_S ?? 3600) ? ($st === 'none' ? 'ok' : $st) : 'ng';
+        $st = $last > 0 && $now - $last < (int)notify_v($hubs[$hid]['o'], 'HPX_HUB_MISSING_S') ? ($st === 'none' ? 'ok' : $st) : 'ng';
     }
     foreach ((array)($a['fences'] ?? []) as $k) {
         if (!isset($sensors[$k])) continue;
         $s = $sensors[$k]['s'];
         $last = (int)($s['last_epoch'] ?? 0);
-        if (!($last > 0 && $now - $last < (int)($HPX_ALERT_MISSING_S ?? 3600))) { if ($st !== 'alert') $st = 'ng'; }
+        if (!($last > 0 && $now - $last < (int)notify_v($sensors[$k]['o'], 'HPX_ALERT_MISSING_S'))) { if ($st !== 'alert') $st = 'ng'; }
         elseif ((int)($s['fence_state'] ?? 0) !== 0) return 'alert';
         elseif ($st === 'none') $st = 'ok';
     }
@@ -653,7 +653,7 @@ foreach ($tiles as $aid => $a) {
     foreach ((array)($a['hubs'] ?? []) as $hid) {
         if (!isset($hubs[$hid])) continue;
         $last = (int)($hubs[$hid]['st']['last_rx'] ?? 0);
-        $ok = $last > 0 && $now - $last < (int)($HPX_HUB_MISSING_S ?? 3600);
+        $ok = $last > 0 && $now - $last < (int)notify_v($hubs[$hid]['o'], 'HPX_HUB_MISSING_S');   // 持ち主の「お知らせの設定」
         $hubTxt[] = h($hubs[$hid]['name']) . ' ' . ($ok ? '<span class="ok">受信中</span>' : '<span class="ng">届いていません</span>')
             . ' <span class="muted">' . h($last ? ago_text($last, $now) : '-') . '</span>';
     }

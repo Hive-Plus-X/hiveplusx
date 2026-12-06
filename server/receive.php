@@ -31,6 +31,7 @@ if (users_exist()) {
     if ($uid === demo_uid() && demo_dummy_on()) { echo json_encode(['ok' => true, 'saved' => 0]); exit; }
     $hubsDir = account_hubs_dir($uid);
     $notifyTo = account_notify($uid);
+    notify_apply($uid);   // アラートの値はこの HPX-Core の持ち主の「お知らせの設定」(2026-12-06)
 } else {
     if ($HPX_TOKEN === '' || $HPX_TOKEN === 'CHANGE-ME-to-a-long-random-string') fail(500, 'token not configured');
     if (!hash_equals($HPX_TOKEN, $tok)) fail(401, 'unauthorized');

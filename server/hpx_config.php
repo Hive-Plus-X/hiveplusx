@@ -21,7 +21,7 @@ function hpx_settings_groups(): array
     return [
         'look' => 'HPX-note の表示',
         'mail' => 'メール設定',
-        'notify' => 'お知らせの設定',
+        'notify' => 'お知らせの初期値',
         'users' => 'アカウントと利用者',
         'cam' => 'HPX-CAM設定',
         'line' => 'LINE設定',
