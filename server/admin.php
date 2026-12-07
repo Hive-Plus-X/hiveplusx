@@ -82,6 +82,15 @@ if (is_post()) {
         user_set($u['id'], ['pay_free' => $on]);
         redirect('admin.php', $nm . ($on ? 'を「支払いなし」にしました。' : 'を「支払いが要る」にしました。'));
     }
+    if ($act === 'paycancel') {   // 有料プラン: 期間の終わりで解約 (利用者が plan.php で解約したときと同じ)
+        $p = is_array($u['pay'] ?? null) ? $u['pay'] : [];
+        if ((string)($p['sub'] ?? '') === '' || !in_array((string)($p['st'] ?? ''), ['ACTIVE', 'PENDING'], true) || !empty($p['cancel_at'])) redirect('admin.php', $nm . 'には解約できる定期支払いがありません。');
+        [$ok, $msg] = pay_call('cancel', (string)$p['sub']);
+        pay_log('cancel by admin ' . $UID . ' for ' . $u['id'] . ' ' . ($ok ? 'ok ' . $msg : 'NG ' . $msg));
+        if (!$ok) redirect('admin.php', $nm . 'の解約ができませんでした (' . $msg . ')。');
+        pay_set($u['id'], ['cancel_at' => $msg !== '' ? $msg : date('Y-m-d')]);
+        redirect('admin.php', $nm . 'の有料プランを解約しました。' . ($msg !== '' ? date('Y年n月j日', (int)strtotime($msg)) . 'からは支払いが止まり、使えなくなります (それまでは使えます)。' : ''));
+    }
     if ($self) redirect('admin.php', '自分のアカウントは、ここでは停止・削除・権限の変更をできません。');
     if ($act === 'stop') {
         user_set($u['id'], ['status' => 'stopped', 'status_before' => (string)$u['status']]);
@@ -240,6 +249,16 @@ function admin_pay_cell(string $uid, array $u): string
     if (!empty($u['admin']) || is_demo($u)) return '<span class="muted">' . $t . '</span>';
     return '<span class="muted">' . $t . '</span><form class="inl" method="post">' . csrf_field() . '<input type="hidden" name="uid" value="' . h($uid) . '"><input type="hidden" name="act" value="payfree">'
         . '<input type="hidden" name="free" value="' . (!empty($u['pay_free']) ? '' : '1') . '">'
-        . '<label style="display:flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox"' . (!empty($u['pay_free']) ? ' checked' : '') . ' onchange="this.form.submit()"> 支払いなし</label></form>';
+        . '<label style="display:flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox"' . (!empty($u['pay_free']) ? ' checked' : '') . ' onchange="this.form.submit()"> 支払いなし</label></form>'
+        . admin_pay_cancel_btn($uid, $u);
+}
+
+// 定期支払いが続いている人にだけ「期間の終わりで解約」ボタン
+function admin_pay_cancel_btn(string $uid, array $u): string
+{
+    $p = is_array($u['pay'] ?? null) ? $u['pay'] : [];
+    if ((string)($p['sub'] ?? '') === '' || !in_array((string)($p['st'] ?? ''), ['ACTIVE', 'PENDING'], true) || !empty($p['cancel_at'])) return '';
+    return '<form class="inl" method="post" onsubmit="return window.confirm(\'' . h((string)($u['name'] ?? '')) . ' さんの有料プランを解約します。支払い済みの期間の終わりまでは使え、そのあと支払いが止まります。返金はしません (返金するなら Square の管理画面で)。よろしいですか?\')">'
+        . csrf_field() . '<input type="hidden" name="uid" value="' . h($uid) . '"><input type="hidden" name="act" value="paycancel"><button class="link" type="submit">期間の終わりで解約</button></form>';
 }
 
