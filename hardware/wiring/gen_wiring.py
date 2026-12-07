@@ -1282,7 +1282,7 @@ for k in range(2):
 s.text(tx + 8.5 * K, ty + 1.6 * K, "5V", 9, "start", "bold", "#fff")
 s.text(tx + 8.5 * K, ty + 4.2 * K, "GND", 9, "start", "bold", "#fff")
 s.text(tx + 3.5 * K, ty - 4, "OFF/ON は ON", 9, "middle", fill="#bdbdbd")
-tx, ty = mm(DX + 10, DY + 56); s.rect(tx, ty, 13 * K, 9 * K, "#9e9e9e", "#616161", 2, 1.5)         # USB OUT (USB-A) → FireBeetle の USB-C（TARO 2026-12-06）
+tx, ty = mm(DX + 10, DY + 56); s.rect(tx, ty, 13 * K, 9 * K, "#9e9e9e", "#616161", 2, 1.5)         # USB OUT (USB-A、使わない)
 s.text(tx + 6.5 * K, ty + 5.5 * K, "USB OUT", 8, "middle", fill="#212121")
 for hx, hy in ((3.5, 3.5), (29.5, 3.5), (3.5, 59.5), (29.5, 59.5)):
     spacer(DX + hx, DY + hy)
@@ -1316,13 +1316,6 @@ s.wire([mm(83, 104), mm(68, 104), mm(68, _l2[1]), mm(*_l2)], "orange")          
 s.wire([mm(84, 106.5), mm(70, 106.5), mm(70, _m11[1]), mm(*_m11)], "black")           # DFR0559 GND → 基板 M11
 land("L2", 0, -2.2, "middle"); land("M11", 0, -2.2, "middle"); land("M24", 1.6, 1.0)
 land("B25", -2.2, 0.8, "end"); land("C25", 0, -2.4, "middle"); land("D25", 2.2, 0.8)
-# FireBeetle の電源: DFR0559 の USB OUT → USB-A→USB-C ケーブル → FireBeetle の USB-C（TARO の実機で VCC ピンからは動かなかった 2026-12-06）
-_up = [mm(88.5, 123), mm(88.5, 127.5), mm(66, 127.5), mm(66, 51.2), mm(21.3, 51.2), mm(21.3, 53.4)]
-_d = "M" + " L".join(f"{a},{b}" for a, b in _up)
-s.top.append(f'<path d="{_d}" fill="none" stroke="#fffdf6" stroke-width="10" stroke-linejoin="round"/>')
-s.top.append(f'<path d="{_d}" fill="none" stroke="#5d4037" stroke-width="6" stroke-linejoin="round"/>')
-for _i, _t in enumerate(("茶色の太い線＝USB ケーブル", "DFR0559 の USB OUT", "→ FireBeetle の USB-C", "（USB-C 側は L 字）")):
-    s.text(mm(96.5, 31)[0], mm(96.5, 31)[1] + _i * 15, _t, 10, "middle", "bold" if _i == 0 else "normal", "#5d4037", layer=s.top)
 # LTE-M のアンテナ（TARO 2026-12-06）: CatM の左上の IPEX から IPEX-SMA ケーブルでケースの壁（下）の穴へ。アンテナはケースの外
 _ax = 64
 s.add('<path d="M{},{} L{},{} L{},{} L{},{} L{},{}" fill="none" stroke="#546e7a" stroke-width="3" stroke-dasharray="7 5"/>'.format(
@@ -1349,8 +1342,7 @@ LTES_WIRES = [
     ["red", "ホルダー1 の＋", "ホルダー2 の＋", "2本を並列にする（左の端）"],
     ["black", "ホルダー1 の−", "ホルダー2 の−", "2本を並列にする（右の端）"],
     ["red", "DFR0559 BAT IN ＋", "基板 D25（DFR0559 BAT＋）", "電池の電圧を測る分圧へ（細い線でよい）"],
-    ["orange", "DFR0559 5V（ピン）", "基板 L2（DFR0559 5V）", "CatM のスイッチへ。ピンの上の OFF/ON ジャンパーは ON に"],
-    ["USB ケーブル", "DFR0559 USB OUT（USB-A）", "FireBeetle の USB-C", "FireBeetle の電源。USB-A→USB-C ケーブル（USB-C 側が L 字）"],
+    ["orange", "DFR0559 5V（ピン）", "基板 L2（DFR0559 5V）", "FireBeetle の VCC と CatM のスイッチへ。ピンの上の OFF/ON ジャンパーは ON に"],
     ["black", "DFR0559 GND（ピン）", "基板 M11（DFR0559 GND）", ""],
 ]
 y = table(s, 60, 1180, LTES_WIRES, [140, 320, 360, 420], "中の線（基板の穴は HPX-Core_LTES_pcb.png）")
@@ -1365,7 +1357,6 @@ LTES_ROWS = [
     ["USB Type-Cコネクターパネル取付キット", "1", "ケースの壁（取り付けベースの下の方向）に付ける。パネルの入力用"],
     ["ナット入り貼付スペーサー AST3-6B ・ AST2.5-5B", "各4個", "DFR0559 に AST3-6B、基板に AST2.5-5B"],
     ["ソーラーパネル 10W/5V（USB-C 出力）", "1", "ケーブルは切らずに入力の USB-C へ差す"],
-    ["USB ケーブル USB-A → USB-C（短い、USB-C 側が L 字）", "1", "DFR0559 の USB OUT から FireBeetle の USB-C へ。上に電池ホルダーがあるので L 字にする"],
 ]
 y = table(s, 60, y + 60, LTES_ROWS, [520, 70, 650], "部品の使いどころ")
 LTES_NOTES = []   # TARO 2026-12-06: 注意は削除
