@@ -67,8 +67,19 @@ function pay_square_ready(): array
 
 function pay_square_webhook_help(): string
 {
-    return 'Square Developer Console (developer.squareup.com) のアプリの「Webhooks」→「Subscriptions」でこの URL を登録し、イベント subscription.created・subscription.updated・invoice.payment_made・invoice.scheduled_charge_failed を選びます。'
-        . '登録すると出る「Signature key (署名キー)」を config.php の $HPX_SQUARE_SIG_KEY に書きます。テストと本番で登録先も署名キーも別です。';
+    return "1. Square Developer Console (developer.squareup.com) を開いてログイン\n"
+        . "2. 目的の Application を Open → 左のメニューの「Webhooks」>「Subscriptions」→「Add subscription」\n"
+        . "3. 以下を入力\n"
+        . "　Add subscription: 任意の名前\n"
+        . "　Notification URL: 上記 URL を貼り付ける\n"
+        . "　API version: そのまま\n"
+        . "　Events: 以下4つにチェック\n"
+        . "　・invoice.payment_made: 毎回の支払いが済んだ\n"
+        . "　・invoice.scheduled_charge_failed: 引き落としに失敗した\n"
+        . "　・subscription.created: 定期支払いが始まった\n"
+        . "　・subscription.updated: 定期支払いの状態が変わった (解約など)\n"
+        . "4. 右上の Save をクリック\n"
+        . "5. 保存すると出る「Signature key (署名キー)」を、config.php の \$HPX_SQUARE_SIG_KEY に書く (テストと本番では、登録先も署名キーも別です)";
 }
 
 // 支払いページの URL を作る。[URL (できなければ ''), エラーの文]

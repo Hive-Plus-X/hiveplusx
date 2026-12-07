@@ -237,7 +237,7 @@ function pay_webhook_url(): string
 function pay_admin_html(): string
 {
     $o = '<div class="st-row"><b>決済サービスの管理画面に登録する Webhook の URL</b><br><input type="text" readonly value="' . h(pay_webhook_url()) . '" onclick="this.select()" style="width:100%">'
-        . '<div class="muted">' . h(pay_call('webhook_help')) . '</div></div>';
+        . '<div class="muted">' . nl2br(h(pay_call('webhook_help'))) . '</div></div>';
     $miss = pay_missing();
     $o .= '<div class="st-row"><b>設定の確認</b><br>' . ($miss ? '<span class="ng">まだ足りません:</span> ' . h(implode('、', $miss)) : '<span class="ok">必要な設定はそろっています</span>')
         . (empty($GLOBALS['HPX_PAY_ON']) ? ' <span class="muted">(「有料プランを使う」がオフなので、まだ動いていません)</span>' : '') . '<div class="muted">ここは入れた値の一覧です。足りない値は、下のボタンで調べられます。</div></div>';
