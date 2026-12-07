@@ -32,7 +32,8 @@ if (is_post()) {
     }
     if ($act === 'paytest') {
         [$ok, $msg] = pay_call('test');
-        redirect('settings.php#g_pay', ($ok ? '' : 'うまくいきませんでした: ') . $msg);
+        $_SESSION['paytest'] = [$ok, $msg];   // 結果はボタンのすぐ下に出す (ページの上の知らせはスクロールで見えないため)
+        redirect('settings.php#paytest');
     }
     redirect('settings.php');
 }

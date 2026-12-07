@@ -240,8 +240,13 @@ function pay_admin_html(): string
         . '<div class="muted">' . h(pay_call('webhook_help')) . '</div></div>';
     $miss = pay_missing();
     $o .= '<div class="st-row"><b>設定の確認</b><br>' . ($miss ? '<span class="ng">まだ足りません:</span> ' . h(implode('、', $miss)) : '<span class="ok">必要な設定はそろっています</span>')
-        . (empty($GLOBALS['HPX_PAY_ON']) ? ' <span class="muted">(「有料プランを使う」がオフなので、まだ動いていません)</span>' : '') . '</div>';
-    $o .= '<form method="post" class="inl">' . csrf_field() . '<input type="hidden" name="act" value="paytest"><button type="submit">決済サービスにつながるか確かめる</button></form>';
+        . (empty($GLOBALS['HPX_PAY_ON']) ? ' <span class="muted">(「有料プランを使う」がオフなので、まだ動いていません)</span>' : '') . '<div class="muted">ここは入れた値の一覧です。足りない値は、下のボタンで調べられます。</div></div>';
+    $o .= '<form method="post" class="inl" id="paytest">' . csrf_field() . '<input type="hidden" name="act" value="paytest"><button type="submit">決済サービスにつながるか確かめる</button></form>'
+        . '<div class="muted">ロケーションID とプランのバリエーションID が分からないときも、アクセストークンを config.php に書いて「テスト / 本番」を保存すれば、このボタンで一覧が出ます。</div>';
+    $r = $_SESSION['paytest'] ?? null;
+    unset($_SESSION['paytest']);
+    if (is_array($r)) $o .= '<div class="card" style="margin-top:6px;' . ($r[0] ? 'background:#eef8f1;border-color:#b5dcc2' : 'background:#fff7f7;border-color:#e0b4b4') . '"><b>確かめた結果</b><br>'
+        . nl2br(h(($r[0] ? '' : 'うまくいきませんでした: ') . (string)$r[1])) . '</div>';
     $un = json_load(data_dir() . '/pay_unmatched.json');
     if ($un) {
         $o .= '<details style="margin-top:8px"><summary class="warn">どのアカウントか分からなかった支払い (' . count($un) . ')</summary><div class="muted">支払いのときに、HPX-note に登録したものと違うメールアドレスが入れられた可能性があります。本人に確かめ、ユーザー管理でそのアカウントを「支払いなし」にするなどしてください。</div><ul>';

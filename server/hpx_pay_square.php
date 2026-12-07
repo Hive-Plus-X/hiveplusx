@@ -114,7 +114,7 @@ function pay_square_test(): array
     foreach ((array)($j['locations'] ?? []) as $l) $names[(string)($l['id'] ?? '')] = (string)($l['name'] ?? '');
     $mode = (string)($GLOBALS['HPX_PAY_MODE'] ?? 'sandbox') === 'production' ? '本番' : 'テスト';
     $plans = square_plan_list();
-    if ($loc === '') return [true, 'Square (' . $mode . ') につながりました。ロケーションID: ' . implode('、', array_map(fn($k, $v) => $k . ' (' . $v . ')', array_keys($names), $names)) . '。' . $plans];
+    if ($loc === '') return [true, 'Square (' . $mode . ") につながりました。\nロケーションID: " . implode('、', array_map(fn($k, $v) => $k . ' (' . $v . ')', array_keys($names), $names)) . '。' . $plans];
     if (!isset($names[$loc])) return [false, 'Square (' . $mode . ') にはつながりましたが、ロケーションID ' . $loc . ' が見つかりません。あるのは: ' . implode('、', array_keys($names))];
     return [true, 'Square (' . $mode . ') につながりました。ロケーション「' . $names[$loc] . '」があります。' . $plans];
 }
@@ -141,7 +141,7 @@ function square_plan_list(): string
         }
     }
     if (!$ls) return '定期支払いのプランがまだありません。';
-    return '定期支払いのプラン: ' . implode('、', $ls) . '。' . ($cur !== '' && !$found ? ' ※ 設定したプランのバリエーションID ' . $cur . ' が見つかりません。' : '');
+    return "\n定期支払いのプラン (「ID」のあとがバリエーションID):\n" . implode("\n", $ls) . "\n" . ($cur !== '' && !$found ? ' ※ 設定したプランのバリエーションID ' . $cur . ' が見つかりません。' : '');
 }
 
 // 署名を確かめる。Square の署名 = base64(HMAC-SHA256(署名キー, 登録した URL + 受け取った本文))
