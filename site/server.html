@@ -314,7 +314,7 @@
         <li><a href="#d-cron">定期実行</a></li>
         <li><a href="#d-users">利用者の登録 (ユーザー管理)</a></li>
         <li><a href="#d-devices">HPX-Core・HPX-CAM をつなぐ</a></li>
-        <li><a href="#d-options">使う機能だけの設定 (LINE・AI・カメラ・くまっぷ)</a></li>
+        <li><a href="#d-options">使う機能だけの設定 (LINE・AI・カメラ・くまっぷ・有料プラン)</a></li>
         <li><a href="#d-data">データの置き場所とバックアップ</a></li>
         <li><a href="#d-update">新しい版への更新</a></li>
         <li><a href="#trouble">困ったとき</a></li>
@@ -374,6 +374,7 @@
         <div><dt>$HPX_CRON_TOKEN</dt><dd>外部サービスから定期実行するときの合言葉 (英数字20文字以上をおすすめ。16文字未満は受け付けません)。CRON を使うなら空でもかまいません</dd></div>
         <div><dt>$HPX_LINE_TOKEN<br>$HPX_LINE_SECRET</dt><dd>LINE でもお知らせを送るときだけ</dd></div>
         <div><dt>$HPX_AI_KEY</dt><dd>AIメモ・記録、質問をする、HPX-CAM の大きな変化の確認を使うときだけ (Claude の API キー)。カメラだけ別のキーにするなら <code>$HPX_CAM_AI_KEY</code> を書き足します</dd></div>
+        <div><dt>$HPX_SQUARE_TOKEN<br>$HPX_SQUARE_SIG_KEY</dt><dd>有料プラン (利用料を Square で受け取る) を使うときだけ。Square のアクセストークンと Webhook の署名キー (<a href="#d-pay">12章の「有料プラン」</a>)</dd></div>
         <div><dt>$HPX_HELP_KEY ほか</dt><dd>情報サイト (hiveplusx.com) を運営するサーバーだけ。ふつうは空のまま</dd></div>
         <div><dt>$HPX_TOKEN・$HPX_MAIL_TO</dt><dd>アカウント機能より前の版から引き継ぐときだけ。新しく作るなら空のまま</dd></div>
         <div><dt>date_default_timezone_set</dt><dd>時刻の地域。日本なら <code>Asia/Tokyo</code> のまま</dd></div>
@@ -500,6 +501,27 @@
       <p>特別な設定は要りません。写真は <code>data</code> に保存され、「写真を残す日数」(初期値365日) を過ぎると自動で消えます。容量に気をつけてください (1台で1年に約2GB)。</p>
       <h4>熊の出没情報 (くまっぷ)</h4>
       <p>くまっぷと契約し、読むだけの権限の API キーを作って、サーバーの設定の「くまっぷ連携設定」に貼ります。空なら熊のマークは出ません。</p>
+      <h4 id="d-pay">有料プラン (利用料を Square で受け取る)</h4>
+      <p>HPX-note を有料で使ってもらうときの設定です。初めは「使わない」になっていて、オンにしないかぎり今までどおり無料で動きます。カード番号は HPX-note では受け取らず、Square の支払いページで入れてもらいます。支払いが済んだという知らせ (Webhook) が Square から届くと、そのアカウントが使えるようになります。</p>
+      <ol class="steps">
+        <li><div><b>Square のアプリを作る</b><span>Square のアカウントで <a href="https://developer.squareup.com/">Square Developer</a> にログインし、アプリを1つ作ります。まずはテスト用 (サンドボックス) の値を使い、本当のお金が動かない状態で試します。</span></div></li>
+        <li><div><b>定期支払いのリンクを作る</b><span>Square の管理画面の「リンク決済」で、定期的なお支払い (毎月・毎年など) のリンクを作ります。料金と支払いの間隔はこのリンクで決まります。支払いのあとの戻り先は <code>https://(ドメイン)/hpx/</code> にします。</span></div></li>
+        <li><div><b>アクセストークンを config.php に</b><span>Square Developer Console の Application を Open して、「Credentials」の「Production Access token」(隠し文字) を <code>$HPX_SQUARE_TOKEN</code> にコピペします (テストのときは Sandbox の Access token)。</span></div></li>
+        <li><div><b>サーバーの設定に入れる</b><span>歯車 →「サーバーの設定」→「有料プラン設定」で、テスト / 本番、ロケーションID、作った定期支払いのリンクの URL、利用者に見せる説明、無料お試しの日数などを入れて保存します。ロケーションID は、Square Developer Console → Applications で該当するものを Open (ない場合は新規で作成) → 左のメニューの Locations → Production ボタンを選ぶ (テストのときは Sandbox) → 店名の横の Location ID をコピーして貼ります。下の「決済サービスにつながるか確かめる」ボタンでも、ボタンの下の「確かめた結果」に出ます。</span></div></li>
+        <li><div><b>Webhook を登録する</b><span>(1) Square Developer Console (developer.squareup.com) を開いてログインします。(2) 目的の Application を Open し、左のメニューの「Webhooks」→「Subscriptions」→「Add subscription」を押します。(3) 次のとおり入れます: Add subscription = 任意の名前、Notification URL = 「有料プラン設定」に出る URL (<code>https://(ドメイン)/hpx/pay_webhook.php</code>) を貼り付け、API version = そのまま、Events = <code>invoice.payment_made</code> (毎回の支払いが済んだ)・<code>invoice.scheduled_charge_failed</code> (引き落としに失敗した)・<code>subscription.created</code> (定期支払いが始まった)・<code>subscription.updated</code> (定期支払いの状態が変わった、解約など) の4つにチェック。(4) 右上の Save を押します。(5) 「Webhooks」→「Subscriptions」の目的の Webhook をクリックすると右に出てくる「Signature key」(隠し文字) を <code>$HPX_SQUARE_SIG_KEY</code> にコピペします (テストと本番では、登録先も署名キーも別です)。</span></div></li>
+        <li><div><b>テストで試す</b><span>サーバー管理者ではない試し用のアカウントを作り、「有料プランを使う」をオンにして、そのアカウントで支払いまで進めます (サンドボックスのテスト用カード番号を使います)。数分のうちに「支払い済み」になれば成功です。</span></div></li>
+        <li><div><b>本番に切り替える</b><span>本番のアクセストークン・署名キー・ロケーションID・定期支払いのリンクに入れ替え、「本番」を選びます。Webhook も本番の側に登録し直します。</span></div></li>
+      </ol>
+      <p class="note">2026年12月7日に本番で、支払い → Square からの知らせ → アカウントが使えるようになる、まで確かめました。はじめは HPX-note が支払いページを自動で作っていましたが、Square の管理画面で作ったプランでは支払い画面が「ご注文が完了しませんでした」になったため、管理画面の「リンク決済」で作ったリンクへ案内する形にしました。ほかの用途の定期支払いとは、ロケーションID で見分けます。利用者には HPX-note と同じメールアドレスで払ってもらいます。</p>
+      <dl class="spec wide">
+        <div><dt>だれが払うか</dt><dd>一般アカウント。サーバー管理者・デモ用アカウントと、ユーザー管理で「支払いなし」にチェックを入れた人 (今までの利用者や協力者など) は払わずに使えます</dd></div>
+        <div><dt>無料お試し</dt><dd>登録してから決めた日数は払わずに使えます。オンにする前からある一般アカウントは、オンにした日から数えます。お試しを 0 日にするなら、今までの利用者を先に「支払いなし」にしておきます</dd></div>
+        <div><dt>払っていないとき</dt><dd>ログインすると支払いのページだけが出ます。データは消えず、HPX-Core からの記録も受け付けます。マイアカウント (データのダウンロード) は開けます</dd></div>
+        <div><dt>引き落としの失敗</dt><dd>本人にメールし、決めた日数 (初めは7日) は使えるままにします。過ぎても払われなければ使えなくなります</dd></div>
+        <div><dt>解約</dt><dd>本人が「有料プラン」のページで手続きします。サーバー管理者もユーザー管理の「有料プラン」の欄の「期間の終わりで解約」でできます。どちらも支払い済みの期間の終わりまでは使え、返金はしません (返金するなら Square の管理画面で)</dd></div>
+        <div><dt>メールアドレス</dt><dd>支払いページでは HPX-note のログインと同じメールアドレスを使ってもらいます。違うアドレスで払われた分は「どのアカウントか分からなかった支払い」に出ます</dd></div>
+      </dl>
+      <p class="note">引き落としの失敗と解約は、本物の Square ではまだ確かめていません。決済サービスは、ほかのサービス (Stripe など) を後から足せる作りにしてあります。</p>
     </section>
 
     <section id="d-data">

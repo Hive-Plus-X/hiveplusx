@@ -29,6 +29,7 @@ foreach ((array)($in['events'] ?? []) as $ev) {
         $uid = (string)(json_load(line_users_path())[$to] ?? '');
         $id = (string)($ev['webhookEventId'] ?? '');
         if ($uid !== '' && user_get($uid) !== null && !is_demo(user_get($uid)) && line_note_on($uid) && ($ev['message']['contentProvider']['type'] ?? 'line') === 'line' && !line_event_seen($id)) {
+            if (line_unpaid($uid, (string)($ev['replyToken'] ?? ''))) continue;
             $notes[] = [$to, $uid, '', (string)($ev['replyToken'] ?? ''), (string)($ev['message']['id'] ?? '')];
         }
         continue;
@@ -39,6 +40,7 @@ foreach ((array)($in['events'] ?? []) as $ev) {
         $uid = (string)(json_load(line_users_path())[$to] ?? '');
         $id = (string)($ev['webhookEventId'] ?? '');
         if ($uid !== '' && user_get($uid) !== null && !is_demo(user_get($uid)) && line_note_on($uid) && !line_event_seen($id)) {
+            if (line_unpaid($uid, (string)($ev['replyToken'] ?? ''))) continue;
             $notes[] = [$to, $uid, (string)($ev['message']['text'] ?? ''), (string)($ev['replyToken'] ?? ''), ''];
         }
         continue;
@@ -86,3 +88,12 @@ foreach ($notes as [$to, $uid, $text, $rt, $img]) {
     if (!$r[0]) line_push($to, $msg);
 }
 ln_rules_update(S_AS_UID);   // 聞き返しに答えて直したところがあれば、AI が「覚えたこと」にまとめる (返事の後で)
+
+// 有料プランの支払いが済んでいない人 (hpx_pay.php) には、AI で記録せずに案内だけ返す。返したら true
+function line_unpaid(string $uid, string $replyToken): bool
+{
+    $u = user_get($uid);
+    if (!$u || pay_status($u)['ok']) return false;
+    line_reply($replyToken, "有料プランのお支払いが済んでいないため、記録できませんでした。\nHPX-note の「有料プラン」のページでお手続きください。\n" . site_url('plan.php'));
+    return true;
+}

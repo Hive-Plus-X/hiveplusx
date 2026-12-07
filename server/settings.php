@@ -30,6 +30,11 @@ if (is_post()) {
             "サーバーの設定画面から送ったテストメールです。\nこのメールが届いていれば、メールの送信の設定は正しく動いています。\n\n" . site_url('settings.php') . "\n");
         redirect('settings.php#g_mail', $ok ? $to . ' にテストメールを送りました。届いたか確かめてください (迷惑メールのフォルダも)。' : 'テストメールを送れませんでした: ' . $msg);
     }
+    if ($act === 'paytest') {
+        [$ok, $msg] = pay_call('test');
+        $_SESSION['paytest'] = [$ok, $msg];   // 結果はボタンのすぐ下に出す (ページの上の知らせはスクロールで見えないため)
+        redirect('settings.php#paytest');
+    }
     redirect('settings.php');
 }
 
@@ -38,7 +43,7 @@ page_head('サーバーの設定', 'settings.php');
 echo flash_html();
 echo '<style>.st-row{border-top:1px solid #eee;padding:8px 0}.st-row:first-of-type{border-top:0}.st-ch{display:inline-block;font-size:.8em;background:#F2A900;color:#1F2328;border-radius:10px;padding:0 8px;margin-left:6px}'
     . '.st-in input[type=text],.st-in input[type=number],.st-in select,.st-in textarea{max-width:100%}.st-in input[type=text]{width:28em}.st-in textarea{width:100%;min-height:5em}'
-    . '.st-toc a{display:inline-block;margin:2px 10px 2px 0}.st-cf{font-size:.85em;color:#777}</style>';
+    . '.st-toc a{display:inline-block;margin:2px 10px 2px 0}details.stg{margin:0}details.stg>summary{cursor:pointer;list-style:none;border-bottom:2px solid #ccd;margin-top:1.2em}details.stg>summary::-webkit-details-marker{display:none}details.stg>summary h2{display:inline;border:0;margin:0;padding:0}details.stg>summary::before{content:"▶";display:inline-block;width:1.2em;color:#567;font-size:.9em}details.stg[open]>summary::before{content:"▼"}.st-cf{font-size:.85em;color:#777}</style>';
 echo '<div class="card"><p class="st-toc">';
 foreach ($GROUPS as $g => $gl) echo '<a href="#g_' . $g . '">' . h($gl) . '</a>';
 echo '</p></div>';
@@ -46,12 +51,13 @@ echo '</p></div>';
 foreach ($GROUPS as $g => $gl) {
     $items = array_filter($DEFS, fn($d) => $d['g'] === $g);
     $editable = array_filter($items, 'hpx_setting_editable');
-    echo '<h2 id="g_' . $g . '">' . h($gl) . '</h2><div class="card form">';
+    echo '<details class="stg" id="g_' . $g . '"><summary><h2>' . h($gl) . '</h2></summary><div class="card form">';
     if ($editable) echo '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="save"><input type="hidden" name="g" value="' . $g . '">';
     if ($g === 'notify') echo '<p class="muted">アカウントごとの値は、各自のセンサページの「お知らせの設定」(タスクのメールの時刻はマイアカウント) で変えられます。ここは、変えていないアカウントが使う初期値です。</p>';
     echo hpx_settings_rows($g);
     if ($editable) echo '<p><button type="submit">「' . h($gl) . '」を保存</button></p></form>';
     if ($g === 'bear') echo bear_status_html();
+    if ($g === 'pay') echo pay_admin_html();   // Webhook の URL・設定の確認・つながるか (hpx_pay.php)
     if ($g === 'mail') {
         echo '<form method="post" class="inl">' . csrf_field() . '<input type="hidden" name="act" value="testmail">'
             . '<button type="submit">自分 (' . h((string)($ME['email'] ?? '')) . ') にテストメールを送る</button></form> <span class="muted">保存してから押してください。</span>';
@@ -59,6 +65,9 @@ foreach ($GROUPS as $g => $gl) {
     if ($g === 'secret' && !HPX_SECRETS_ON_SCREEN) {
         echo '<p class="muted">管理者のアカウントが乗っ取られたときに情報が漏れないよう、これらの項目はこの画面では扱いません。サーバーの config.php を直接書き換えてください。</p>';
     }
-    echo '</div>';
+    echo '</div></details>';
 }
+// 欄はたたんでおき、押すと開く (2026-12-07 TARO 要望)。上の目次・保存のあとの #g_… では、その欄を開く
+echo '<script>(function(){function op(){var h=location.hash.slice(1);if(!h)return;var e=document.getElementById(h);var d=e&&(e.tagName==="DETAILS"?e:e.closest("details.stg"));if(d){d.open=true;e.scrollIntoView();}}'
+    . 'window.addEventListener("hashchange",op);op();})();</script>';
 echo '</body></html>';

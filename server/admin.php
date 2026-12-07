@@ -77,6 +77,20 @@ if (is_post()) {
         user_set($u['id'], ['name' => $name]);
         redirect('admin.php', $nm . 'の表示名を「' . $name . '」にしました。');
     }
+    if ($act === 'payfree') {   // 有料プラン: 支払いなしで使える / 支払いが要る (hpx_pay.php)
+        $on = !empty($_POST['free']);
+        user_set($u['id'], ['pay_free' => $on]);
+        redirect('admin.php', $nm . ($on ? 'を「支払いなし」にしました。' : 'を「支払いが要る」にしました。'));
+    }
+    if ($act === 'paycancel') {   // 有料プラン: 期間の終わりで解約 (利用者が plan.php で解約したときと同じ)
+        $p = is_array($u['pay'] ?? null) ? $u['pay'] : [];
+        if ((string)($p['sub'] ?? '') === '' || !in_array((string)($p['st'] ?? ''), ['ACTIVE', 'PENDING'], true) || !empty($p['cancel_at'])) redirect('admin.php', $nm . 'には解約できる定期支払いがありません。');
+        [$ok, $msg] = pay_call('cancel', (string)$p['sub']);
+        pay_log('cancel by admin ' . $UID . ' for ' . $u['id'] . ' ' . ($ok ? 'ok ' . $msg : 'NG ' . $msg));
+        if (!$ok) redirect('admin.php', $nm . 'の解約ができませんでした (' . $msg . ')。');
+        pay_set($u['id'], ['cancel_at' => $msg !== '' ? $msg : date('Y-m-d')]);
+        redirect('admin.php', $nm . 'の有料プランを解約しました。' . ($msg !== '' ? date('Y年n月j日', (int)strtotime($msg)) . 'からは支払いが止まり、使えなくなります (それまでは使えます)。' : ''));
+    }
     if ($self) redirect('admin.php', '自分のアカウントは、ここでは停止・削除・権限の変更をできません。');
     if ($act === 'stop') {
         user_set($u['id'], ['status' => 'stopped', 'status_before' => (string)$u['status']]);
@@ -144,7 +158,8 @@ if ($pending) {
     echo '</table></div><p class="muted">承認すると、パスワードを決めるリンクがメールで届きます (' . A_LINK_HOURS . '時間有効)。</p>';
 }
 $stText = ['active' => '<span class="ok">利用中</span>', 'invited' => '<span class="warn">招待中</span>', 'stopped' => '<span class="ng">停止中</span>'];
-echo '<h2>アカウント (' . count($users) . ')</h2><div class="wrap"><table><tr><th>表示名</th><th>メールアドレス</th><th>権限</th><th>状態</th><th>データ利用の同意</th><th>HPX-Core</th><th>最終ログイン</th><th>操作</th></tr>';
+$payOn = pay_on();
+echo '<h2>アカウント (' . count($users) . ')</h2><div class="wrap"><table><tr><th>表示名</th><th>メールアドレス</th><th>権限</th><th>状態</th>' . ($payOn ? '<th>有料プラン</th>' : '') . '<th>データ利用の同意</th><th>HPX-Core</th><th>最終ログイン</th><th>操作</th></tr>';
 foreach ($users as $uid => $u) {
     $uid = (string)$uid;
     $st = (string)($u['status'] ?? '');
@@ -177,11 +192,13 @@ foreach ($users as $uid => $u) {
         . '<details class="rn"><summary class="muted">名前を変更</summary><form method="post">' . csrf_field() . '<input type="hidden" name="uid" value="' . h($uid) . '"><input type="hidden" name="act" value="name_set">'
         . '<input type="text" name="name" maxlength="40" required value="' . h((string)($u['name'] ?? '')) . '"> <button type="submit">保存</button></form></details></td>'
         . '<td>' . h((string)($u['email'] ?? '')) . '</td><td style="white-space:nowrap">' . $role . '</td><td>' . ($stText[$st] ?? h($st)) . '</td>'
+        . ($payOn ? '<td>' . admin_pay_cell($uid, ['id' => $uid] + $u) . '</td>' : '')
         . '<td>' . (is_demo($u) ? '<span class="muted">-</span>' : (consent_given($u) ? '<span class="ok">同意</span> <span class="muted">' . h(date('Y-m-d', (int)$u['consent'])) . '</span>' : '<span class="muted">まだ</span>')) . '</td>'
         . '<td class="n">' . $hubs . ' 台</td>'
         . '<td>' . (!empty($u['last_login']) ? h(date('Y-m-d H:i', (int)$u['last_login'])) : '<span class="muted">-</span>') . '</td><td>' . $ops . '</td></tr>';
 }
 echo '</table></div>';
+if ($payOn) echo '<p class="muted">有料プラン: サーバー管理者とデモ用アカウントはいつも支払いなしです。「支払いなし」にチェックを入れた人も支払わずに使えます (今までの利用者や協力者など)。</p>';
 echo '<p class="muted">停止したアカウントはログインできず、その HPX-Core からの記録も受け付けません。削除は停止してからできます (データは deleted/ フォルダに残ります)。'
     . '「データ利用の同意」が「まだ」の人は、前からのアカウントです。マイアカウントのページで同意できます。</p>';
 
@@ -224,3 +241,24 @@ if (is_array($log) && $log) {
     echo '</table></div></details>';
 }
 echo '</body></html>';
+
+// 一覧の「有料プラン」の欄: 状態と「支払いなし」のチェック (押すとすぐ保存)
+function admin_pay_cell(string $uid, array $u): string
+{
+    $t = h(pay_status_text(pay_status($u)));
+    if (!empty($u['admin']) || is_demo($u)) return '<span class="muted">' . $t . '</span>';
+    return '<span class="muted">' . $t . '</span><form class="inl" method="post">' . csrf_field() . '<input type="hidden" name="uid" value="' . h($uid) . '"><input type="hidden" name="act" value="payfree">'
+        . '<input type="hidden" name="free" value="' . (!empty($u['pay_free']) ? '' : '1') . '">'
+        . '<label style="display:flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox"' . (!empty($u['pay_free']) ? ' checked' : '') . ' onchange="this.form.submit()"> 支払いなし</label></form>'
+        . admin_pay_cancel_btn($uid, $u);
+}
+
+// 定期支払いが続いている人にだけ「期間の終わりで解約」ボタン
+function admin_pay_cancel_btn(string $uid, array $u): string
+{
+    $p = is_array($u['pay'] ?? null) ? $u['pay'] : [];
+    if ((string)($p['sub'] ?? '') === '' || !in_array((string)($p['st'] ?? ''), ['ACTIVE', 'PENDING'], true) || !empty($p['cancel_at'])) return '';
+    return '<form class="inl" method="post" onsubmit="return window.confirm(\'' . h((string)($u['name'] ?? '')) . ' さんの有料プランを解約します。支払い済みの期間の終わりまでは使え、そのあと支払いが止まります。返金はしません (返金するなら Square の管理画面で)。よろしいですか?\')">'
+        . csrf_field() . '<input type="hidden" name="uid" value="' . h($uid) . '"><input type="hidden" name="act" value="paycancel"><button class="link" type="submit">期間の終わりで解約</button></form>';
+}
+
