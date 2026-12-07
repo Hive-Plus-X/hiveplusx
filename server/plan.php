@@ -54,7 +54,7 @@ if (pay_exempt($ME)) {
         echo '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="checkout">'
             . '<p><button type="submit">' . h(PAY_PROVIDERS[pay_provider()]) . ' の支払いページへ進む</button></p></form>'
             . '<p class="muted">カード番号などは ' . h(PAY_PROVIDERS[pay_provider()]) . ' のページで入れます。HPX-note にはカード番号は残りません。'
-            . 'メールアドレスは、HPX-note のログインと同じ <b>' . h((string)$ME['email']) . '</b> のままにしてください (違うと、お支払いがこのアカウントに結びつきません)。</p>';
+            . 'メールアドレスは、HPX-note のログインと同じ <b>' . h((string)$ME['email']) . '</b> を使ってください (違うと、お支払いがこのアカウントに結びつきません)。</p>';
         if (!empty($P['fail'])) echo '<p class="muted">引き落としができなかったときは、ここから手続きし直すと、新しいカードで支払えます (前の定期支払いは自動で止まります)。</p>';
     }
     if ($subLive && empty($P['cancel_at'])) {

@@ -60,6 +60,7 @@ function pay_square_ready(): array
     if (trim((string)($GLOBALS['HPX_SQUARE_TOKEN'] ?? '')) === '') $m[] = 'config.php の $HPX_SQUARE_TOKEN (アクセストークン)';
     if (trim((string)($GLOBALS['HPX_SQUARE_SIG_KEY'] ?? '')) === '') $m[] = 'config.php の $HPX_SQUARE_SIG_KEY (Webhook の署名キー)';
     if (trim((string)($GLOBALS['HPX_SQUARE_LOCATION_ID'] ?? '')) === '') $m[] = 'Square のロケーションID';
+    if (square_link_url() !== '') return $m;   // 管理画面で作ったリンクを使うときは、プランのIDと料金は要らない
     if (trim((string)($GLOBALS['HPX_SQUARE_PLAN_ID'] ?? '')) === '') $m[] = 'Square のプランのバリエーションID';
     if ((int)($GLOBALS['HPX_PAY_PRICE'] ?? 0) <= 0) $m[] = '料金';
     return $m;
@@ -82,10 +83,23 @@ function pay_square_webhook_help(): string
         . "5. 保存すると出る「Signature key (署名キー)」を、config.php の \$HPX_SQUARE_SIG_KEY に書く (テストと本番では、登録先も署名キーも別です)";
 }
 
+// Square の管理画面 (リンク決済) で作った定期支払いのリンク (設定したときだけ)
+//   2026-12-07 TARO の本番で、API で作った支払いリンク (管理画面で作った、商品の値段を使うプラン) は Square の画面で「ご注文が完了しませんでした」になったため、
+//   管理画面で作ったリンクへ案内するやり方も選べるようにした
+function square_link_url(): string
+{
+    $u = trim((string)($GLOBALS['HPX_SQUARE_LINK_URL'] ?? ''));
+    return preg_match('#^https://[^\s"\'<>]+$#', $u) ? $u : '';
+}
+
 // 支払いページの URL を作る。[URL (できなければ ''), エラーの文]
 function pay_square_checkout(array $u): array
 {
     if (pay_square_ready()) return ['', '有料プランの設定が終わっていません。サーバー管理者にお知らせください。'];
+    if (square_link_url() !== '') {
+        pay_log('checkout link ' . $u['id']);
+        return [square_link_url(), ''];
+    }
     $name = trim((string)($GLOBALS['HPX_PAY_PLAN_NAME'] ?? '')) ?: 'HPX-note 有料プラン';
     [$code, $j] = square_api('POST', '/v2/online-checkout/payment-links', [
         'idempotency_key' => bin2hex(random_bytes(16)),
@@ -145,7 +159,7 @@ function square_plan_list(): string
         $v = (array)($o['subscription_plan_variation_data'] ?? []);
         $ph = (array)(end($v['phases']) ?: []);
         $amt = $ph['pricing']['price_money']['amount'] ?? $ph['recurring_price_money']['amount'] ?? null;
-        $ls[] = '「' . (string)($v['name'] ?? '') . '」ID ' . $id . ' (' . ($cad[(string)($ph['cadence'] ?? '')] ?? (string)($ph['cadence'] ?? '')) . ($amt !== null ? ' ' . (int)$amt . '円' : '') . ')';
+        $ls[] = '「' . (string)($v['name'] ?? '') . '」ID ' . $id . ' (' . ($cad[(string)($ph['cadence'] ?? '')] ?? (string)($ph['cadence'] ?? '')) . ($amt !== null ? ' ' . (int)$amt . '円' : '、金額はプランに無く商品の値段を使う形') . ')';
         if ($id === $cur) {
             $found = true;
             if ($amt !== null && (int)$amt !== (int)($GLOBALS['HPX_PAY_PRICE'] ?? 0)) $ls[] = '※ 設定の料金 ' . (int)($GLOBALS['HPX_PAY_PRICE'] ?? 0) . '円とプランの金額が違います';
@@ -183,7 +197,11 @@ function square_take_subscription(array $s): void
     if ($sub === '') return;
     $u = pay_user_by_sub($sub);
     if (!$u) {
-        if ((string)($s['plan_variation_id'] ?? '') !== trim((string)($GLOBALS['HPX_SQUARE_PLAN_ID'] ?? ''))) { pay_log('ignore other plan ' . $sub); return; }
+        // ほかの用途の定期支払いは無視する。プランのバリエーションID を入れていればそれで、空 (管理画面のリンクを使うとき) ならロケーションで見分ける
+        $pid = trim((string)($GLOBALS['HPX_SQUARE_PLAN_ID'] ?? ''));
+        $loc = trim((string)($GLOBALS['HPX_SQUARE_LOCATION_ID'] ?? ''));
+        if ($pid !== '' && (string)($s['plan_variation_id'] ?? '') !== $pid) { pay_log('ignore other plan ' . $sub . ' ' . (string)($s['plan_variation_id'] ?? '')); return; }
+        if ($pid === '' && $loc !== '' && (string)($s['location_id'] ?? '') !== $loc) { pay_log('ignore other location ' . $sub); return; }
         $email = square_customer_email((string)($s['customer_id'] ?? ''));
         $u = $email !== '' ? user_by_email($email) : null;
         if (!$u || ($u['status'] ?? '') === 'pending') { pay_unmatched('Square 定期支払い ' . $sub . ' (メール ' . ($email !== '' ? $email : '不明') . ')'); return; }
