@@ -92,7 +92,7 @@ function hpx_settings_def(): array
         'HPX_PAY_ON' => ['g' => 'pay', 'l' => '有料プランを使う', 't' => 'bool', 'd' => false, 'hp' => 'オンにすると、支払いの済んでいない一般アカウントは、ログインすると支払いのページだけが出ます (データは消えず、HPX-Core からの記録も受け付けます)。サーバー管理者・デモ用アカウント・ユーザー管理で「支払いなし」にした人は対象外です。'],
         'HPX_PAY_PROVIDER' => ['g' => 'pay', 'l' => '決済サービス', 't' => 'sel', 'd' => 'square', 'o' => ['square' => 'Square']],
         'HPX_PAY_MODE' => ['g' => 'pay', 'l' => 'テスト / 本番', 't' => 'sel', 'd' => 'sandbox', 'o' => ['sandbox' => 'テスト (サンドボックス。お金は動きません)', 'production' => '本番'], 'hp' => 'テストと本番では、アクセストークン・署名キー・ロケーションID・プランのIDがすべて別です。切り替えたら config.php の値も入れ替えてください。'],
-        'HPX_SQUARE_LOCATION_ID' => ['g' => 'pay', 'l' => 'Square のロケーションID', 't' => 'str', 'd' => '', 'len' => 100, 'hp' => 'Square の管理画面の「設定」→「ロケーション」で見られます。下の「つながるか確かめる」でも一覧が出ます。'],
+        'HPX_SQUARE_LOCATION_ID' => ['g' => 'pay', 'l' => 'Square のロケーションID', 't' => 'str', 'd' => '', 'len' => 100, 'hp' => 'Square Developer Console → Applications で該当するものを Open (ない場合は新規で作成) → 左のメニューの Locations → Production ボタンを選ぶ (テストのときは Sandbox) → 店名の横の Location ID をコピーして貼ります。下の「つながるか確かめる」でも一覧が出ます。'],
         'HPX_SQUARE_PLAN_ID' => ['g' => 'pay', 'l' => 'Square のプランのバリエーションID', 't' => 'str', 'd' => '', 'len' => 100, 'hp' => 'Square で作った定期支払いのプラン (サブスクリプションプラン) の「バリエーション」のID。料金と支払いの間隔 (毎月・毎年) は Square のプランで決まります。'],
         'HPX_PAY_PRICE' => ['g' => 'pay', 'l' => '料金 (1回の支払い)', 't' => 'int', 'd' => 0, 'min' => 0, 'max' => 1000000, 'u' => '円', 'hp' => 'Square のプランと同じ金額にします。'],
         'HPX_PAY_PLAN_NAME' => ['g' => 'pay', 'l' => 'プランの名前', 't' => 'str', 'd' => '', 'len' => 60, 'hp' => '支払いページに出ます。空なら「HPX-note 有料プラン」。'],
