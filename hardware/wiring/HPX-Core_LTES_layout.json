@@ -67,13 +67,7 @@
      "orange",
      "DFR0559 5V（ピン）",
      "基板 L2（DFR0559 5V）",
-     "CatM のスイッチへ。ピンの上の OFF/ON ジャンパーは ON に"
-    ],
-    [
-     "USB ケーブル",
-     "DFR0559 USB OUT（USB-A）",
-     "FireBeetle の USB-C",
-     "FireBeetle の電源。USB-A→USB-C ケーブル（USB-C 側が L 字）"
+     "FireBeetle の VCC と CatM のスイッチへ。ピンの上の OFF/ON ジャンパーは ON に"
     ],
     [
      "black",
@@ -135,11 +129,6 @@
      "ソーラーパネル 10W/5V（USB-C 出力）",
      "1",
      "ケーブルは切らずに入力の USB-C へ差す"
-    ],
-    [
-     "USB ケーブル USB-A → USB-C（短い、USB-C 側が L 字）",
-     "1",
-     "DFR0559 の USB OUT から FireBeetle の USB-C へ。上に電池ホルダーがあるので L 字にする"
     ]
    ]
   }
