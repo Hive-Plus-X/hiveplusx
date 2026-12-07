@@ -46,6 +46,11 @@ $HPX_LINE_SECRET = '';
 // Claude Console (https://console.anthropic.com/) で作った API キー。AIメモ・記録 (画面と LINE) と HPX-CAM の大きな変化の確認に使う。利用料は使った回数に応じてかかる
 //   (カメラだけ別のキーにしたいときは $HPX_CAM_AI_KEY = '...'; を書き足す)
 $HPX_AI_KEY = '';
+// 有料プラン (利用料を Square で受け取る) を使うときだけ。「サーバーの設定」の「有料プラン設定」で「有料プランを使う」をオンにする (手順は https://hiveplusx.com/server.html の「有料プラン」)。
+//   Square Developer Console (https://developer.squareup.com/) のアプリの「アクセストークン」と、Webhook を登録すると出る「署名キー」。
+//   テスト (サンドボックス) と本番では値が別。画面でテスト / 本番を切り替えたら、ここも入れ替える
+$HPX_SQUARE_TOKEN = '';
+$HPX_SQUARE_SIG_KEY = '';
 // --- ここから下の3つは、情報サイト (hiveplusx.com) を運営するサーバーだけ。設定はサイトの一番下の歯車の管理ページで ---
 // 情報サイト (hiveplusx.com) の AI ヘルプのキー。空なら $HPX_AI_KEY を使う (どちらも空なら、ヘルプのページは「準備中」)
 $HPX_HELP_KEY = '';

@@ -19,6 +19,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/hpx_config.php';   // config.php と、サーバーの設定画面で保存した値
 require_once __DIR__ . '/hpx_alert.php';
 require_once __DIR__ . '/hpx_team.php';
+require_once __DIR__ . '/hpx_pay.php';     // 有料プラン (サーバーの設定でオンにしたときだけ動く)
 
 const A_SESSION_DAYS = 30;           // ログインを保つ日数
 const A_LINK_HOURS = 72;             // 招待・再設定・メール変更のリンクの有効時間
@@ -563,6 +564,7 @@ function auth_require(string $selfPage, bool $adminOnly = false): array
                 . 'エラーで止まりました (サーバー管理者だけに表示しています):' . "\n" . htmlspecialchars($e['message'] . "\n" . basename((string)$e['file']) . ' ' . $e['line'], ENT_QUOTES) . '</div>';
         }
     });
+    pay_gate($u, basename($selfPage));   // 有料プランを使っていて、支払いが済んでいなければ支払いのページへ (hpx_pay.php)
     if ($adminOnly && empty($u['admin'])) {
         http_response_code(403);
         exit('このページはサーバー管理者だけが開けます。');
@@ -984,7 +986,7 @@ function wcal_with_inherit(string $dir): array
 // ログイン後に戻るページ(自分のページだけ許す)
 function auth_next(string $next): string
 {
-    return preg_match('/^(apiary|hive|memo|task|work|sensor|camera|team|account|admin|offline)\.php(\?[^\s<>"]*)?$/', $next) ? $next : 'apiary.php';
+    return preg_match('/^(apiary|hive|memo|task|work|sensor|camera|team|account|admin|offline|plan)\.php(\?[^\s<>"]*)?$/', $next) ? $next : 'apiary.php';
 }
 
 // 上部メニューの右端の設定マーク。押すとセンサ・チーム・アカウント・ログアウト・ユーザー管理(サーバー管理者だけ)が出る。蜂場ページとセンサページで共通

@@ -30,6 +30,10 @@ if (is_post()) {
             "サーバーの設定画面から送ったテストメールです。\nこのメールが届いていれば、メールの送信の設定は正しく動いています。\n\n" . site_url('settings.php') . "\n");
         redirect('settings.php#g_mail', $ok ? $to . ' にテストメールを送りました。届いたか確かめてください (迷惑メールのフォルダも)。' : 'テストメールを送れませんでした: ' . $msg);
     }
+    if ($act === 'paytest') {
+        [$ok, $msg] = pay_call('test');
+        redirect('settings.php#g_pay', ($ok ? '' : 'うまくいきませんでした: ') . $msg);
+    }
     redirect('settings.php');
 }
 
@@ -52,6 +56,7 @@ foreach ($GROUPS as $g => $gl) {
     echo hpx_settings_rows($g);
     if ($editable) echo '<p><button type="submit">「' . h($gl) . '」を保存</button></p></form>';
     if ($g === 'bear') echo bear_status_html();
+    if ($g === 'pay') echo pay_admin_html();   // Webhook の URL・設定の確認・つながるか (hpx_pay.php)
     if ($g === 'mail') {
         echo '<form method="post" class="inl">' . csrf_field() . '<input type="hidden" name="act" value="testmail">'
             . '<button type="submit">自分 (' . h((string)($ME['email'] ?? '')) . ') にテストメールを送る</button></form> <span class="muted">保存してから押してください。</span>';

@@ -27,6 +27,7 @@ function hpx_settings_groups(): array
         'line' => 'LINE設定',
         'bear' => 'くまっぷ連携設定',
         'ai' => 'AI設定',
+        'pay' => '有料プラン設定',
         'help' => '情報サイトの AI ヘルプ',      // 情報サイトの管理ページ (report_admin.php) で変える
         'demo' => 'デモ用アカウント',            // 同上
         'secret' => 'パスワード・トークン・API キー (秘密)',
@@ -87,6 +88,17 @@ function hpx_settings_def(): array
         'HPX_AI_MODEL' => ['g' => 'ai', 'l' => '読み取りに使うモデル', 't' => 'sel', 'd' => 'claude-opus-5-5', 'o' => $ai, 'hp' => 'Haiku にすると利用料はずっと安くなります (正確さは少し下がるかもしれません)。'],
         'HPX_AI_DAY_MAX' => ['g' => 'ai', 'l' => '1人が1日に記録できる回数', 't' => 'int', 'd' => 50, 'min' => 0, 'max' => 10000, 'u' => '回'],
         'HPX_AI_TERMS' => ['g' => 'ai', 'l' => '養蜂の用語集に足す言葉', 't' => 'terms', 'd' => [], 'hp' => '1行に1語。「正しい言葉 = 化けやすい書き方, 化けやすい書き方」と書きます。例: 待ち箱 = 町箱'],
+        // 有料プラン (hpx_pay.php、2026-12-07)。秘密 (アクセストークン・署名キー) は config.php
+        'HPX_PAY_ON' => ['g' => 'pay', 'l' => '有料プランを使う', 't' => 'bool', 'd' => false, 'hp' => 'オンにすると、支払いの済んでいない一般アカウントは、ログインすると支払いのページだけが出ます (データは消えず、HPX-Core からの記録も受け付けます)。サーバー管理者・デモ用アカウント・ユーザー管理で「支払いなし」にした人は対象外です。'],
+        'HPX_PAY_PROVIDER' => ['g' => 'pay', 'l' => '決済サービス', 't' => 'sel', 'd' => 'square', 'o' => ['square' => 'Square']],
+        'HPX_PAY_MODE' => ['g' => 'pay', 'l' => 'テスト / 本番', 't' => 'sel', 'd' => 'sandbox', 'o' => ['sandbox' => 'テスト (サンドボックス。お金は動きません)', 'production' => '本番'], 'hp' => 'テストと本番では、アクセストークン・署名キー・ロケーションID・プランのIDがすべて別です。切り替えたら config.php の値も入れ替えてください。'],
+        'HPX_SQUARE_LOCATION_ID' => ['g' => 'pay', 'l' => 'Square のロケーションID', 't' => 'str', 'd' => '', 'len' => 100, 'hp' => 'Square の管理画面の「設定」→「ロケーション」で見られます。下の「つながるか確かめる」でも一覧が出ます。'],
+        'HPX_SQUARE_PLAN_ID' => ['g' => 'pay', 'l' => 'Square のプランのバリエーションID', 't' => 'str', 'd' => '', 'len' => 100, 'hp' => 'Square で作った定期支払いのプラン (サブスクリプションプラン) の「バリエーション」のID。料金と支払いの間隔 (毎月・毎年) は Square のプランで決まります。'],
+        'HPX_PAY_PRICE' => ['g' => 'pay', 'l' => '料金 (1回の支払い)', 't' => 'int', 'd' => 0, 'min' => 0, 'max' => 1000000, 'u' => '円', 'hp' => 'Square のプランと同じ金額にします。'],
+        'HPX_PAY_PLAN_NAME' => ['g' => 'pay', 'l' => 'プランの名前', 't' => 'str', 'd' => '', 'len' => 60, 'hp' => '支払いページに出ます。空なら「HPX-note 有料プラン」。'],
+        'HPX_PAY_PLAN_TEXT' => ['g' => 'pay', 'l' => '利用者に見せる説明', 't' => 'text', 'd' => '', 'hp' => '支払いのページに出します。例: 月額 500円 (税込)。毎月自動でお支払いいただきます。いつでも解約できます。'],
+        'HPX_PAY_TRIAL_DAYS' => ['g' => 'pay', 'l' => '無料お試しの日数', 't' => 'int', 'd' => 0, 'min' => 0, 'max' => 365, 'u' => '日', 'hp' => '登録してからこの日数は支払いなしで使えます (有料プランをオンにした時点で前からあるアカウントは、オンにした日から数えます)。0 ならお試しなし。'],
+        'HPX_PAY_GRACE_DAYS' => ['g' => 'pay', 'l' => '引き落としに失敗したあと待つ日数', 't' => 'int', 'd' => 7, 'min' => 0, 'max' => 60, 'u' => '日', 'hp' => 'この日数は使えるままにして、画面とメールでお知らせします。'],
         // AI ヘルプ
         'HPX_HELP_MODEL' => ['g' => 'help', 'l' => '答えに使うモデル', 't' => 'sel', 'd' => 'claude-haiku-5-5', 'o' => $ai, 'hp' => 'Sonnet は Haiku の約20倍の料金。'],
         'HPX_HELP_DAY_MAX' => ['g' => 'help', 'l' => '1台の端末が1日に質問できる回数', 't' => 'int', 'd' => 20, 'min' => 0, 'max' => 10000, 'u' => '回'],
@@ -109,6 +121,8 @@ function hpx_settings_def(): array
         'HPX_LINE_TOKEN' => ['g' => 'secret', 'l' => 'LINE のチャネルアクセストークン', 't' => 'secret', 'd' => ''],
         'HPX_LINE_SECRET' => ['g' => 'secret', 'l' => 'LINE のチャネルシークレット', 't' => 'secret', 'd' => ''],
         'HPX_AI_KEY' => ['g' => 'secret', 'l' => 'Claude の API キー (AIメモ・記録・カメラ)', 't' => 'secret', 'd' => ''],
+        'HPX_SQUARE_TOKEN' => ['g' => 'secret', 'l' => 'Square のアクセストークン (有料プラン)', 't' => 'secret', 'd' => ''],
+        'HPX_SQUARE_SIG_KEY' => ['g' => 'secret', 'l' => 'Square の Webhook 署名キー (有料プラン)', 't' => 'secret', 'd' => ''],
         // カメラ用の $HPX_CAM_AI_KEY は画面に出さない (2026-12-06 TARO: 同じキーを使う)。config.php に書けば今までどおりカメラだけ別のキー
         'HPX_HELP_KEY' => ['g' => 'site_secret', 'l' => 'Claude の API キー (AI ヘルプ。空なら AIメモのキー)', 't' => 'secret', 'd' => ''],
         'HPX_HELP_GITHUB_TOKEN' => ['g' => 'site_secret', 'l' => 'GitHub の読み取り用トークン (非公開リポジトリのときだけ)', 't' => 'secret', 'd' => ''],

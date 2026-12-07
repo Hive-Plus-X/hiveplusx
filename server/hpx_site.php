@@ -808,6 +808,7 @@ function page_head(string $title, string $active): void
             : '自由に入力して試せます。ほかの人も同じアカウントを使っているので、個人の情報は書かないでください。入力した内容は毎日 ' . (int)($HPX_DEMO_RESET_HOUR ?? 3) . '時ごろに元に戻ります (写真の追加と設定の変更はできません)。'))
         . '</div>';
     echo dl_notice_html($ME, csrf_field());   // データのダウンロードを促すお知らせ (hpx_dl_remind.php)
+    echo pay_notice_html($ME);   // 有料プランの引き落とし失敗・お試しの終わりが近いとき (hpx_pay.php)
 }
 
 // ====================================================================

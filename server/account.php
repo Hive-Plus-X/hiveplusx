@@ -121,6 +121,11 @@ echo '<h2>アカウント</h2><div class="card form"><dl class="info"><dt>メー
     . '<p><label>表示名 (メモや作業記録の記入者として出ます)</label><input type="text" name="name" maxlength="40" value="' . h((string)$ME['name']) . '" required></p>'
     . '<button type="submit">表示名を保存</button></form></div>';
 
+if (pay_on()) {   // 有料プラン (hpx_pay.php)
+    $ps = pay_status($ME);
+    echo '<h2 id="plan">有料プラン</h2><div class="card form"><p>' . ($ps['ok'] ? '<span class="ok">' : '<span class="ng">') . h(pay_status_text($ps)) . '</span></p>'
+        . (pay_exempt($ME) ? '' : '<p><a href="plan.php">お支払い・解約の手続き</a></p>') . '</div>';
+}
 echo '<h2 id="email">メールアドレスの変更</h2><div class="card form"><p class="muted">ログインに使うメールアドレスが変わります。新しいアドレスに確認メールを送り、そのリンクを開いた時点で切り替わります。'
     . '記録 (メモ・作業記録など) はそのまま引き継がれます。</p>'
     . '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="email_save">'
