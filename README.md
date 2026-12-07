@@ -43,7 +43,7 @@
 
 ## はじめかた
 
-- サーバー (養蜂管理アプリ HPX-note) の置き方: [docs/server-setup.md](docs/server-setup.md)。`server/config.sample.php` を `config.php` にコピーして書き換えます
+- サーバー (HPX-Server = 養蜂管理アプリ HPX-note) の置き方: サイトの [サーバー導入マニュアル](https://hiveplusx.com/server.html) (簡単セットアップと詳細マニュアル、元のファイルは [site/server.html](site/server.html))。機能ごとの追加の経緯は [docs/server-setup.md](docs/server-setup.md)
 - ファームウェアは Arduino IDE で書き込みます。必要なボードとライブラリは各 `.ino` の先頭に書いてあります
 
 ## 参加のしかた
