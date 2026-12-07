@@ -1,0 +1,2 @@
+146
+https://hiveplusx.com/hpx/firmware/HPX_Core_v1_46.ino.bin
