@@ -654,7 +654,7 @@ $perLinks = function (string $key, string $anchor) use ($per): string {
 
 // 表の「電池」の値を押せるボタンにする (押すと電池のグラフのポップアップ。下の JS)。値が無い (-) ときはそのまま
 $battBtn = fn(string $key, string $html): string => $html === '-' ? $html
-    : '<button type="button" class="bbtn" data-batt="' . h($key) . '" title="' . ($key === 'vb' ? '押すとバッテリー電圧の変化のグラフが出ます' : ($key === 'vpv' ? '押すとソーラーパネル電圧の変化のグラフが出ます' : '押すと電池の移り変わりのグラフが出ます')) . '">' . $html . '</button>';
+    : '<button type="button" class="bbtn" data-batt="' . h($key) . '" title="' . ($key === 'vb' ? '押すとバッテリー電圧の変化のグラフが出ます' : ($key === 'vpv' ? '押すとソーラーパネル電圧の変化のグラフが出ます' : '押すと電池電圧の変化のグラフが出ます')) . '">' . $html . '</button>';
 
 // ---- 機器の情報 ----
 // 設置場所: 蜂場管理ページ(apiary.php)でこのハブを紐づけた蜂場
@@ -1075,14 +1075,14 @@ if ($moves) {
     echo '</table></div></details>';
 }
 // ---- 電池のグラフのポップアップ (表の電池の値を押すと開く) ----
-echo '<dialog id="bdlg" class="bdlg"><div class="bdlgh"><b id="bdlgt">電池の移り変わり</b><button type="button" class="bdlgx" aria-label="閉じる">×</button></div><div id="bdlgb"></div></dialog>'
+echo '<dialog id="bdlg" class="bdlg"><div class="bdlgh"><b id="bdlgt">電池電圧の変化</b><button type="button" class="bdlgx" aria-label="閉じる">×</button></div><div id="bdlgb"></div></dialog>'
     . '<script>(function(){'
     . 'var dlg=document.getElementById("bdlg"),body=document.getElementById("bdlgb"),tt=document.getElementById("bdlgt"),cur="",base=' . json_encode('sensor.php?' . http_build_query(['hub' => $hubId])) . ';'
     . 'function load(key,bp){cur=key;body.innerHTML="<p class=\"muted\">読み込み中…</p>";'
     . 'fetch(base+"&batt="+encodeURIComponent(key)+"&bp="+bp,{credentials:"same-origin",cache:"no-store"}).then(function(r){'
     . 'if(r.redirected)throw "login";if(!r.ok)throw "ng";return r.text();}).then(function(t){if(cur!==key)return;body.innerHTML=t;if(window.hpxTipInit)window.hpxTipInit(body);})'
     . '.catch(function(e){body.innerHTML=e==="login"?"<p class=\"ng\">ログインが切れました。ページを開き直してください。</p>":"<p class=\"ng\">読み込めませんでした。電波の状態を確かめて、もう一度押してください。</p>";});}'
-    . 'document.addEventListener("click",function(ev){var b=ev.target.closest(".bbtn");if(b){ev.preventDefault();if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","");var k=b.getAttribute("data-batt");tt.textContent=k==="vb"?"バッテリー電圧の変化":(k==="vpv"?"ソーラーパネル電圧の変化":"電池の移り変わり");load(k,0);return;}'
+    . 'document.addEventListener("click",function(ev){var b=ev.target.closest(".bbtn");if(b){ev.preventDefault();if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","");var k=b.getAttribute("data-batt");tt.textContent=k==="vb"?"バッテリー電圧の変化":(k==="vpv"?"ソーラーパネル電圧の変化":"電池電圧の変化");load(k,0);return;}'
     . 'var a=ev.target.closest("#bdlgb a[data-bp]");if(a){ev.preventDefault();load(cur,a.getAttribute("data-bp"));}});'
     . 'dlg.querySelector(".bdlgx").addEventListener("click",function(){dlg.close();});'
     . 'dlg.addEventListener("click",function(ev){if(ev.target===dlg)dlg.close();});'
