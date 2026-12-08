@@ -363,7 +363,7 @@
   </section>
     <section id="u-devices">
       <h3>3. HPX-note につなぐ</h3>
-      <p>センサの記録は、蜂場の HPX-Core が集めてサーバーへ送ります。HPX-Core とセンサの作り方は <a href="devices.html">機器をつくる</a>を見てください。HPX-Core の最初の設定とセンサの登録は、上の2つの章で済ませておきます。</p>
+      <p>センサの記録は、蜂場の HPX-Core が集めてサーバーへ送ります。HPX-Core とセンサの作り方は <a href="devices.html">機器をつくる</a>を見てください。HPX-Core の最初の設定とセンサの登録は、上の2つの章で済ませておきます。記録はアカウントごとに分かれます。HPX-Core・HPX-CAM を、だれのアカウントに送るかは「トークン」で決まります。</p>
       <ol class="steps">
         <li><div><b>URL とトークンを HPX-Core に入れる</b><span>歯車 →「マイアカウント」→「HPX-Core・HPX-CAM の初期設定」に出る「送信先サーバーのURL」と「個人専用トークン」を、HPX-Core の管理画面の「動作設定」に入れます。このトークンを入れた HPX-Core の記録が、あなたのアカウントに入ります。</span></div></li>
         <li><div><b>センサページで確かめる</b><span>次の送信の時刻を過ぎると、歯車 →「センサ」に HPX-Core が出ます。</span></div></li>
@@ -373,7 +373,8 @@
       <ul>
         <li>センサは、HPX-Core の管理画面の「センサの登録」で登録します。重量センサの較正も HPX-Core の管理画面でします。</li>
         <li>市販の温湿度計 (Inkbird・SwitchBot・BroodMinder) や BroodMinder の重量計も使えます。</li>
-        <li>トークンは人に見せないでください。作り直すと、すべての HPX-Core・HPX-CAM に入れ直しが要ります。</li>
+        <li>トークンを知っている人は、そのアカウントに記録を送れます。人に見せないでください。漏れたら「トークンを作り直す」で変え、すべての HPX-Core・HPX-CAM に入れ直します。</li>
+        <li>トークンを入れても届かない (401) ときは、サーバーに <code>hpx/.htaccess</code> がアップロードされているかを確かめます (<a href="server.html#trouble">サーバー導入マニュアルの「困ったとき」</a>)。</li>
         <li>センサを付け替えても、前の記録は記録したときの巣箱に残ります。</li>
       </ul>
     </section>
