@@ -25,7 +25,8 @@ const D_W_LOW_BV = 2.8;              // 重量センサの電池電圧(V)がこ�
 const D_FENCE_DAYS = 7;              // 電柵の検出の履歴を出す日数
 const D_FENCE_MAX = 100;             // 電柵の検出の履歴の最大行数
 const D_MAIL_MAX = 20;               // アラート送信ログに出す最大行数 (2026-12-05 TARO: 50→20)
-const D_COLORS = ['#1565c0', '#c62828', '#2e7d32', '#6a1b9a', '#ef6c00', '#00838f', '#5d4037', '#ad1457', '#827717', '#455a64'];   // 10台まで別の色 (HPX-Core v1.19 は最大10台)
+const D_COLORS = ['#1565c0', '#c62828', '#2e7d32', '#6a1b9a', '#ef6c00', '#00838f', '#5d4037', '#ad1457', '#827717', '#455a64',
+    '#42a5f5', '#ef5350', '#66bb6a', '#ab47bc', '#ffa726', '#26c6da', '#8d6e63', '#ec407a', '#c0ca33', '#78909c'];   // 20台まで別の色 (HPX-Core v1.50 は最大32台。21台目からは同じ色をくり返す)
 
 function page_head(string $title, bool $refresh = false): void
 {
@@ -783,6 +784,16 @@ if (isset($st['vb']) && is_numeric($st['vb'])) {
         . ($vpvNow < 1 ? ' <span class="muted">（発電していないか、チャージャーコントローラーが非対応機種です）</span>' : ' <span class="muted">(日が当たっています)</span>') . '</dd>';
 }
 $isLte = ($st['net'] ?? '') === 'lte';
+// 通信が途切れたときに HPX-Core にためておける時間 (HPX-Core v1.50 から届く。登録台数と保存間隔で決まる)
+$keepRow = '';
+if (isset($st['keep_h']) && is_numeric($st['keep_h'])) {
+    $kh = (int)$st['keep_h'];
+    $keepRow = '<dt>本体にためておける記録</dt><dd>約 ' . ($kh >= 48 ? h(rtrim(rtrim(number_format($kh / 24, 1), '0'), '.')) . ' 日' : $kh . ' 時間')
+        . ' <small class="muted">(通信が途切れたとき。センサの台数と保存間隔で変わります'
+        . (isset($st['ble_max']) && (int)$st['ble_max'] > 0 ? '。センサは ' . (int)$st['ble_max'] . ' 台まで登録できます' : '') . ')</small>'
+        . ($kh < 24 ? '<br><span class="ng">1日分もためておけません。保存間隔を長くするか、センサを2台の HPX-Core に分けてください。</span>' : '')
+        . '</dd>';
+}
 $fw = trim((string)($st['fw'] ?? '') . ((int)($st['build'] ?? 0) ? ' (build ' . (int)$st['build'] . ')' : ''));
 // HPX-Core の管理画面 (HPX-Core v1.21 から ip・host が届く)。家の中のネットワークのアドレスなので、同じネットワークにつながっている端末からしか開けない
 $admIp = (string)($st['ip'] ?? '');
@@ -824,6 +835,7 @@ echo '<div class="card"><dl class="info">'
     . '<dt>最終受信日時</dt><dd>' . h($lastRx ? date('Y-m-d H:i', $lastRx) . ' (' . ago_text($lastRx, $now) . ')' : '-') . ' '
         . ($rxOk ? '<span class="ok">受信中</span>' : '<span class="ng">届いていません</span>') . '</dd>'
     . '<dt>ファームウェア</dt><dd>' . h($fw !== '' ? $fw : '-') . '</dd>'
+    . $keepRow
     . ($vbat !== '' ? '<dt>電池電圧</dt><dd>' . $battBtn('core', h($vbat)) . '</dd>' : '')   // HPX-Core が電池電圧を送るときだけ出す
     . $vbRow
     . ((($st['net'] ?? '') === 'lan')
