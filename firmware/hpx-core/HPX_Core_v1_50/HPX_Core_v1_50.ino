@@ -849,7 +849,9 @@ typedef std::unique_ptr<BleRec[]> BleBuf;
 // v1.50: LTE-M の返事を受け取る関数の型(Arduino IDE は最初の関数の前にプロトタイプを入れるので、型はここで定義する)
 typedef bool (*LteSink)(const uint8_t* d, size_t n, int32_t total, void* ctx);
 // v1.40: arduino-esp32 3.3.x が BLE のメモリを手放さないよう「使っている」と答える。消さないこと。
-extern "C" bool bleInUse(void) { return true; }
+// v1.50: NimBLE-Arduino 2.6 以降はライブラリが同じ関数(true を返す)を持つので、ぶつからないよう weak にした
+//        (2.6 以降はライブラリの方が使われ、2.3.x ではこちらが使われる)
+extern "C" __attribute__((weak)) bool bleInUse(void) { return true; }
 static inline BleBuf bleAlloc(size_t n)
 {
   return BleBuf(new (std::nothrow) BleRec[n]);
