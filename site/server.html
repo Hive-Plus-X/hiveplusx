@@ -261,19 +261,18 @@
 
       <ol class="steps">
         <li><div><b>ファイルをダウンロードする</b><span><a href="https://github.com/Hive-Plus-X/hiveplusx">GitHub のページ</a> で緑の「Code」→「Download ZIP」を押し、ダウンロードした ZIP を展開します。中の <code>server</code> フォルダが HPX-Server です。</span></div></li>
-        <li><div><b>設定ファイル config.php を作る</b><span><code>server</code> フォルダの <code>config.sample.php</code> をコピーして、名前を <code>config.php</code> にします。メモ帳などで開いて、次の3か所の <code>''</code> の中に書きます。ほかの行はそのままでかまいません。</span>
+        <li><div><b>設定ファイル config.php を作る</b><span><code>server</code> フォルダの <code>config.sample.php</code> をコピーして、名前を <code>config.php</code> にします。メモ帳などで開いて、次の2か所の <code>''</code> の中に書きます。ほかの行はそのままでかまいません。</span>
           <dl class="mini">
-            <div><dt>$HPX_VIEW_PASSWORD</dt><dd>初期設定の合言葉。8文字以上で自由に決めます (手順4で1回だけ使います)</dd></div>
-            <div><dt>$HPX_SMTP_PASS</dt><dd>メールを送るアカウントのパスワード (Gmail ならアプリパスワード)</dd></div>
-            <div><dt>$HPX_CRON_TOKEN</dt><dd>定期実行の合言葉。英数字20文字以上で自由に決めます (手順5で使います)</dd></div>
+            <div><dt>$HPX_VIEW_PASSWORD</dt><dd>初期設定のパスワード。8文字以上で自由に決めます (手順4で1回だけ使います)</dd></div>
+            <div><dt>$HPX_CRON_TOKEN</dt><dd>定期実行のトークン。英数字20文字以上で自由に決めます (手順5で使います)</dd></div>
           </dl>
           <span>例: <code>$HPX_VIEW_PASSWORD = 'mitsubachi2026';</code></span></div></li>
         <li><div><b>サーバーにアップロードする</b><span>レンタルサーバーの公開フォルダ (さくらなら <code>www</code>) に <code>hpx</code> フォルダを作り、<code>server</code> フォルダの<em>中身</em>をすべて入れます (作った <code>config.php</code> も)。名前が点で始まるファイル <code>.htaccess</code> が2つ (<code>hpx</code> の直下と <code>data</code> の中) あるので、これも必ず入れます。</span></div></li>
-        <li><div><b>サーバー管理者のアカウントを作る</b><span>ブラウザで <code>https://(あなたのドメイン)/hpx/</code> を開くと「初期設定」の画面が出ます。手順2の合言葉、あなたのメールアドレス (ログインID になります)、表示名、パスワードを入れて「サーバー管理者のアカウントを作る」を押します。</span></div></li>
+        <li><div><b>サーバー管理者のアカウントを作る</b><span>ブラウザで <code>https://(あなたのドメイン)/hpx/</code> を開くと「初期設定」の画面が出ます。手順2のパスワード ($HPX_VIEW_PASSWORD)、あなたのメールアドレス (ログインID になります)、表示名、パスワードを入れて「サーバー管理者のアカウントを作る」を押します。</span></div></li>
         <li><div><b>定期実行を設定する</b><span>外部サービス (例 <a href="https://cron-job.org/">cron-job.org</a>、無料) に登録し、次の URL を「15分ごと」に呼ぶ設定を作ります。</span>
           <span><code>https://(あなたのドメイン)/hpx/hpx_cron.php?k=(手順2の $HPX_CRON_TOKEN)</code></span>
           <span>この URL をブラウザで開いて <code>ok</code> と出れば正しく動いています。</span></div></li>
-        <li><div><b>メールの設定をする</b><span>手順4でログインした HPX-note の右上の歯車 →「サーバーの設定」→「メール設定」で、送信用メールサーバーのログイン名 (ふつうはメールアドレス) と送信メールサーバー (Gmail なら <code>smtp.gmail.com</code>) を入れて保存します。「テストメールを送る」で届けば OK です。</span></div></li>
+        <li><div><b>メールの設定をする</b><span>手順4でログインした HPX-note の右上の歯車 →「サーバーの設定」→「メール設定」で、送信用メールサーバーのログイン名 (ふつうはメールアドレス)・パスワード (Gmail ならアプリパスワード)・送信メールサーバー (Gmail なら <code>smtp.gmail.com</code>) を入れて保存します。「テストメールを送る」で届けば OK です。</span></div></li>
         <li><div><b>サーバー管理者のメニューで設定する</b><span>右上の歯車から出る「ユーザー管理」と「サーバーの設定」は、サーバー管理者にだけ出るメニューです。使い方に合わせて、内容を適宜設定します。</span>
           <dl class="mini">
             <div><dt>ユーザー管理</dt><dd>利用者の登録方法 (招待 / 申請 → 承認 / 自由登録) を選び、利用者を招待・承認します</dd></div>
@@ -287,9 +286,9 @@
       <h3>うまくいかないとき</h3>
       <dl class="spec wide">
         <div><dt>画面が真っ白・エラー</dt><dd>サーバーの PHP が 8 以上か、コントロールパネルで確かめます。<code>config.php</code> の書き方 (<code>'</code> と <code>;</code> の抜け) も見直します。</dd></div>
-        <div><dt>初期設定の画面で止まる</dt><dd>「$HPX_VIEW_PASSWORD (8文字以上) が必要です」と出たら、<code>config.php</code> の合言葉が空か短すぎます。</dd></div>
-        <div><dt>テストメールが届かない</dt><dd>迷惑メールのフォルダも見ます。Gmail はふつうのパスワードでは送れません。アプリパスワードを入れます。</dd></div>
-        <div><dt>定期実行の URL が「見つかりません」</dt><dd><code>?k=</code> のあとの合言葉が <code>config.php</code> の <code>$HPX_CRON_TOKEN</code> と同じか (16文字以上か) 確かめます。</dd></div>
+        <div><dt>初期設定の画面で止まる</dt><dd>「$HPX_VIEW_PASSWORD (8文字以上) が必要です」と出たら、<code>config.php</code> の <code>$HPX_VIEW_PASSWORD</code> が空か短すぎます。</dd></div>
+        <div><dt>テストメールが届かない</dt><dd>迷惑メールのフォルダも見ます。Gmail はふつうのパスワードでは送れません。「メール設定」のパスワードにアプリパスワードを入れます。</dd></div>
+        <div><dt>定期実行の URL が「見つかりません」</dt><dd><code>?k=</code> のあとのトークンが <code>config.php</code> の <code>$HPX_CRON_TOKEN</code> と同じか (16文字以上か) 確かめます。</dd></div>
       </dl>
       <p class="note">ほかに困ったときは、<a href="#trouble">詳細マニュアルの「困ったとき」</a>、<a href="help.php">AI ヘルプ</a>、<a href="https://github.com/Hive-Plus-X/hiveplusx/discussions">フォーラム</a> へ。</p>
     </section>
@@ -366,18 +365,14 @@
 
     <section id="d-config">
       <h3>4. config.php に書くもの</h3>
-      <p><code>config.php</code> には「最初に決まっている必要があるもの」と「秘密 (パスワード・トークン・API キー)」だけを書きます。それ以外の設定は、あとで HPX-note の「サーバーの設定」画面で変えます。秘密は、サーバー管理者のアカウントが乗っ取られても漏れないように、画面では変えられません (画面には「設定済み」かどうかだけ出ます)。</p>
+      <p><code>config.php</code> には「最初に決まっている必要があるもの」と「秘密 (パスワード・トークン・API キー)」だけを書きます。それ以外の設定は、あとで HPX-note の「サーバーの設定」画面で変えます。秘密は、サーバー管理者のアカウントが乗っ取られても漏れないように、画面では変えられません (画面には「設定済み」かどうかだけ出ます)。メールのパスワードだけは「サーバーの設定」の「メール設定」で入れます。</p>
       <dl class="spec wide">
         <div><dt>$HPX_DATA_DIR</dt><dd>記録の保存先。初めは <code>hpx</code> の中の <code>data</code>。ふつうは変えません</dd></div>
-        <div><dt>$HPX_VIEW_PASSWORD</dt><dd>必須。初期設定の合言葉 (8文字以上)。初期設定が済んだら使いません</dd></div>
-        <div><dt>$HPX_SMTP_PASS</dt><dd>メールを送るアカウントのパスワード (Gmail ならアプリパスワード)</dd></div>
-        <div><dt>$HPX_CRON_TOKEN</dt><dd>外部サービスから定期実行するときの合言葉 (英数字20文字以上をおすすめ。16文字未満は受け付けません)。CRON を使うなら空でもかまいません</dd></div>
+        <div><dt>$HPX_VIEW_PASSWORD</dt><dd>必須。初期設定のパスワード (8文字以上)。初期設定が済んだら使いません</dd></div>
+        <div><dt>$HPX_CRON_TOKEN</dt><dd>外部サービスから定期実行するときのトークン。自分で決めます (英数字20文字以上をおすすめ。16文字未満は受け付けません)。CRON を使うなら空でもかまいません</dd></div>
         <div><dt>$HPX_LINE_TOKEN<br>$HPX_LINE_SECRET</dt><dd>LINE でもお知らせを送るときだけ</dd></div>
-        <div><dt>$HPX_AI_KEY</dt><dd>AIメモ・記録、質問をする、HPX-CAM の大きな変化の確認を使うときだけ (Claude の API キー)。カメラだけ別のキーにするなら <code>$HPX_CAM_AI_KEY</code> を書き足します</dd></div>
+        <div><dt>$HPX_AI_KEY</dt><dd>AIメモ・記録、質問をする、HPX-CAM の大きな変化の確認を使うときだけ (Claude の API キー)。使うモデルは「サーバーの設定」の「AI設定」「HPX-CAM設定」で別々に選べます</dd></div>
         <div><dt>$HPX_SQUARE_TOKEN<br>$HPX_SQUARE_SIG_KEY</dt><dd>有料プラン (利用料を Square で受け取る) を使うときだけ。Square のアクセストークンと Webhook の署名キー (<a href="#d-pay">12章の「有料プラン」</a>)</dd></div>
-        <div><dt>$HPX_HELP_KEY ほか</dt><dd>情報サイト (hiveplusx.com) を運営するサーバーだけ。ふつうは空のまま</dd></div>
-        <div><dt>$HPX_TOKEN・$HPX_MAIL_TO</dt><dd>アカウント機能より前の版から引き継ぐときだけ。新しく作るなら空のまま</dd></div>
-        <div><dt>date_default_timezone_set</dt><dd>時刻の地域。日本なら <code>Asia/Tokyo</code> のまま</dd></div>
       </dl>
       <p class="note">書き方は <code>$名前 = '値';</code> です。<code>'</code> (半角の引用符) と行の最後の <code>;</code> を消さないように気をつけます。文字コードは UTF-8 で保存します。</p>
       <p class="note">CRON (コマンド) で定期実行するときは、お知らせメールの中のリンクの住所がわからないので、<code>$HPX_SITE_URL = 'https://(ドメイン)/hpx';</code> を書き足します。URL で定期実行するとき (外部サービス) は要りません。</p>
@@ -398,7 +393,7 @@
       <h3>6. 初期設定 (サーバー管理者)</h3>
       <p>アカウントが1つも無いうちに <code>https://(ドメイン)/hpx/</code> を開くと、「初期設定」の画面が出ます。</p>
       <ol class="steps">
-        <li><div><b>合言葉を入れる</b><span>「初期設定の合言葉」に <code>config.php</code> の <code>$HPX_VIEW_PASSWORD</code> を入れます。</span></div></li>
+        <li><div><b>初期設定のパスワードを入れる</b><span>「初期設定のパスワード」に <code>config.php</code> の <code>$HPX_VIEW_PASSWORD</code> を入れます。</span></div></li>
         <li><div><b>メールアドレス・表示名・パスワードを決める</b><span>メールアドレスはログインID になり、お知らせもここに届きます。パスワードは確認のためにもう1回入れます。</span></div></li>
         <li><div><b>「サーバー管理者のアカウントを作る」を押す</b><span>このアカウントがサーバー管理者です。右上の歯車に「サーバーの設定」と「ユーザー管理」が出ます。データの利用への同意も済んだ扱いになります。</span></div></li>
       </ol>
@@ -410,14 +405,14 @@
       <p>サーバー管理者でログインし、右上の歯車 →「サーバーの設定」で開きます。欄ごとに「保存」します。画面で変えた値は <code>data/server_settings.json</code> に保存され、<code>config.php</code> より優先されます。画面で変えた欄は「初期値に戻す」で戻せます。</p>
       <dl class="spec wide">
         <div><dt>HPX-note の表示</dt><dd>運営する組織名・団体名。入れると、上部バーのロゴの横に「× 組織名」と出ます (全角8文字・半角12文字まで)</dd></div>
-        <div><dt>メール設定</dt><dd>送信用メールサーバーのログイン名・差出人メールアドレス・送信メールサーバー・暗号化の方法。「テストメールを送る」で確かめられます (<a href="#d-mail">8章</a>)</dd></div>
+        <div><dt>メール設定</dt><dd>送信用メールサーバーのログイン名・パスワード・差出人メールアドレス・送信メールサーバー・暗号化の方法。「テストメールを送る」で確かめられます (<a href="#d-mail">8章</a>)</dd></div>
         <div><dt>お知らせの初期値</dt><dd>HPX-Core やセンサから届かないときの時間、電池電圧低下アラートの電圧、12V バッテリー、タスクのお知らせメールの時刻など。これは各アカウントの初期値で、利用者はセンサページの「お知らせの設定」で自分の値に変えられます</dd></div>
         <div><dt>アカウントデータの設定</dt><dd>1つのアカウントにつなげる HPX-Core・カメラの台数 (0 なら無制限、サーバー管理者はいつも無制限)、登録のときに同意してもらう「データの利用」の文、利用規約のページの URL、データのダウンロードを促すまでの日数</dd></div>
         <div><dt>HPX-CAM設定</dt><dd>写真を残す日数 (初期値365日)、大きな変化を確かめる AI のモデルと1日の回数</dd></div>
         <div><dt>LINE設定</dt><dd>LINE公式アカウントの友だち追加の URL</dd></div>
         <div><dt>くまっぷ連携設定</dt><dd>熊の出没情報 (くまっぷ) の API キーなど</dd></div>
         <div><dt>AI設定</dt><dd>AIメモ・記録に使うモデル、1人が1日に記録できる回数、養蜂の用語集に足す言葉</dd></div>
-        <div><dt>秘密</dt><dd>パスワード・トークン・API キーが「設定済み」かどうか。変えるときは <code>config.php</code> を書き換えます</dd></div>
+        <div><dt>秘密</dt><dd>トークン・API キーが「設定済み」かどうか。変えるときは <code>config.php</code> を書き換えます</dd></div>
       </dl>
     </section>
 
@@ -425,9 +420,10 @@
       <h3>8. メールの設定</h3>
       <p>お知らせ・招待・パスワード再設定のメールを送るのに使います。SMTP で送れるメールアカウントなら使えます。</p>
       <dl class="spec wide">
-        <div><dt>Gmail のとき</dt><dd>Google アカウントで2段階認証をオンにし、<a href="https://myaccount.google.com/apppasswords">アプリパスワードのページ</a> で16文字のアプリパスワードを作って <code>$HPX_SMTP_PASS</code> に入れます。画面ではログイン名に Gmail のアドレス、送信メールサーバー <code>smtp.gmail.com</code>、暗号化 tls (ポート587)</dd></div>
+        <div><dt>Gmail のとき</dt><dd>Google アカウントで2段階認証をオンにし、<a href="https://myaccount.google.com/apppasswords">アプリパスワードのページ</a> で16文字のアプリパスワードを作り、「メール設定」のパスワードに入れます。ログイン名に Gmail のアドレス、送信メールサーバー <code>smtp.gmail.com</code>、暗号化 tls (ポート587)</dd></div>
         <div><dt>さくらのメールのとき</dt><dd>コントロールパネルで作ったメールアドレスとそのパスワード。送信メールサーバーは初期ドメイン (例 <code>xxx.sakura.ne.jp</code>)</dd></div>
         <div><dt>差出人</dt><dd>空ならログイン名が差出人になります</dd></div>
+        <div><dt>パスワード</dt><dd>保存したパスワードは画面に出ません。安全のため、送信メールサーバーかログイン名を変えるとパスワードは消えるので、入れ直します</dd></div>
       </dl>
       <p class="note">送った結果は <code>data</code> の中の記録 (<code>account_mail.log</code>・<code>mail.log</code>) に残ります。届かないときは迷惑メールのフォルダも確かめます。</p>
     </section>
@@ -441,7 +437,7 @@
         <li>タスクの期限のお知らせメール (毎朝1回)、データのダウンロードを促すお知らせ、天気や熊の情報の更新など</li>
       </ul>
       <dl class="spec wide">
-        <div><dt>CRON が無いとき (さくらライトなど)</dt><dd>外部サービスから <code>https://(ドメイン)/hpx/hpx_cron.php?k=($HPX_CRON_TOKEN)</code> を呼びます。合言葉が違う・16文字未満だと「見つかりません (404)」になります</dd></div>
+        <div><dt>CRON が無いとき (さくらライトなど)</dt><dd>外部サービスから <code>https://(ドメイン)/hpx/hpx_cron.php?k=($HPX_CRON_TOKEN)</code> を呼びます。トークンが違う・16文字未満だと「見つかりません (404)」になります</dd></div>
         <div><dt>CRON があるとき</dt><dd><code>/usr/local/bin/php /home/(アカウント名)/www/hpx/hpx_cron.php</code> を15分ごと (置いた場所と PHP の場所はサーバーに合わせます)。<code>config.php</code> に <code>$HPX_SITE_URL</code> も書きます</dd></div>
       </dl>
       <h4>cron-job.org での設定例</h4>
@@ -451,7 +447,7 @@
         <li><div><b>15分ごとにする</b><span>実行の間隔で「Every 15 minutes」を選んで保存します。</span></div></li>
         <li><div><b>確かめる</b><span>ジョブの履歴で成功 (200 OK) になっていれば動いています。ブラウザで同じ URL を開くと <code>ok</code> と出ます。</span></div></li>
       </ol>
-      <p class="note">画面の表記は変わることがあります。ほかのサービスでも、URL を決まった間隔で呼べれば使えます。この URL には合言葉が入っているので、人に見せないでください。</p>
+      <p class="note">画面の表記は変わることがあります。ほかのサービスでも、URL を決まった間隔で呼べれば使えます。この URL にはトークンが入っているので、人に見せないでください。</p>
     </section>
 
     <section id="d-users">
@@ -490,7 +486,7 @@
       <h4>LINE でお知らせ</h4>
       <ol class="steps">
         <li><div><b>LINE公式アカウントを作る</b><span>自分の LINE公式アカウントを作り、Messaging API を使う設定にします (1つの LINE公式アカウントは1つのサーバーにしかつなげません)。</span></div></li>
-        <li><div><b>Webhook URL を入れる</b><span><code>https://(ドメイン)/hpx/line_webhook.php</code> を Webhook URL に入れ、応答設定で Webhook をオンにします。</span></div></li>
+        <li><div><b>Webhook URL を入れる</b><span>「サーバーの設定」の「LINE設定」に出る Webhook URL をコピーし、LINE Developers の「Messaging API設定」の Webhook URL に貼って、「Webhookの利用」をオンにします。</span></div></li>
         <li><div><b>トークンを config.php に</b><span>LINE Developers で「チャネルアクセストークン (長期)」と「チャネルシークレット」を出し、<code>$HPX_LINE_TOKEN</code>・<code>$HPX_LINE_SECRET</code> に入れます。</span></div></li>
         <li><div><b>友だち追加の URL を画面に</b><span>サーバーの設定の「LINE設定」に入れると、マイアカウントの LINE 連携の説明に出ます。</span></div></li>
       </ol>

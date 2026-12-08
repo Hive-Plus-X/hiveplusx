@@ -1,8 +1,8 @@
 <?php
 // サーバーの設定 (サーバー管理者だけ): config.php の設定のうち、画面で変えてよいものをここで変える。
 //   保存した値はデータフォルダの server_settings.json に置き、config.php の値より優先する (hpx_config.php)。
-//   config.php と同じ値にしたとき・「config.php の値に戻す」を選んだときは、保存した値を消す (config.php の値に戻る)。
-//   秘密 (パスワード・トークン・API キー) は config.php に書く。ここには設定済みかどうかだけ出す (HPX_SECRETS_ON_SCREEN)。
+//   config.php と同じ値にしたとき・「初期値に戻す」を選んだときは、保存した値を消す (config.php の値か初期値に戻る)。
+//   秘密 (トークン・API キー) は config.php に書く。ここには設定済みかどうかだけ出す (HPX_SECRETS_ON_SCREEN)。メールのパスワードは画面で入れられる (2026-12-08)。
 declare(strict_types=1);
 require __DIR__ . '/hpx_site.php';
 require_once __DIR__ . '/hpx_bear.php';   // クマの出没情報の取り込み状況
@@ -56,6 +56,11 @@ foreach ($GROUPS as $g => $gl) {
     if ($g === 'notify') echo '<p class="muted">アカウントごとの値は、各自のセンサページの「お知らせの設定」(タスクのメールの時刻はマイアカウント) で変えられます。ここは、変えていないアカウントが使う初期値です。</p>';
     echo hpx_settings_rows($g);
     if ($editable) echo '<p><button type="submit">「' . h($gl) . '」を保存</button></p></form>';
+    if ($g === 'line') {   // Webhook URL は LINE 側に貼るもの (2026-12-08 TARO: config.php の説明から移した)
+        echo '<div class="st-row"><b>Webhook URL</b> <span class="muted">(LINE Developers に貼ります)</span><br><input type="text" readonly value="' . h(site_url('line_webhook.php')) . '" onclick="this.select()" style="width:100%;max-width:36em">'
+            . '<div class="muted">LINE Developers → このチャネル →「Messaging API設定」の「Webhook URL」にこの URL を貼って「更新」し、「Webhookの利用」をオンにします。チャネルアクセストークン (長期) とチャネルシークレットは config.php に書きます。'
+            . ' 今の状態: アクセストークン ' . (trim((string)($HPX_LINE_TOKEN ?? '')) !== '' ? '設定済み' : '未設定') . '、シークレット ' . (trim((string)($HPX_LINE_SECRET ?? '')) !== '' ? '設定済み' : '未設定') . '</div></div>';
+    }
     if ($g === 'bear') echo bear_status_html();
     if ($g === 'pay') echo pay_admin_html();   // Webhook の URL・設定の確認・つながるか (hpx_pay.php)
     if ($g === 'mail') {
