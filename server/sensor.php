@@ -295,7 +295,9 @@ function read_volts(string $dir, int $since): array
 // HPX-Core からの受信が途切れたところ (2026-12-08 TARO: 電池版がときどき「届いていません」になる件の切り分け用)
 //   状態の履歴 reports-*.jsonl の受信時刻の間があいたところを探し、前後の起動回数 (boot) と起きたきっかけ (wake) を並べる。
 //   ディープスリープでは起きるたびに boot が1増えるので、差が2以上なら「起きたのに届かなかった」回数がわかる。
-//   返り値: [ふだんの間隔(秒), [[前の受信, 次の受信, 起きたのに届かなかった回数|null, 次の wake, 次の awake_ms, 次の rssi, 次の vbat, pm], ...] (新しい順)]
+//   HPX-Core v1.48 からは、送れなかった理由 (lf、そのときの起動回数 lfb) も届くので、途切れの間のものなら出す。
+//   返り値: [ふだんの間隔(秒), [[前の受信, 次の受信, 起きたのに届かなかった回数|null, 次の wake, 次の awake_ms, 次の rssi, 次の vbat, pm, 送れなかった理由], ...] (新しい順),
+//            最後の受信での時計のずれ(秒、Core の時計 − サーバーの時計。分からなければ null)]
 function read_gaps(string $dir, int $since): array
 {
     $rows = [];
@@ -313,7 +315,8 @@ function read_gaps(string $dir, int $since): array
             if ($e < $since) continue;
             $rows[] = [$e, is_numeric($r['boot'] ?? null) ? (int)$r['boot'] : null, (string)($r['wake'] ?? ''),
                 is_numeric($r['awake_ms'] ?? null) ? (int)$r['awake_ms'] : null, is_numeric($r['rssi'] ?? null) ? (int)$r['rssi'] : null,
-                is_numeric($r['vbat'] ?? null) && (float)$r['vbat'] > 0 ? (float)$r['vbat'] : null, (string)($r['pm'] ?? '')];
+                is_numeric($r['vbat'] ?? null) && (float)$r['vbat'] > 0 ? (float)$r['vbat'] : null, (string)($r['pm'] ?? ''),
+                (string)($r['lf'] ?? ''), is_numeric($r['lfb'] ?? null) ? (int)$r['lfb'] : null, is_numeric($r['ts'] ?? null) ? (int)$r['ts'] : 0];
         }
         fclose($fh);
     }
@@ -321,29 +324,39 @@ function read_gaps(string $dir, int $since): array
     // ふだんの間隔: 間の中央値 (センサの登録などで続けて送ったぶん、1分未満は除く)
     $d = [];
     for ($i = 1; $i < count($rows); $i++) if ($rows[$i][0] - $rows[$i - 1][0] >= 60) $d[] = $rows[$i][0] - $rows[$i - 1][0];
-    if (count($d) < 3) return [0, []];
+    $last = $rows ? $rows[count($rows) - 1] : null;
+    $skew = ($last && $last[9] > 1700000000) ? $last[9] - $last[0] : null;
+    if (count($d) < 3) return [0, [], $skew];
     sort($d);
     $step = $d[intdiv(count($d), 2)];
     $gaps = [];
     for ($i = 1; $i < count($rows); $i++) {
         [$e0, $b0] = $rows[$i - 1];
-        [$e1, $b1, $wake, $aw, $rssi, $vb, $pm] = $rows[$i];
+        [$e1, $b1, $wake, $aw, $rssi, $vb, $pm, $lf, $lfb] = $rows[$i];
         if ($e1 - $e0 < $step * 1.5 || $e1 - $e0 < 20 * 60) continue;
         $missed = ($pm === 'sleep' && $b0 !== null && $b1 !== null && $b1 > $b0) ? $b1 - $b0 - 1 : null;
-        $gaps[] = [$e0, $e1, $missed, $wake, $aw, $rssi, $vb, $pm];
+        $gaps[] = [$e0, $e1, $missed, $wake, $aw, $rssi, $vb, $pm, ($lf !== '' && $lfb !== null && $b0 !== null && $lfb > $b0) ? $lf : ''];
     }
-    return [$step, array_reverse($gaps)];
+    return [$step, array_reverse($gaps), $skew];
 }
 
 // 受信の途切れの見立て (read_gaps の1行から)
 function gap_reason(array $g): string
 {
     [, , $missed, $wake] = $g;
+    $lf = (string)($g[8] ?? '');
     $crash = ['brownout' => '電圧が下がって止まった (ブラウンアウト)', 'panic' => 'プログラムが止まった (panic)', 'task_wdt' => '動きが止まって見張りが再起動した',
         'int_wdt' => '動きが止まって見張りが再起動した', 'wdt' => '動きが止まって見張りが再起動した', 'poweron' => '電源が入り直した', 'ext' => 'リセットボタン', 'sw' => '再起動 (ソフト)'];
     if ($wake !== '' && $wake !== 'timer' && isset($crash[$wake])) return '再起動していました: ' . $crash[$wake];
     if ($missed === null) return '';
-    if ($missed >= 1) return '起きたのに送れなかった回数 ' . $missed . ' 回 (Wi-Fi への接続か、サーバーへの送信の失敗)';
+    if ($missed >= 1) {
+        // HPX-Core v1.48 から: 最後に送れなかった理由
+        if ($lf === 'wifi') $why = 'Wi-Fi につながらなかった';
+        elseif ($lf === 'lan' || $lf === 'lte') $why = ($lf === 'lan' ? '有線LAN' : 'LTE-M') . ' につながらなかった';
+        elseif (preg_match('/^http:(-?\d+)$/', $lf, $m)) $why = (int)$m[1] < 0 ? 'Wi-Fi にはつながったが、サーバーまで届かなかった (名前が引けない・https がつながらない・返事が遅い。コード ' . $m[1] . ')' : 'サーバーがエラーを返した (HTTP ' . $m[1] . ')';
+        else $why = 'Wi-Fi への接続か、サーバーへの送信の失敗';
+        return '起きたのに送れなかった回数 ' . $missed . ' 回 (' . $why . ')';
+    }
     return '起きていませんでした (眠りの時間がずれた・止まっていた)';
 }
 
@@ -821,7 +834,11 @@ echo '<div class="card"><dl class="info">'
     . '</dl></div>';
 
 // ---- 受信の途切れ (2026-12-08 TARO: 電池版がときどき「届いていません」になる件の切り分け) ----
-[$gapStep, $gaps] = read_gaps($dir, $now - 14 * 86400);
+[$gapStep, $gaps, $gapSkew] = read_gaps($dir, $now - 14 * 86400);
+// Core の時計のずれ (2026-12-08: TARO の電池版で約10分早くなっていた。v1.48 はサーバーの時刻で合わせ直す)
+if ($gapSkew !== null && abs($gapSkew) >= 120)
+    echo '<p class="ng">HPX-Core の時計が ' . (int)round(abs($gapSkew) / 60) . ' 分' . ($gapSkew > 0 ? '進んで' : '遅れて') . 'います。'
+        . '記録の時刻もこの分ずれます。インターネットの時計で合わせられていない可能性があります (ファーム v1.48 からはサーバーの時刻で合わせ直します)。</p>';
 if ($gaps) {
     echo '<details class="card"><summary><b>受信の途切れ</b> (この14日、' . count($gaps) . ' 回。ふだんの間隔 約 ' . (int)round($gapStep / 60) . ' 分)</summary>'
         . '<p class="muted">ふだんの間隔より長くあいたところです。「見立て」は HPX-Core が送ってきた起動回数と起きたきっかけから出しています。'
