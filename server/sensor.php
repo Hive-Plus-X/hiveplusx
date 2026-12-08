@@ -292,6 +292,74 @@ function read_volts(string $dir, int $since): array
     return $out;
 }
 
+// HPX-Core からの受信が途切れたところ (2026-12-08 TARO: 電池版がときどき「届いていません」になる件の切り分け用)
+//   状態の履歴 reports-*.jsonl の受信時刻の間があいたところを探し、前後の起動回数 (boot) と起きたきっかけ (wake) を並べる。
+//   ディープスリープでは起きるたびに boot が1増えるので、差が2以上なら「起きたのに届かなかった」回数がわかる。
+//   HPX-Core v1.48 からは、送れなかった理由 (lf、そのときの起動回数 lfb) も届くので、途切れの間のものなら出す。
+//   返り値: [ふだんの間隔(秒), [[前の受信, 次の受信, 起きたのに届かなかった回数|null, 次の wake, 次の awake_ms, 次の rssi, 次の vbat, pm, 送れなかった理由], ...] (新しい順),
+//            最後の受信での時計のずれ(秒、Core の時計 − サーバーの時計。分からなければ null)]
+function read_gaps(string $dir, int $since): array
+{
+    $rows = [];
+    $files = glob($dir . '/reports-*.jsonl') ?: [];
+    sort($files);
+    foreach ($files as $f) {
+        if (!preg_match('/reports-(\d{4})-(\d{2})\.jsonl$/', $f, $m)) continue;
+        if (strtotime("$m[1]-$m[2]-01 00:00:00 +1 month") < $since) continue;
+        $fh = @fopen($f, 'r');
+        if (!$fh) continue;
+        while (($line = fgets($fh)) !== false) {
+            $r = json_decode($line, true);
+            if (!is_array($r)) continue;
+            $e = strtotime((string)($r['rx'] ?? '')) ?: 0;
+            if ($e < $since) continue;
+            $rows[] = [$e, is_numeric($r['boot'] ?? null) ? (int)$r['boot'] : null, (string)($r['wake'] ?? ''),
+                is_numeric($r['awake_ms'] ?? null) ? (int)$r['awake_ms'] : null, is_numeric($r['rssi'] ?? null) ? (int)$r['rssi'] : null,
+                is_numeric($r['vbat'] ?? null) && (float)$r['vbat'] > 0 ? (float)$r['vbat'] : null, (string)($r['pm'] ?? ''),
+                (string)($r['lf'] ?? ''), is_numeric($r['lfb'] ?? null) ? (int)$r['lfb'] : null, is_numeric($r['ts'] ?? null) ? (int)$r['ts'] : 0];
+        }
+        fclose($fh);
+    }
+    usort($rows, fn($a, $b) => $a[0] <=> $b[0]);
+    // ふだんの間隔: 間の中央値 (センサの登録などで続けて送ったぶん、1分未満は除く)
+    $d = [];
+    for ($i = 1; $i < count($rows); $i++) if ($rows[$i][0] - $rows[$i - 1][0] >= 60) $d[] = $rows[$i][0] - $rows[$i - 1][0];
+    $last = $rows ? $rows[count($rows) - 1] : null;
+    $skew = ($last && $last[9] > 1700000000) ? $last[9] - $last[0] : null;
+    if (count($d) < 3) return [0, [], $skew];
+    sort($d);
+    $step = $d[intdiv(count($d), 2)];
+    $gaps = [];
+    for ($i = 1; $i < count($rows); $i++) {
+        [$e0, $b0] = $rows[$i - 1];
+        [$e1, $b1, $wake, $aw, $rssi, $vb, $pm, $lf, $lfb] = $rows[$i];
+        if ($e1 - $e0 < $step * 1.5 || $e1 - $e0 < 20 * 60) continue;
+        $missed = ($pm === 'sleep' && $b0 !== null && $b1 !== null && $b1 > $b0) ? $b1 - $b0 - 1 : null;
+        $gaps[] = [$e0, $e1, $missed, $wake, $aw, $rssi, $vb, $pm, ($lf !== '' && $lfb !== null && $b0 !== null && $lfb > $b0) ? $lf : ''];
+    }
+    return [$step, array_reverse($gaps), $skew];
+}
+
+// 受信の途切れの見立て (read_gaps の1行から)
+function gap_reason(array $g): string
+{
+    [, , $missed, $wake] = $g;
+    $lf = (string)($g[8] ?? '');
+    $crash = ['brownout' => '電圧が下がって止まった (ブラウンアウト)', 'panic' => 'プログラムが止まった (panic)', 'task_wdt' => '動きが止まって見張りが再起動した',
+        'int_wdt' => '動きが止まって見張りが再起動した', 'wdt' => '動きが止まって見張りが再起動した', 'poweron' => '電源が入り直した', 'ext' => 'リセットボタン', 'sw' => '再起動 (ソフト)'];
+    if ($wake !== '' && $wake !== 'timer' && isset($crash[$wake])) return '再起動していました: ' . $crash[$wake];
+    if ($missed === null) return '';
+    if ($missed >= 1) {
+        // HPX-Core v1.48 から: 最後に送れなかった理由
+        if ($lf === 'wifi') $why = 'Wi-Fi につながらなかった';
+        elseif ($lf === 'lan' || $lf === 'lte') $why = ($lf === 'lan' ? '有線LAN' : 'LTE-M') . ' につながらなかった';
+        elseif (preg_match('/^http:(-?\d+)$/', $lf, $m)) $why = (int)$m[1] < 0 ? 'Wi-Fi にはつながったが、サーバーまで届かなかった (名前が引けない・https がつながらない・返事が遅い。コード ' . $m[1] . ')' : 'サーバーがエラーを返した (HTTP ' . $m[1] . ')';
+        else $why = 'Wi-Fi への接続か、サーバーへの送信の失敗';
+        return '起きたのに送れなかった回数 ' . $missed . ' 回 (' . $why . ')';
+    }
+    return '起きていませんでした (眠りの時間がずれた・止まっていた)';
+}
+
 // 鉛バッテリーの残りの目安 (%)。休んでいるとき (夜明け前) の電圧で見る。11.5V = 0%、12.7V = 100% として直線で
 function lead_pct(float $v): int
 {
@@ -690,7 +758,7 @@ $whereTd = function (string $mac) use ($where, $hubId): string {
     return '<td>' . ($w ? '<a href="' . h($w[1]) . '">' . h($w[0]) . '</a>' : '<span class="muted">-</span>') . '</td>';
 };
 $lastRx = (int)($st['last_rx'] ?? 0);
-$rxOk = $lastRx > 0 && $now - $lastRx < (int)($HPX_HUB_MISSING_S ?? 3600);
+$rxOk = $lastRx > 0 && $now - $lastRx < (int)notify_v($UID, 'HPX_HUB_MISSING_S');   // お知らせの設定と同じ値で判定
 $vbat = isset($st['vbat']) && is_numeric($st['vbat']) && (float)$st['vbat'] > 0 ? number_format((float)$st['vbat'], 2) . ' V' : '';
 // 12V バッテリー・パネル電圧 (有線LAN＋電圧チェック版)。届いたときだけ出す
 $vbRow = '';
@@ -764,6 +832,28 @@ echo '<div class="card"><dl class="info">'
         : '<dt>Wi-Fiの電波</dt><dd>' . rssi_text(isset($st['rssi']) && is_numeric($st['rssi']) ? (int)$st['rssi'] : null) . '</dd>'))
     . '<dt>管理画面</dt><dd>' . $adm . '</dd>'
     . '</dl></div>';
+
+// ---- 受信の途切れ (2026-12-08 TARO: 電池版がときどき「届いていません」になる件の切り分け) ----
+[$gapStep, $gaps, $gapSkew] = read_gaps($dir, $now - 14 * 86400);
+// Core の時計のずれ (2026-12-08: TARO の電池版で約10分早くなっていた。v1.48 はサーバーの時刻で合わせ直す)
+if ($gapSkew !== null && abs($gapSkew) >= 120)
+    echo '<p class="ng">HPX-Core の時計が ' . (int)round(abs($gapSkew) / 60) . ' 分' . ($gapSkew > 0 ? '進んで' : '遅れて') . 'います。'
+        . '記録の時刻もこの分ずれます。インターネットの時計で合わせられていない可能性があります (ファーム v1.48 からはサーバーの時刻で合わせ直します)。</p>';
+if ($gaps) {
+    echo '<details class="card"><summary><b>受信の途切れ</b> (この14日、' . count($gaps) . ' 回。ふだんの間隔 約 ' . (int)round($gapStep / 60) . ' 分)</summary>'
+        . '<p class="muted">ふだんの間隔より長くあいたところです。「見立て」は HPX-Core が送ってきた起動回数と起きたきっかけから出しています。'
+        . '「起きたのに送れなかった」が多いときは Wi-Fi への接続かサーバーへの送信、「再起動していました」が多いときは電池・電源の電圧を疑います。</p>'
+        . '<div class="wrap"><table><tr><th>途切れた間</th><th>長さ</th><th>見立て</th><th>戻ったときの Wi-Fi・電池・起きていた時間</th></tr>';
+    foreach (array_slice($gaps, 0, 30) as $g) {
+        [$e0, $e1, , , $aw, $rssi, $vb] = $g;
+        $why = gap_reason($g);
+        echo '<tr><td>' . h(date('m-d H:i', $e0) . ' 〜 ' . date('m-d H:i', $e1)) . '</td>'
+            . '<td class="n">' . (int)round(($e1 - $e0) / 60) . ' 分</td>'
+            . '<td>' . ($why !== '' ? h($why) : '<span class="muted">-</span>') . '</td>'
+            . '<td>' . h(implode(' / ', array_filter([$rssi !== null ? $rssi . ' dBm' : '', $vb !== null ? number_format($vb, 2) . ' V' : '', $aw !== null ? number_format($aw / 1000, 1) . ' 秒' : '']))) . '</td></tr>';
+    }
+    echo '</table></div></details>';
+}
 
 // ---- 温湿度計の表 ----
 echo '<h2 id="th">温湿度計</h2>';
@@ -965,7 +1055,17 @@ if ($myCams) {
     echo '</table></div>';
 }
 $mails = read_mail_log($dir . '/mail.log');
-$fails = count(array_filter($mails, fn($ln) => (explode(' ', $ln, 4)[2] ?? '') !== 'sent'));
+// mail.log の1行を [日時, 送り方, 結果(sent|FAILED|SKIP), 件名] に分ける。
+//   メールは "日 時 sent 件名"、LINE・プッシュ通知は "日 時 LINE sent 件名" / "日 時 PUSH sent 件名" の形
+//   (2026-12-08 TARO: LINE・プッシュの行が「失敗」「件名 sent …」と出ていたので直した)
+function mail_log_parts(string $ln): ?array
+{
+    $p = explode(' ', $ln, 5);
+    if (count($p) < 4) return null;
+    if (in_array($p[2], ['LINE', 'PUSH'], true) && count($p) >= 5) return [$p[0] . ' ' . $p[1], $p[2] === 'LINE' ? 'LINE' : 'プッシュ通知', $p[3], $p[4]];
+    return [$p[0] . ' ' . $p[1], 'メール', $p[2], $p[3] . (isset($p[4]) ? ' ' . $p[4] : '')];
+}
+$fails = count(array_filter($mails, fn($ln) => (mail_log_parts($ln)[2] ?? '') === 'FAILED'));
 // ---- お知らせの設定 (アカウントごと、2026-12-06 TARO。持ち主の値で判定し、共有蜂場のメンバーにも同じお知らせが届く) ----
 echo '<h2 id="notify">お知らせの設定</h2><details' . (isset($_GET['nsaved']) ? ' open' : '') . '><summary><b>記録ストップ・電圧低下のアラートの値</b></summary>'
     . '<p class="muted">このアカウントの機器 (HPX-Core・センサ・カメラ) に使います。共有の蜂場のメンバーにも、ここの値で判定したお知らせが届きます。'
@@ -992,14 +1092,16 @@ echo '<form method="post" style="margin:8px 0"><input type="hidden" name="action
 if (!$mails) {
     echo '<p class="muted">まだメールを送っていません。</p>';
 } else {
-    echo '<div class="wrap"><table><tr><th>時刻</th><th>結果</th><th>件名</th></tr>';
+    echo '<div class="wrap"><table><tr><th>時刻</th><th>送り方</th><th>結果</th><th>件名</th></tr>';
     foreach ($mails as $ln) {
-        // 形式: "YYYY-MM-DD HH:MM:SS sent|FAILED 件名"
-        $parts = explode(' ', $ln, 4);
-        if (count($parts) < 4) continue;
-        echo '<tr><td>' . h($parts[0] . ' ' . substr($parts[1], 0, 5)) . '</td>'
-            . '<td>' . ($parts[2] === 'sent' ? '<span class="ok">送信</span>' : '<span class="ng">失敗</span>') . '</td>'
-            . '<td>' . h($parts[3]) . '</td></tr>';
+        $parts = mail_log_parts($ln);
+        if (!$parts) continue;
+        [$when, $how, $res, $subj] = $parts;
+        $detail = '';   // 失敗の理由 (" | " の後ろ)
+        if (($bar = strpos($subj, ' | ')) !== false) { $detail = substr($subj, $bar + 3); $subj = substr($subj, 0, $bar); }
+        echo '<tr><td>' . h(substr($when, 0, 16)) . '</td><td>' . h($how) . '</td>'
+            . '<td>' . ($res === 'sent' ? '<span class="ok">送信</span>' : ($res === 'SKIP' ? '<span class="muted">送らない</span>' : '<span class="ng">失敗</span>')) . '</td>'
+            . '<td>' . h($subj) . ($detail !== '' && $res !== 'sent' ? '<br><small class="muted">' . h($detail) . '</small>' : '') . '</td></tr>';
     }
     echo '</table></div>';
 }
