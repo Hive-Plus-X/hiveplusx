@@ -846,6 +846,8 @@ uint8_t bmBatRemain[BLE_MAX_SENSORS];   // 残りの使える量%
 // 記録用のバッファはヒープに取り、使い終わると自動で解放する(確保できなければ nullptr)。
 // Arduino IDEの自動プロトタイプ生成より前に型を置く必要があるため、ここで定義する。
 typedef std::unique_ptr<BleRec[]> BleBuf;
+// v1.50: LTE-M の返事を受け取る関数の型(Arduino IDE は最初の関数の前にプロトタイプを入れるので、型はここで定義する)
+typedef bool (*LteSink)(const uint8_t* d, size_t n, int32_t total, void* ctx);
 // v1.40: arduino-esp32 3.3.x が BLE のメモリを手放さないよう「使っている」と答える。消さないこと。
 extern "C" bool bleInUse(void) { return true; }
 static inline BleBuf bleAlloc(size_t n)
@@ -3167,7 +3169,7 @@ void syncNtp(bool force)
 // ★実機では確かめていない。返事の形は SIM7080G の資料(AT Command Manual)から書いた。
 
 // HTTP の本文を受け取る関数(false を返すと止める)。total は Content-Length(分からなければ -1)
-typedef bool (*LteSink)(const uint8_t* d, size_t n, int32_t total, void* ctx);
+// (LteSink の型は Arduino IDE の自動プロトタイプより前に要るため、ファイルの前の方 (BleBuf の後) で定義している)
 
 HardwareSerial lteSer(2);
 bool lteOn = false;        // CatM の電源を入れて AT が通じた
