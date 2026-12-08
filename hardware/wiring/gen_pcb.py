@@ -1927,7 +1927,7 @@ finish(s, y, [
 # 電池の＋は VCC（B14）、−は GND（B12）。FireBeetle の VCC は 3.3V を作る部品（RT9080）の入口。
 OX, OY = 520, 420
 s = S(1500, 3000)
-title(s, "HPX-Core（親機）＋防水＆電池駆動の配線図", "タカチ PCB36-47（穴 A〜M × 1〜17 の見込み）／ FireBeetle 2 ESP32-E ／ 単三リチウム ×3 → VCC")
+title(s, "【FireBeetle で作るとき】HPX-Core 電池版の配線図", "タカチ PCB36-47（穴 A〜M × 1〜17 の見込み）／ FireBeetle 2 ESP32-E ／ 単三リチウム ×3 → VCC")
 board(s, 13, 17, " ")
 s.text(OX + 6 * P, 120, "ケース用基板 PCB36-47（36×47mm）を縦に置いたところ。穴 13×17 は見込み、四隅は取付穴", 15, "middle", "bold", "#5d4520")
 for c, r in ((0, 0), (12, 0), (0, 16), (12, 16)):
