@@ -218,7 +218,8 @@ $csrf = '<input type="hidden" name="csrf" value="' . h((string)$_SESSION['csrf']
 <?php endforeach; endforeach; ?>
 <?php if ($HAS_SETTINGS): foreach (HPX_SITE_GROUPS as $g): $editable = array_filter(hpx_settings_def(), fn($d) => $d['g'] === $g && hpx_setting_editable($d)); ?>
     <h2 id="g_<?= h($g) ?>"><?= h(hpx_settings_groups()[$g]) ?></h2>
-<?php if ($g === 'help'): ?>    <p class="lead">サイトの <a href="help.php">AI ヘルプ</a> の設定です。API キーは hpx/config.php に書きます (下の「秘密」の欄)。</p>
+<?php if ($g === 'site_mail'): ?>    <p class="lead">サイトのお問い合わせと「作った・使ったレポート」の知らせを受け取るメールアドレスです。メールは hpx/ の「サーバーの設定」の「メール設定」のアカウントから送ります。</p>
+<?php elseif ($g === 'help'): ?>    <p class="lead">サイトの <a href="help.php">AI ヘルプ</a> の設定です。API キーは hpx/config.php に書きます (下の「秘密」の欄)。</p>
 <?php elseif ($g === 'demo'): ?>    <p class="lead">HPX-note のデモ用アカウント (誰でも試せる) の設定です。先に HPX-note のユーザー管理で、このメールアドレスのアカウントを発行してください。</p>
 <?php else: ?>    <p class="lead">秘密は、乗っ取られたときに漏れないよう画面では変えません。サーバーの hpx/config.php を直接書き換えてください。</p>
 <?php endif; ?>
