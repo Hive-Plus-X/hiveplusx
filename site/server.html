@@ -313,7 +313,6 @@
         <li><a href="#d-mail">メールの設定</a></li>
         <li><a href="#d-cron">定期実行</a></li>
         <li><a href="#d-users">利用者の登録 (ユーザー管理)</a></li>
-        <li><a href="#d-devices">HPX-Core・HPX-CAM をつなぐ</a></li>
         <li><a href="#d-options">使う機能だけの設定 (LINE・AI・くまっぷ・有料プラン)</a></li>
         <li><a href="#d-data">データの置き場所とバックアップ</a></li>
         <li><a href="#d-update">新しい版への更新</a></li>
@@ -373,7 +372,7 @@
         <div><dt>$HPX_CRON_TOKEN</dt><dd>外部サービスから定期実行するときのトークン。<br>自分で決めます (英数字20文字以上をおすすめ。<br>16文字未満は受け付けません)。<br>CRON を使うなら空でもかまいません</dd></div>
         <div><dt>$HPX_LINE_TOKEN<br>$HPX_LINE_SECRET</dt><dd>LINE でもお知らせを送るときだけ</dd></div>
         <div><dt>$HPX_AI_KEY</dt><dd>AIメモ・記録、質問をする、HPX-CAM の大きな変化の確認を使うときだけ (Claude の API キー)。<br>使うモデルは「サーバーの設定」の「AI設定」「HPX-CAM設定」で別々に選べます</dd></div>
-        <div><dt>$HPX_SQUARE_TOKEN<br>$HPX_SQUARE_SIG_KEY</dt><dd>有料プラン (利用料を Square で受け取る) を使うときだけ。<br>Square のアクセストークンと Webhook の署名キー (<a href="#d-pay">12章の「有料プラン」</a>)</dd></div>
+        <div><dt>$HPX_SQUARE_TOKEN<br>$HPX_SQUARE_SIG_KEY</dt><dd>有料プラン (利用料を Square で受け取る) を使うときだけ。<br>Square のアクセストークンと Webhook の署名キー (<a href="#d-pay">11章の「有料プラン」</a>)</dd></div>
       </dl>
       <p class="note">書き方は <code>$名前 = '値';</code> です。<br><code>'</code> (半角の引用符) と行の最後の <code>;</code> を消さないように気をつけます。<br>文字コードは UTF-8 で保存します。</p>
       <p class="note">CRON (コマンド) で定期実行するときは、お知らせメールの中のリンクの住所がわからないので、<code>$HPX_SITE_URL = 'https://(ドメイン)/hpx';</code> を書き足します。<br>URL で定期実行するとき (外部サービス) は要りません。</p>
@@ -466,23 +465,8 @@
       </ul>
     </section>
 
-    <section id="d-devices">
-      <h3>11. HPX-Core・HPX-CAM をつなぐ</h3>
-      <p>記録はアカウントごとに分かれます。<br>HPX-Core・HPX-CAM を、だれのアカウントに送るかは「トークン」で決まります。</p>
-      <ol class="steps">
-        <li><div><b>URL とトークンを見る</b><span>そのアカウントでログインし、歯車 →「マイアカウント」→「HPX-Core・HPX-CAM の初期設定」を開きます。<br>「送信先サーバーのURL」(例 <code>https://(ドメイン)/hpx/</code>) と「個人専用トークン」が出ます。</span></div></li>
-        <li><div><b>機器に入れる</b><span>HPX-Core の管理画面の「動作設定」に、その2つを入れます。<br>HPX-CAM も同じです。</span></div></li>
-        <li><div><b>届いたか見る</b><span>次の送信の時刻を過ぎたら、「センサ」ページに HPX-Core が出ます。</span></div></li>
-      </ol>
-      <ul>
-        <li>トークンを知っている人は、そのアカウントに記録を送れます。<br>人に見せないでください。<br>漏れたら「トークンを作り直す」で変え、すべての機器に入れ直します。</li>
-        <li>トークンを入れても届かない (401) ときは、<code>hpx/.htaccess</code> がアップロードされているかを確かめます。</li>
-        <li>HPX-Core の設定の全体は <a href="sensor-setup.html#core">センサー導入の詳細マニュアル</a> を見てください。</li>
-      </ul>
-    </section>
-
     <section id="d-options">
-      <h3>12. 使う機能だけの設定</h3>
+      <h3>11. 使う機能だけの設定</h3>
       <p>次の機能は、使うときだけ設定します。<br>設定しなければ、その機能が出ないか、使えないだけで、ほかは動きます。</p>
       <h4>LINE でお知らせ</h4>
       <ol class="steps">
@@ -528,7 +512,7 @@
     </section>
 
     <section id="d-data">
-      <h3>13. データの置き場所とバックアップ</h3>
+      <h3>12. データの置き場所とバックアップ</h3>
       <ul>
         <li>記録はすべて <code>data</code> フォルダの中です (アカウントは <code>data/accounts/</code>、サーバーの設定は <code>data/server_settings.json</code>)。</li>
         <li>いちばん確実なバックアップは、FTP で <code>data</code> フォルダと <code>config.php</code> をまるごとパソコンに保存することです。</li>
@@ -538,7 +522,7 @@
     </section>
 
     <section id="d-update">
-      <h3>14. 新しい版への更新</h3>
+      <h3>13. 新しい版への更新</h3>
       <ol class="steps">
         <li><div><b>バックアップする</b><span>念のため、<code>data</code> フォルダと <code>config.php</code> をパソコンに保存します。</span></div></li>
         <li><div><b>新しいファイルを上書きする</b><span>GitHub から新しい <code>server</code> フォルダをダウンロードし、<code>hpx</code> に上書きでアップロードします。</span></div></li>
@@ -548,7 +532,7 @@
     </section>
 
     <section id="trouble">
-      <h3>15. 困ったとき</h3>
+      <h3>14. 困ったとき</h3>
       <dl class="spec wide">
         <div><dt>画面が真っ白・500 エラー</dt><dd>PHP のバージョン (8 以上) と、<code>config.php</code> の書き間違い (<code>'</code>・<code>;</code>) を確かめます。<br>サーバーのエラーログにも原因が出ます</dd></div>
         <div><dt>初期設定の画面が出ない</dt><dd>もうアカウントがあるとログイン画面になります。<br>初めからやり直すなら、<code>data</code> の中身 (<code>.htaccess</code> 以外) を消します (記録も消えます)</dd></div>
@@ -562,7 +546,7 @@
     </section>
 
     <section id="d-safety">
-      <h3>16. 安全に使うために</h3>
+      <h3>15. 安全に使うために</h3>
       <ul>
         <li><code>config.php</code> と <code>data</code> は、人に見せたり GitHub などに上げたりしない。</li>
         <li>合言葉・パスワード・トークンは、ほかで使っていない長いものにする。</li>
