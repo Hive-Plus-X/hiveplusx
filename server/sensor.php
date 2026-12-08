@@ -16,6 +16,7 @@ require_once __DIR__ . '/hpx_move.php';         // HPX-Core の引っ越し (202
 const D_TITLE = 'センサ - ' . BRAND_NAME;
 const D_PERIODS = [1 => '1日', 3 => '3日', 7 => '7日', 30 => '30日', 0 => '全期間'];   // 0 = 全期間
 const D_PERIOD_DEFAULT = 3;
+const CORE_MEMO_MAX = 1000;   // HPX-Core のメモの文字数の上限
 const D_MAX_POINTS = 1200;           // グラフ1本あたりの点の数の上限(多いときは時間で区切って平均する)
 const D_TH_MISSING_S = 3600;         // 温湿度計の記録がこの秒数来なければ「受信できていません」
 const D_TH_LOW_V = 2.7;              // HPX-TH の電池電圧(V)がこれ未満なら「交換」(CR123A は終わり近くで急に下がる)
@@ -42,7 +43,7 @@ function page_head(string $title, bool $refresh = false): void
         . 'input[type=number]{width:9em}details{margin:8px 0}summary{cursor:pointer}svg{background:#fff;border:1px solid #ddd;width:100%;height:auto}'
         . '.tabs a,.per a{display:inline-block;padding:6px 12px;margin:0 6px 6px 0;border:1px solid #bbc;border-radius:16px;background:#fff;color:#234;text-decoration:none}'
         . '.tabs a.on,.per a.on{background:#234;color:#fff;border-color:#234}.per a{padding:3px 10px;font-size:.9em}'
-        . 'dl.info{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}dl.info dt{color:#555}dl.info dd{margin:0}'
+        . 'dl.info{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}dl.info dt{color:#555}dl.info dd{margin:0}.cmemo{white-space:normal;overflow-wrap:anywhere}details.cmemoed{margin-top:2px}details.cmemoed summary{cursor:pointer;color:#1E6FD9;font-size:.9em}'
         . '.danger{border-color:#e0b4b4;background:#fff7f7}'
         . 'a.admbtn{display:inline-block;padding:6px 14px;margin:0 6px 4px 0;border-radius:6px;background:#234;color:#fff;text-decoration:none}'
         . 'a.admbtn.sub{background:#fff;color:#234;border:1px solid #234}'
@@ -521,6 +522,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action'])) {
         if (!isset(core_moves(account_hubs_dir($UID))[$old])) $err = '引っ越した HPX-Core が見つかりません。';
         elseif (!core_move_release($UID, $old)) $err = '保存できませんでした(データフォルダに書き込めません)。';
         else $done = 'released';
+    } elseif ($act === 'core_memo') {
+        // HPX-Core ごとの自由なメモ (2026-12-08 TARO要望)。ハブのフォルダの core_memo.json に保存。空にすると消す
+        $txt = trim(str_replace(["\r\n", "\r"], "\n", (string)($_POST['memo'] ?? '')));
+        if (mb_strlen($txt) > CORE_MEMO_MAX) $err = 'メモは ' . CORE_MEMO_MAX . ' 文字までにしてください。';
+        elseif ($txt === '') { if (is_file($hub['dir'] . '/core_memo.json') && !@unlink($hub['dir'] . '/core_memo.json')) $err = '消せませんでした(データフォルダに書き込めません)。'; }
+        else {
+            $tmp = $hub['dir'] . '/core_memo.json.tmp';
+            $j = json_encode(['text' => $txt, 'updated' => date('Y-m-d H:i:s', $now), 'by' => (string)($ME['name'] ?? '')], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+            if (@file_put_contents($tmp, $j) === false || !@rename($tmp, $hub['dir'] . '/core_memo.json'))
+                $err = '保存できませんでした(データフォルダに書き込めません)。';
+        }
+        $done = 'memo_saved';
     } elseif ($act === 'th_offset') {
         // 温湿度計ごとの温度(℃)・湿度(%)の補正。th_cal.json に保存し、表示・グラフ・警報で読むときに足す
         $mac = (string)($_POST['mac'] ?? '');
@@ -601,6 +614,7 @@ echo main_nav_html('sensor.php', $over, $due, cams_in_menu());   // hpx_auth.php
 echo '<p class="muted" style="text-align:right;margin:0">' . h(date('Y-m-d H:i', $now)) . ' 現在 (5分ごとに自動で更新)</p>';
 if ($msg !== '') echo '<p class="ng">' . h($msg) . '</p>';
 if (isset($_GET['saved'])) echo '<p class="ok">重量センサの設定を保存しました。</p>';
+if (isset($_GET['memo_saved'])) echo '<p class="ok">メモを保存しました。</p>';
 if (isset($_GET['th_saved'])) echo '<p class="ok">温度・湿度の補正を保存しました。</p>';
 if (isset($_GET['tested'])) echo '<p class="ok">テストメールを送りました。結果は「アラート送信ログ」に出ます(届くまで数分かかることがあります)。</p>';
 if (isset($_GET['nsaved'])) echo '<p class="ok">お知らせの設定を保存しました。</p>';
@@ -724,7 +738,19 @@ if ($admIp !== '' || $admHost !== '') {
 } else {
     $adm = '<span class="muted">HPX-Core のファームウェアを v1.21 以降にすると、ここに管理画面を開くボタンが出ます。</span>';
 }
+// メモ (2026-12-08 TARO要望): この HPX-Core について自由に書ける欄。設置場所の上に出す
+$cmemo = json_decode((string)@file_get_contents($dir . '/core_memo.json'), true);
+$cmemoTxt = is_array($cmemo) ? (string)($cmemo['text'] ?? '') : '';
+$memoErr = $msg !== '' && ($_POST['action'] ?? '') === 'core_memo';   // 保存できなかったときは、書いた文を残して開いておく
+$memoDd = ($cmemoTxt !== '' ? '<div class="cmemo">' . nl2br(h($cmemoTxt)) . '</div>'
+        . (($cmemo['updated'] ?? '') !== '' ? '<small class="muted">' . h(substr((string)$cmemo['updated'], 0, 16)) . (($cmemo['by'] ?? '') !== '' ? ' ' . h((string)$cmemo['by']) : '') . '</small>' : '')
+        : '<span class="muted">まだありません</span>')
+    . '<details class="cmemoed"' . ($memoErr ? ' open' : '') . '><summary>' . ($cmemoTxt !== '' ? 'メモを直す' : 'メモを書く') . '</summary>'
+    . '<form method="post"><input type="hidden" name="csrf" value="' . h($csrf) . '"><input type="hidden" name="hub" value="' . h($hubId) . '"><input type="hidden" name="action" value="core_memo">'
+    . '<textarea name="memo" rows="4" maxlength="' . CORE_MEMO_MAX . '" style="width:100%;box-sizing:border-box;font:inherit" placeholder="例: 2026年12月 電池交換。巣箱の裏の杭に取り付け。">' . h($memoErr ? (string)($_POST['memo'] ?? '') : $cmemoTxt) . '</textarea>'
+    . '<br><button type="submit">保存</button> <small class="muted">' . CORE_MEMO_MAX . ' 文字まで。全部消して保存するとメモがなくなります。</small></form></details>';
 echo '<div class="card"><dl class="info">'
+    . '<dt>メモ</dt><dd>' . $memoDd . '</dd>'
     . '<dt>設置場所</dt><dd>' . ($place !== '' ? '<a href="hive.php?' . h(http_build_query(['a' => $placeId])) . '">' . h($place) . '</a>'
         : '<span class="muted">未設定 (<a href="apiary.php">蜂場ページ</a>でこの機器を蜂場に紐づけます)</span>') . '</dd>'
     . '<dt>最終受信日時</dt><dd>' . h($lastRx ? date('Y-m-d H:i', $lastRx) . ' (' . ago_text($lastRx, $now) . ')' : '-') . ' '
