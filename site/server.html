@@ -213,6 +213,7 @@
   .doc .note { font-size:14px; color:var(--sub); }
   .doc .steps { margin-top:20px; }
   .doc .steps span + span { margin-top:8px; }
+  .doc .steps span.sub { padding-left:1em; line-height:1.9; }
   .doc .spec.wide { margin-top:20px; }
   .doc .toc-list { margin-top:24px; }
   .doc .next-part { margin-top:56px; }
@@ -241,7 +242,7 @@
   <div class="hero wrap sub">
     <p class="eyebrow">Server manual</p>
     <h1>サーバー導入マニュアル</h1>
-    <p>HPX-Core から届いた記録を保存し、養蜂管理アプリ HPX-note を表示するサーバー「HPX-Server」を、新しく立ち上げる人のための手順です。<br>まずは「簡単セットアップ」だけで動きます。くわしい説明や、LINE・AI などの機能は「詳細マニュアル」を見てください。</p>
+    <p>HPX-Core から届いた記録を保存し、養蜂管理アプリ HPX-note を表示するサーバー「HPX-Server」を、新しく立ち上げる人のための手順です。<br>まずは「簡単セットアップ」だけで動きます。<br>くわしい説明や、LINE・AI などの機能は「詳細マニュアル」を見てください。</p>
     <div class="vsw" role="group" aria-label="見るマニュアルを選ぶ"><button type="button" data-v="quick" aria-pressed="true">簡単セットアップ</button><button type="button" data-v="detail" aria-pressed="false">詳細マニュアル</button></div>
   </div>
 
@@ -250,44 +251,44 @@
     <section id="quick">
       <p class="eyebrow">Quick setup</p>
       <h2>簡単セットアップマニュアル</h2>
-      <p class="lead">これだけやれば、HPX-Server が動きます。作業の目安は30分〜1時間です。</p>
+      <p class="lead">これだけやれば、HPX-Server が動きます。<br>作業の目安は30分〜1時間です。</p>
 
       <h3>用意するもの</h3>
       <dl class="spec wide">
-        <div><dt>レンタルサーバー</dt><dd>PHP 8 以上が動き、https:// で開けるもの。データベースは要りません。開発者は、さくらのレンタルサーバ (ライトプラン) で動かしています。</dd></div>
-        <div><dt>メールアカウント</dt><dd>お知らせメールを送るためのもの。Gmail なら「アプリパスワード」(16文字) を作っておきます (詳細マニュアルの「メールの設定」)。</dd></div>
-        <div><dt>定期実行のしくみ</dt><dd>15分ごとに見張りのページを動かすもの。サーバーに CRON が無ければ、無料の外部サービス cron-job.org などを使います。</dd></div>
+        <div><dt>レンタルサーバー</dt><dd>PHP 8 以上が動き、https:// で開けるもの。<br>データベースは要りません。<br>開発者は、さくらのレンタルサーバ (ライトプラン) で動かしています。</dd></div>
+        <div><dt>メールアカウント</dt><dd>お知らせメールを送るためのもの。<br>Gmail なら「アプリパスワード」(16文字) を作っておきます (詳細マニュアルの「メールの設定」)。</dd></div>
+        <div><dt>定期実行のしくみ</dt><dd>15分ごとに見張りのページを動かすもの。<br>サーバーに CRON が無ければ、無料の外部サービス cron-job.org などを使います。</dd></div>
       </dl>
 
       <ol class="steps">
-        <li><div><b>ファイルをダウンロードする</b><span><a href="https://github.com/Hive-Plus-X/hiveplusx">GitHub のページ</a> で緑の「Code」→「Download ZIP」を押し、ダウンロードした ZIP を展開します。中の <code>server</code> フォルダが HPX-Server です。</span></div></li>
-        <li><div><b>設定ファイル config.php を作る</b><span><code>server</code> フォルダの <code>config.sample.php</code> をコピーして、名前を <code>config.php</code> にします。メモ帳などで開いて、次の2か所の <code>''</code> の中に書きます。ほかの行はそのままでかまいません。</span>
+        <li><div><b>ファイルをダウンロードする</b><span><a href="https://github.com/Hive-Plus-X/hiveplusx">GitHub のページ</a> で緑の「Code」→「Download ZIP」を押し、ダウンロードした ZIP を展開します。<br>中の <code>server</code> フォルダが HPX-Server です。</span></div></li>
+        <li><div><b>設定ファイル config.php を作る</b><span><code>server</code> フォルダの <code>config.sample.php</code> をコピーして、名前を <code>config.php</code> にします。<br>メモ帳などで開いて、次の2か所の <code>''</code> の中に書きます。<br>ほかの行はそのままでかまいません。</span>
           <dl class="mini">
-            <div><dt>$HPX_VIEW_PASSWORD</dt><dd>初期設定のパスワード。8文字以上で自由に決めます (手順4で1回だけ使います)</dd></div>
-            <div><dt>$HPX_CRON_TOKEN</dt><dd>定期実行のトークン。英数字20文字以上で自由に決めます (手順5で使います)</dd></div>
+            <div><dt>$HPX_VIEW_PASSWORD</dt><dd>初期設定のパスワード。<br>8文字以上で自由に決めます (手順4で1回だけ使います)</dd></div>
+            <div><dt>$HPX_CRON_TOKEN</dt><dd>定期実行のトークン。<br>英数字20文字以上で自由に決めます (手順5で使います)</dd></div>
           </dl>
           <span>例: <code>$HPX_VIEW_PASSWORD = 'mitsubachi2026';</code></span></div></li>
-        <li><div><b>サーバーにアップロードする</b><span>レンタルサーバーの公開フォルダ (さくらなら <code>www</code>) に <code>hpx</code> フォルダを作り、<code>server</code> フォルダの<em>中身</em>をすべて入れます (作った <code>config.php</code> も)。名前が点で始まるファイル <code>.htaccess</code> が2つ (<code>hpx</code> の直下と <code>data</code> の中) あるので、これも必ず入れます。</span></div></li>
-        <li><div><b>サーバー管理者のアカウントを作る</b><span>ブラウザで <code>https://(あなたのドメイン)/hpx/</code> を開くと「初期設定」の画面が出ます。手順2のパスワード ($HPX_VIEW_PASSWORD)、あなたのメールアドレス (ログインID になります)、表示名、パスワードを入れて「サーバー管理者のアカウントを作る」を押します。</span></div></li>
+        <li><div><b>サーバーにアップロードする</b><span>レンタルサーバーの公開フォルダ (さくらなら <code>www</code>) に <code>hpx</code> フォルダを作り、<code>server</code> フォルダの<em>中身</em>をすべて入れます (作った <code>config.php</code> も)。<br>名前が点で始まるファイル <code>.htaccess</code> が2つ (<code>hpx</code> の直下と <code>data</code> の中) あるので、これも必ず入れます。</span></div></li>
+        <li><div><b>サーバー管理者のアカウントを作る</b><span>ブラウザで <code>https://(あなたのドメイン)/hpx/</code> を開くと「初期設定」の画面が出ます。<br>手順2のパスワード ($HPX_VIEW_PASSWORD)、あなたのメールアドレス (ログインID になります)、表示名、パスワードを入れて「サーバー管理者のアカウントを作る」を押します。</span></div></li>
         <li><div><b>定期実行を設定する</b><span>外部サービス (例 <a href="https://cron-job.org/">cron-job.org</a>、無料) に登録し、次の URL を「15分ごと」に呼ぶ設定を作ります。</span>
           <span><code>https://(あなたのドメイン)/hpx/hpx_cron.php?k=(手順2の $HPX_CRON_TOKEN)</code></span>
           <span>この URL をブラウザで開いて <code>ok</code> と出れば正しく動いています。</span></div></li>
-        <li><div><b>メールの設定をする</b><span>手順4でログインした HPX-note の右上の歯車 →「サーバーの設定」→「メール設定」で、送信用メールサーバーのログイン名 (ふつうはメールアドレス)・パスワード (Gmail ならアプリパスワード)・送信メールサーバー (Gmail なら <code>smtp.gmail.com</code>) を入れて保存します。「テストメールを送る」で届けば OK です。</span></div></li>
-        <li><div><b>サーバー管理者のメニューで設定する</b><span>右上の歯車から出る「ユーザー管理」と「サーバーの設定」は、サーバー管理者にだけ出るメニューです。使い方に合わせて、内容を適宜設定します。</span>
+        <li><div><b>メールの設定をする</b><span>手順4でログインした HPX-note の右上の歯車 →「サーバーの設定」→「メール設定」で、送信用メールサーバーのログイン名 (ふつうはメールアドレス)・パスワード (Gmail ならアプリパスワード)・送信メールサーバー (Gmail なら <code>smtp.gmail.com</code>) を入れて保存します。<br>「テストメールを送る」で届けば OK です。</span></div></li>
+        <li><div><b>サーバー管理者のメニューで設定する</b><span>右上の歯車から出る「ユーザー管理」と「サーバーの設定」は、サーバー管理者にだけ出るメニューです。<br>使い方に合わせて、内容を適宜設定します。</span>
           <dl class="mini">
             <div><dt>ユーザー管理</dt><dd>利用者の登録方法 (招待 / 申請 → 承認 / 自由登録) を選び、利用者を招待・承認します</dd></div>
             <div><dt>サーバーの設定</dt><dd>組織名、お知らせの初期値、1つのアカウントにつなげる台数、データの利用の文、LINE・AI などを設定します (手順6のメール設定もここ)</dd></div>
           </dl>
-          <span>くわしくは詳細マニュアルの「<a href="#d-settings">サーバーの設定画面</a>」「<a href="#d-users">利用者の登録</a>」を見てください。これでサーバーの準備は完了です。HPX-Core のつなぎ方は、<a href="sensor-setup.html">センサー導入</a> にあります。</span></div></li>
+          <span>くわしくは詳細マニュアルの「<a href="#d-settings">サーバーの設定画面</a>」「<a href="#d-users">利用者の登録</a>」を見てください。<br>これでサーバーの準備は完了です。<br>HPX-Core のつなぎ方は、<a href="sensor-setup.html">センサー導入</a> にあります。</span></div></li>
       </ol>
 
-      <p class="framed"><code>config.php</code> と <code>data</code> フォルダには、パスワードや記録が入っています。人に見せたり、GitHub などに上げたりしないでください。</p>
+      <p class="framed"><code>config.php</code> と <code>data</code> フォルダには、パスワードや記録が入っています。<br>人に見せたり、GitHub などに上げたりしないでください。</p>
 
       <h3>うまくいかないとき</h3>
       <dl class="spec wide">
-        <div><dt>画面が真っ白・エラー</dt><dd>サーバーの PHP が 8 以上か、コントロールパネルで確かめます。<code>config.php</code> の書き方 (<code>'</code> と <code>;</code> の抜け) も見直します。</dd></div>
+        <div><dt>画面が真っ白・エラー</dt><dd>サーバーの PHP が 8 以上か、コントロールパネルで確かめます。<br><code>config.php</code> の書き方 (<code>'</code> と <code>;</code> の抜け) も見直します。</dd></div>
         <div><dt>初期設定の画面で止まる</dt><dd>「$HPX_VIEW_PASSWORD (8文字以上) が必要です」と出たら、<code>config.php</code> の <code>$HPX_VIEW_PASSWORD</code> が空か短すぎます。</dd></div>
-        <div><dt>テストメールが届かない</dt><dd>迷惑メールのフォルダも見ます。Gmail はふつうのパスワードでは送れません。「メール設定」のパスワードにアプリパスワードを入れます。</dd></div>
+        <div><dt>テストメールが届かない</dt><dd>迷惑メールのフォルダも見ます。<br>Gmail はふつうのパスワードでは送れません。<br>「メール設定」のパスワードにアプリパスワードを入れます。</dd></div>
         <div><dt>定期実行の URL が「見つかりません」</dt><dd><code>?k=</code> のあとのトークンが <code>config.php</code> の <code>$HPX_CRON_TOKEN</code> と同じか (16文字以上か) 確かめます。</dd></div>
       </dl>
       <p class="note">ほかに困ったときは、<a href="#trouble">詳細マニュアルの「困ったとき」</a>、<a href="help.php">AI ヘルプ</a>、<a href="https://github.com/Hive-Plus-X/hiveplusx/discussions">フォーラム</a> へ。</p>
@@ -313,7 +314,7 @@
         <li><a href="#d-cron">定期実行</a></li>
         <li><a href="#d-users">利用者の登録 (ユーザー管理)</a></li>
         <li><a href="#d-devices">HPX-Core・HPX-CAM をつなぐ</a></li>
-        <li><a href="#d-options">使う機能だけの設定 (LINE・AI・カメラ・くまっぷ・有料プラン)</a></li>
+        <li><a href="#d-options">使う機能だけの設定 (LINE・AI・くまっぷ・有料プラン)</a></li>
         <li><a href="#d-data">データの置き場所とバックアップ</a></li>
         <li><a href="#d-update">新しい版への更新</a></li>
         <li><a href="#trouble">困ったとき</a></li>
@@ -323,34 +324,34 @@
 
     <section id="d-overview">
       <h3>1. HPX-Server のしくみ</h3>
-      <p>HPX-Server は、PHP のファイルの集まりです。1つのサーバーで次のことをします。</p>
+      <p>HPX-Server は、PHP のファイルの集まりです。<br>1つのサーバーで次のことをします。</p>
       <ul>
         <li>HPX-Core・HPX-CAM から届く記録・写真を受け取って保存する (<code>receive.php</code>・<code>cam_upload.php</code>)</li>
         <li>養蜂管理アプリ HPX-note の画面を出す (蜂場・巣箱・メモ・タスク・記録・センサ・カメラなど)</li>
         <li>電柵の電圧低下や、HPX-Core から届かなくなったときなどに、メール (と、設定すれば LINE・プッシュ通知) で知らせる</li>
       </ul>
-      <p>記録はデータベースではなく、<code>data</code> フォルダの中のテキストファイル (JSON・CSV) に保存します。1つのサーバーを、複数の人 (アカウント) で使えます。最初に作るアカウントが「サーバー管理者」です。</p>
+      <p>記録はデータベースではなく、<code>data</code> フォルダの中のテキストファイル (JSON・CSV) に保存します。<br>1つのサーバーを、複数の人 (アカウント) で使えます。<br>最初に作るアカウントが「サーバー管理者」です。</p>
     </section>
 
     <section id="d-requirements">
       <h3>2. サーバーの条件</h3>
       <dl class="spec wide">
-        <div><dt>PHP</dt><dd>8 以上 (開発では PHP 8.3 で確認)。使う機能: mbstring・curl・gd・zip・openssl (ふつうのレンタルサーバーには入っています)</dd></div>
-        <div><dt>HTTPS</dt><dd>https:// で開けること。さくらなら無料 SSL (Let's Encrypt) をコントロールパネルで設定します</dd></div>
+        <div><dt>PHP</dt><dd>8 以上 (開発では PHP 8.3 で確認)。<br>使う機能: mbstring・curl・gd・zip・openssl (ふつうのレンタルサーバーには入っています)</dd></div>
+        <div><dt>HTTPS</dt><dd>https:// で開けること。<br>さくらなら無料 SSL (Let's Encrypt) をコントロールパネルで設定します</dd></div>
         <div><dt>.htaccess</dt><dd>Apache 系のサーバーで <code>.htaccess</code> が効くこと (<code>data</code> を外から見えなくする・機器のトークンを受け取るため)</dd></div>
         <div><dt>データベース</dt><dd>要りません</dd></div>
-        <div><dt>容量</dt><dd>センサの記録は小さいです (テキスト)。HPX-CAM を使うと、カメラ1台で1年に約2GB</dd></div>
-        <div><dt>定期実行</dt><dd>CRON があれば使えます。無ければ外部サービスで代わりができます</dd></div>
+        <div><dt>容量</dt><dd>センサの記録は小さいです (テキスト)。<br>HPX-CAM を使うと、カメラ1台で1年に約2GB</dd></div>
+        <div><dt>定期実行</dt><dd>CRON があれば使えます。<br>無ければ外部サービスで代わりができます</dd></div>
       </dl>
-      <p class="note">さくらのレンタルサーバ (ライトプラン) で動いています。ほかのレンタルサーバーでも動く見込みですが、まだ確かめていません。<code>.htaccess</code> が効かないサーバー (nginx だけのものなど) では、<code>data</code> フォルダを外から開けないように、自分で設定する必要があります。</p>
+      <p class="note">さくらのレンタルサーバ (ライトプラン) で動いています。<br>ほかのレンタルサーバーでも動く見込みですが、まだ確かめていません。<br><code>.htaccess</code> が効かないサーバー (nginx だけのものなど) では、<code>data</code> フォルダを外から開けないように、自分で設定する必要があります。</p>
     </section>
 
     <section id="d-files">
       <h3>3. ファイルの入手と中身</h3>
-      <p><a href="https://github.com/Hive-Plus-X/hiveplusx">GitHub</a> の「Code」→「Download ZIP」で全体をダウンロードし、<code>server</code> フォルダを使います。主なファイルは次のとおりです。</p>
+      <p><a href="https://github.com/Hive-Plus-X/hiveplusx">GitHub</a> の「Code」→「Download ZIP」で全体をダウンロードし、<code>server</code> フォルダを使います。<br>主なファイルは次のとおりです。</p>
       <dl class="spec wide">
-        <div><dt>config.sample.php</dt><dd>設定ファイルの見本。コピーして <code>config.php</code> にします</dd></div>
-        <div><dt>index.php・login.php</dt><dd>入口とログイン。アカウントが1つも無いときは初期設定の画面になります</dd></div>
+        <div><dt>config.sample.php</dt><dd>設定ファイルの見本。<br>コピーして <code>config.php</code> にします</dd></div>
+        <div><dt>index.php・login.php</dt><dd>入口とログイン。<br>アカウントが1つも無いときは初期設定の画面になります</dd></div>
         <div><dt>apiary.php ほか</dt><dd>HPX-note の画面 (蜂場・巣箱・メモ・タスク・記録・センサ・カメラ・AI など)</dd></div>
         <div><dt>receive.php</dt><dd>HPX-Core の記録の受け口</dd></div>
         <div><dt>cam_upload.php</dt><dd>HPX-CAM の写真の受け口</dd></div>
@@ -365,26 +366,26 @@
 
     <section id="d-config">
       <h3>4. config.php に書くもの</h3>
-      <p><code>config.php</code> には「最初に決まっている必要があるもの」と「秘密 (パスワード・トークン・API キー)」だけを書きます。それ以外の設定は、あとで HPX-note の「サーバーの設定」画面で変えます。秘密は、サーバー管理者のアカウントが乗っ取られても漏れないように、画面では変えられません (画面には「設定済み」かどうかだけ出ます)。メールのパスワードだけは「サーバーの設定」の「メール設定」で入れます。</p>
+      <p><code>config.php</code> には「最初に決まっている必要があるもの」と「秘密 (パスワード・トークン・API キー)」だけを書きます。<br>それ以外の設定は、あとで HPX-note の「サーバーの設定」画面で変えます。<br>秘密は、サーバー管理者のアカウントが乗っ取られても漏れないように、画面では変えられません (画面には「設定済み」かどうかだけ出ます)。<br>メールのパスワードだけは「サーバーの設定」の「メール設定」で入れます。</p>
       <dl class="spec wide">
-        <div><dt>$HPX_DATA_DIR</dt><dd>記録の保存先。初めは <code>hpx</code> の中の <code>data</code>。ふつうは変えません</dd></div>
-        <div><dt>$HPX_VIEW_PASSWORD</dt><dd>必須。初期設定のパスワード (8文字以上)。初期設定が済んだら使いません</dd></div>
-        <div><dt>$HPX_CRON_TOKEN</dt><dd>外部サービスから定期実行するときのトークン。自分で決めます (英数字20文字以上をおすすめ。16文字未満は受け付けません)。CRON を使うなら空でもかまいません</dd></div>
+        <div><dt>$HPX_DATA_DIR</dt><dd>記録の保存先。<br>初めは <code>hpx</code> の中の <code>data</code>。<br>ふつうは変えません</dd></div>
+        <div><dt>$HPX_VIEW_PASSWORD</dt><dd>必須。<br>初期設定のパスワード (8文字以上)。<br>初期設定が済んだら使いません</dd></div>
+        <div><dt>$HPX_CRON_TOKEN</dt><dd>外部サービスから定期実行するときのトークン。<br>自分で決めます (英数字20文字以上をおすすめ。<br>16文字未満は受け付けません)。<br>CRON を使うなら空でもかまいません</dd></div>
         <div><dt>$HPX_LINE_TOKEN<br>$HPX_LINE_SECRET</dt><dd>LINE でもお知らせを送るときだけ</dd></div>
-        <div><dt>$HPX_AI_KEY</dt><dd>AIメモ・記録、質問をする、HPX-CAM の大きな変化の確認を使うときだけ (Claude の API キー)。使うモデルは「サーバーの設定」の「AI設定」「HPX-CAM設定」で別々に選べます</dd></div>
-        <div><dt>$HPX_SQUARE_TOKEN<br>$HPX_SQUARE_SIG_KEY</dt><dd>有料プラン (利用料を Square で受け取る) を使うときだけ。Square のアクセストークンと Webhook の署名キー (<a href="#d-pay">12章の「有料プラン」</a>)</dd></div>
+        <div><dt>$HPX_AI_KEY</dt><dd>AIメモ・記録、質問をする、HPX-CAM の大きな変化の確認を使うときだけ (Claude の API キー)。<br>使うモデルは「サーバーの設定」の「AI設定」「HPX-CAM設定」で別々に選べます</dd></div>
+        <div><dt>$HPX_SQUARE_TOKEN<br>$HPX_SQUARE_SIG_KEY</dt><dd>有料プラン (利用料を Square で受け取る) を使うときだけ。<br>Square のアクセストークンと Webhook の署名キー (<a href="#d-pay">12章の「有料プラン」</a>)</dd></div>
       </dl>
-      <p class="note">書き方は <code>$名前 = '値';</code> です。<code>'</code> (半角の引用符) と行の最後の <code>;</code> を消さないように気をつけます。文字コードは UTF-8 で保存します。</p>
-      <p class="note">CRON (コマンド) で定期実行するときは、お知らせメールの中のリンクの住所がわからないので、<code>$HPX_SITE_URL = 'https://(ドメイン)/hpx';</code> を書き足します。URL で定期実行するとき (外部サービス) は要りません。</p>
+      <p class="note">書き方は <code>$名前 = '値';</code> です。<br><code>'</code> (半角の引用符) と行の最後の <code>;</code> を消さないように気をつけます。<br>文字コードは UTF-8 で保存します。</p>
+      <p class="note">CRON (コマンド) で定期実行するときは、お知らせメールの中のリンクの住所がわからないので、<code>$HPX_SITE_URL = 'https://(ドメイン)/hpx';</code> を書き足します。<br>URL で定期実行するとき (外部サービス) は要りません。</p>
     </section>
 
     <section id="d-upload">
       <h3>5. アップロードと置き場所</h3>
       <ul>
-        <li>FTP ソフト (FileZilla など) か、サーバーのファイルマネージャーで、公開フォルダに <code>hpx</code> フォルダを作り、<code>server</code> の中身をすべて入れます。HPX-note の住所は <code>https://(ドメイン)/hpx/</code> になります。フォルダ名は別の名前でも動きます。</li>
-        <li><code>.htaccess</code> は名前が点で始まるので、パソコンによっては見えません。FTP ソフトで、<code>hpx/.htaccess</code> と <code>hpx/data/.htaccess</code> がサーバーにあるかを確かめます。</li>
+        <li>FTP ソフト (FileZilla など) か、サーバーのファイルマネージャーで、公開フォルダに <code>hpx</code> フォルダを作り、<code>server</code> の中身をすべて入れます。<br>HPX-note の住所は <code>https://(ドメイン)/hpx/</code> になります。<br>フォルダ名は別の名前でも動きます。</li>
+        <li><code>.htaccess</code> は名前が点で始まるので、パソコンによっては見えません。<br>FTP ソフトで、<code>hpx/.htaccess</code> と <code>hpx/data/.htaccess</code> がサーバーにあるかを確かめます。</li>
         <li>確かめ方: ブラウザで <code>https://(ドメイン)/hpx/data/.htaccess</code> を開いて「Forbidden (403)」などで開けなければ正しく守られています。</li>
-        <li>さくらのレンタルサーバでは、フォルダやファイルの権限 (パーミッション) を変える必要はありません。ほかのサーバーで保存できないときは、<code>data</code> フォルダに PHP が書き込めるかを確かめます。</li>
+        <li>さくらのレンタルサーバでは、フォルダやファイルの権限 (パーミッション) を変える必要はありません。<br>ほかのサーバーで保存できないときは、<code>data</code> フォルダに PHP が書き込めるかを確かめます。</li>
         <li>記録を公開フォルダの外に置きたいときは、<code>config.php</code> の <code>$HPX_DATA_DIR</code> を、たとえば <code>__DIR__ . '/../../hpx_data'</code> にします。</li>
       </ul>
     </section>
@@ -394,72 +395,72 @@
       <p>アカウントが1つも無いうちに <code>https://(ドメイン)/hpx/</code> を開くと、「初期設定」の画面が出ます。</p>
       <ol class="steps">
         <li><div><b>初期設定のパスワードを入れる</b><span>「初期設定のパスワード」に <code>config.php</code> の <code>$HPX_VIEW_PASSWORD</code> を入れます。</span></div></li>
-        <li><div><b>メールアドレス・表示名・パスワードを決める</b><span>メールアドレスはログインID になり、お知らせもここに届きます。パスワードは確認のためにもう1回入れます。</span></div></li>
-        <li><div><b>「サーバー管理者のアカウントを作る」を押す</b><span>このアカウントがサーバー管理者です。右上の歯車に「サーバーの設定」と「ユーザー管理」が出ます。データの利用への同意も済んだ扱いになります。</span></div></li>
+        <li><div><b>メールアドレス・表示名・パスワードを決める</b><span>メールアドレスはログインID になり、お知らせもここに届きます。<br>パスワードは確認のためにもう1回入れます。</span></div></li>
+        <li><div><b>「サーバー管理者のアカウントを作る」を押す</b><span>このアカウントがサーバー管理者です。<br>右上の歯車に「サーバーの設定」と「ユーザー管理」が出ます。<br>データの利用への同意も済んだ扱いになります。</span></div></li>
       </ol>
-      <p class="note">初期設定のあとは、ログイン画面でメールアドレスとパスワードを入れて入ります。パスワードを忘れたときは、ログイン画面の再設定のリンクから (メールが届く設定が要ります)。</p>
+      <p class="note">初期設定のあとは、ログイン画面でメールアドレスとパスワードを入れて入ります。<br>パスワードを忘れたときは、ログイン画面の再設定のリンクから (メールが届く設定が要ります)。</p>
     </section>
 
     <section id="d-settings">
       <h3>7. サーバーの設定画面</h3>
-      <p>サーバー管理者でログインし、右上の歯車 →「サーバーの設定」で開きます。欄ごとに「保存」します。画面で変えた値は <code>data/server_settings.json</code> に保存され、<code>config.php</code> より優先されます。画面で変えた欄は「初期値に戻す」で戻せます。</p>
+      <p>サーバー管理者でログインし、右上の歯車 →「サーバーの設定」で開きます。<br>欄ごとに「保存」します。<br>画面で変えた値は <code>data/server_settings.json</code> に保存され、<code>config.php</code> より優先されます。<br>画面で変えた欄は「初期値に戻す」で戻せます。</p>
       <dl class="spec wide">
-        <div><dt>HPX-note の表示</dt><dd>運営する組織名・団体名。入れると、上部バーのロゴの横に「× 組織名」と出ます (全角8文字・半角12文字まで)</dd></div>
-        <div><dt>メール設定</dt><dd>送信用メールサーバーのログイン名・パスワード・差出人メールアドレス・送信メールサーバー・暗号化の方法。「テストメールを送る」で確かめられます (<a href="#d-mail">8章</a>)</dd></div>
-        <div><dt>お知らせの初期値</dt><dd>HPX-Core やセンサから届かないときの時間、電池電圧低下アラートの電圧、12V バッテリー、タスクのお知らせメールの時刻など。これは各アカウントの初期値で、利用者はセンサページの「お知らせの設定」で自分の値に変えられます</dd></div>
+        <div><dt>HPX-note の表示</dt><dd>運営する組織名・団体名。<br>入れると、上部バーのロゴの横に「× 組織名」と出ます (全角8文字・半角12文字まで)</dd></div>
+        <div><dt>メール設定</dt><dd>送信用メールサーバーのログイン名・パスワード・差出人メールアドレス・送信メールサーバー・暗号化の方法。<br>「テストメールを送る」で確かめられます (<a href="#d-mail">8章</a>)</dd></div>
+        <div><dt>お知らせの初期値</dt><dd>HPX-Core やセンサから届かないときの時間、電池電圧低下アラートの電圧、12V バッテリー、タスクのお知らせメールの時刻など。<br>これは各アカウントの初期値で、利用者はセンサページの「お知らせの設定」で自分の値に変えられます</dd></div>
         <div><dt>アカウントデータの設定</dt><dd>1つのアカウントにつなげる HPX-Core・カメラの台数 (0 なら無制限、サーバー管理者はいつも無制限)、登録のときに同意してもらう「データの利用」の文、利用規約のページの URL、データのダウンロードを促すまでの日数</dd></div>
         <div><dt>HPX-CAM設定</dt><dd>写真を残す日数 (初期値365日)、大きな変化を確かめる AI のモデルと1日の回数</dd></div>
         <div><dt>LINE設定</dt><dd>LINE公式アカウントの友だち追加の URL</dd></div>
         <div><dt>くまっぷ連携設定</dt><dd>熊の出没情報 (くまっぷ) の API キーなど</dd></div>
         <div><dt>AI設定</dt><dd>AIメモ・記録に使うモデル、1人が1日に記録できる回数、養蜂の用語集に足す言葉</dd></div>
-        <div><dt>秘密</dt><dd>トークン・API キーが「設定済み」かどうか。変えるときは <code>config.php</code> を書き換えます</dd></div>
+        <div><dt>秘密</dt><dd>トークン・API キーが「設定済み」かどうか。<br>変えるときは <code>config.php</code> を書き換えます</dd></div>
       </dl>
     </section>
 
     <section id="d-mail">
       <h3>8. メールの設定</h3>
-      <p>お知らせ・招待・パスワード再設定のメールを送るのに使います。SMTP で送れるメールアカウントなら使えます。</p>
+      <p>お知らせ・招待・パスワード再設定のメールを送るのに使います。<br>SMTP で送れるメールアカウントなら使えます。</p>
       <dl class="spec wide">
-        <div><dt>Gmail のとき</dt><dd>Google アカウントで2段階認証をオンにし、<a href="https://myaccount.google.com/apppasswords">アプリパスワードのページ</a> で16文字のアプリパスワードを作り、「メール設定」のパスワードに入れます。ログイン名に Gmail のアドレス、送信メールサーバー <code>smtp.gmail.com</code>、暗号化 tls (ポート587)</dd></div>
-        <div><dt>さくらのメールのとき</dt><dd>コントロールパネルで作ったメールアドレスとそのパスワード。送信メールサーバーは初期ドメイン (例 <code>xxx.sakura.ne.jp</code>)</dd></div>
+        <div><dt>Gmail のとき</dt><dd>Google アカウントで2段階認証をオンにし、<a href="https://myaccount.google.com/apppasswords">アプリパスワードのページ</a> で16文字のアプリパスワードを作り、「メール設定」のパスワードに入れます。<br>ログイン名に Gmail のアドレス、送信メールサーバー <code>smtp.gmail.com</code>、暗号化 tls (ポート587)</dd></div>
+        <div><dt>さくらのメールのとき</dt><dd>コントロールパネルで作ったメールアドレスとそのパスワード。<br>送信メールサーバーは初期ドメイン (例 <code>xxx.sakura.ne.jp</code>)</dd></div>
         <div><dt>差出人</dt><dd>空ならログイン名が差出人になります</dd></div>
-        <div><dt>パスワード</dt><dd>保存したパスワードは画面に出ません。安全のため、送信メールサーバーかログイン名を変えるとパスワードは消えるので、入れ直します</dd></div>
+        <div><dt>パスワード</dt><dd>保存したパスワードは画面に出ません。<br>安全のため、送信メールサーバーかログイン名を変えるとパスワードは消えるので、入れ直します</dd></div>
       </dl>
-      <p class="note">送った結果は <code>data</code> の中の記録 (<code>account_mail.log</code>・<code>mail.log</code>) に残ります。届かないときは迷惑メールのフォルダも確かめます。</p>
+      <p class="note">送った結果は <code>data</code> の中の記録 (<code>account_mail.log</code>・<code>mail.log</code>) に残ります。<br>届かないときは迷惑メールのフォルダも確かめます。</p>
     </section>
 
     <section id="d-cron">
       <h3>9. 定期実行</h3>
-      <p><code>hpx_cron.php</code> を15分ごとに動かします。これが動いていないと、次のお知らせが届きません (記録の受け取りや画面は、これが無くても動きます)。</p>
+      <p><code>hpx_cron.php</code> を15分ごとに動かします。<br>これが動いていないと、次のお知らせが届きません (記録の受け取りや画面は、これが無くても動きます)。</p>
       <ul>
         <li>HPX-Core から届かなくなった (電源・Wi-Fi が止まった) ときのお知らせ</li>
         <li>センサの記録が止まった・巣箱の温度や重さの警報・HPX-CAM の写真が届かない</li>
         <li>タスクの期限のお知らせメール (毎朝1回)、データのダウンロードを促すお知らせ、天気や熊の情報の更新など</li>
       </ul>
       <dl class="spec wide">
-        <div><dt>CRON が無いとき (さくらライトなど)</dt><dd>外部サービスから <code>https://(ドメイン)/hpx/hpx_cron.php?k=($HPX_CRON_TOKEN)</code> を呼びます。トークンが違う・16文字未満だと「見つかりません (404)」になります</dd></div>
-        <div><dt>CRON があるとき</dt><dd><code>/usr/local/bin/php /home/(アカウント名)/www/hpx/hpx_cron.php</code> を15分ごと (置いた場所と PHP の場所はサーバーに合わせます)。<code>config.php</code> に <code>$HPX_SITE_URL</code> も書きます</dd></div>
+        <div><dt>CRON が無いとき (さくらライトなど)</dt><dd>外部サービスから <code>https://(ドメイン)/hpx/hpx_cron.php?k=($HPX_CRON_TOKEN)</code> を呼びます。<br>トークンが違う・16文字未満だと「見つかりません (404)」になります</dd></div>
+        <div><dt>CRON があるとき</dt><dd><code>/usr/local/bin/php /home/(アカウント名)/www/hpx/hpx_cron.php</code> を15分ごと (置いた場所と PHP の場所はサーバーに合わせます)。<br><code>config.php</code> に <code>$HPX_SITE_URL</code> も書きます</dd></div>
       </dl>
       <h4>cron-job.org での設定例</h4>
       <ol class="steps">
         <li><div><b>無料で登録する</b><span><a href="https://cron-job.org/">cron-job.org</a> でアカウントを作り、ログインします。</span></div></li>
         <li><div><b>新しいジョブを作る</b><span>「CREATE CRONJOB」を押し、タイトル (例 HPX) と URL (上の <code>hpx_cron.php?k=…</code>) を入れます。</span></div></li>
         <li><div><b>15分ごとにする</b><span>実行の間隔で「Every 15 minutes」を選んで保存します。</span></div></li>
-        <li><div><b>確かめる</b><span>ジョブの履歴で成功 (200 OK) になっていれば動いています。ブラウザで同じ URL を開くと <code>ok</code> と出ます。</span></div></li>
+        <li><div><b>確かめる</b><span>ジョブの履歴で成功 (200 OK) になっていれば動いています。<br>ブラウザで同じ URL を開くと <code>ok</code> と出ます。</span></div></li>
       </ol>
-      <p class="note">画面の表記は変わることがあります。ほかのサービスでも、URL を決まった間隔で呼べれば使えます。この URL にはトークンが入っているので、人に見せないでください。</p>
+      <p class="note">画面の表記は変わることがあります。<br>ほかのサービスでも、URL を決まった間隔で呼べれば使えます。<br>この URL にはトークンが入っているので、人に見せないでください。</p>
     </section>
 
     <section id="d-users">
       <h3>10. 利用者の登録 (ユーザー管理)</h3>
       <p>歯車 →「ユーザー管理」で、アカウントの登録方法を3つから選びます (初めは「招待」)。</p>
       <dl class="spec wide">
-        <div><dt>サーバー管理者が招待する</dt><dd>「＋アカウントを発行」で招待メールを送り、本人がリンクを開いてパスワードを決めます。メールが届かないときのために、リンクは画面にも出ます</dd></div>
+        <div><dt>サーバー管理者が招待する</dt><dd>「＋アカウントを発行」で招待メールを送り、本人がリンクを開いてパスワードを決めます。<br>メールが届かないときのために、リンクは画面にも出ます</dd></div>
         <div><dt>登録の申請 → 承認</dt><dd>本人が申請し、サーバー管理者が承認すると、パスワードを決めるリンクが届きます</dd></div>
         <div><dt>自由登録</dt><dd>だれでもメールアドレスを入れて登録できます</dd></div>
       </dl>
       <ul>
-        <li>登録のときに「データの利用」への同意をしてもらいます。文はサーバーの設定の「アカウントデータの設定」で変えられます (空なら初期定型文)。</li>
+        <li>登録のときに「データの利用」への同意をしてもらいます。<br>文はサーバーの設定の「アカウントデータの設定」で変えられます (空なら初期定型文)。</li>
         <li>家族や仲間と同じ蜂場を見るときは、チーム機能 (歯車 →「チーム」) で共有できます。</li>
         <li>サーバー管理者は「全アカウントのデータをダウンロード」で、データの利用に同意した人の分をまとめて取り出せます。</li>
       </ul>
@@ -467,14 +468,14 @@
 
     <section id="d-devices">
       <h3>11. HPX-Core・HPX-CAM をつなぐ</h3>
-      <p>記録はアカウントごとに分かれます。HPX-Core・HPX-CAM を、だれのアカウントに送るかは「トークン」で決まります。</p>
+      <p>記録はアカウントごとに分かれます。<br>HPX-Core・HPX-CAM を、だれのアカウントに送るかは「トークン」で決まります。</p>
       <ol class="steps">
-        <li><div><b>URL とトークンを見る</b><span>そのアカウントでログインし、歯車 →「マイアカウント」→「HPX-Core・HPX-CAM の初期設定」を開きます。「送信先サーバーのURL」(例 <code>https://(ドメイン)/hpx/</code>) と「個人専用トークン」が出ます。</span></div></li>
-        <li><div><b>機器に入れる</b><span>HPX-Core の管理画面の「動作設定」に、その2つを入れます。HPX-CAM も同じです。</span></div></li>
+        <li><div><b>URL とトークンを見る</b><span>そのアカウントでログインし、歯車 →「マイアカウント」→「HPX-Core・HPX-CAM の初期設定」を開きます。<br>「送信先サーバーのURL」(例 <code>https://(ドメイン)/hpx/</code>) と「個人専用トークン」が出ます。</span></div></li>
+        <li><div><b>機器に入れる</b><span>HPX-Core の管理画面の「動作設定」に、その2つを入れます。<br>HPX-CAM も同じです。</span></div></li>
         <li><div><b>届いたか見る</b><span>次の送信の時刻を過ぎたら、「センサ」ページに HPX-Core が出ます。</span></div></li>
       </ol>
       <ul>
-        <li>トークンを知っている人は、そのアカウントに記録を送れます。人に見せないでください。漏れたら「トークンを作り直す」で変え、すべての機器に入れ直します。</li>
+        <li>トークンを知っている人は、そのアカウントに記録を送れます。<br>人に見せないでください。<br>漏れたら「トークンを作り直す」で変え、すべての機器に入れ直します。</li>
         <li>トークンを入れても届かない (401) ときは、<code>hpx/.htaccess</code> がアップロードされているかを確かめます。</li>
         <li>HPX-Core の設定の全体は <a href="sensor-setup.html#core">センサー導入の詳細マニュアル</a> を見てください。</li>
       </ul>
@@ -482,7 +483,7 @@
 
     <section id="d-options">
       <h3>12. 使う機能だけの設定</h3>
-      <p>次の機能は、使うときだけ設定します。設定しなければ、その機能が出ないか、使えないだけで、ほかは動きます。</p>
+      <p>次の機能は、使うときだけ設定します。<br>設定しなければ、その機能が出ないか、使えないだけで、ほかは動きます。</p>
       <h4>LINE でお知らせ</h4>
       <ol class="steps">
         <li><div><b>LINE公式アカウントを作る</b><span>自分の LINE公式アカウントを作り、Messaging API を使う設定にします (1つの LINE公式アカウントは1つのサーバーにしかつなげません)。</span></div></li>
@@ -490,34 +491,40 @@
         <li><div><b>トークンを config.php に</b><span>LINE Developers で「チャネルアクセストークン (長期)」と「チャネルシークレット」を出し、<code>$HPX_LINE_TOKEN</code>・<code>$HPX_LINE_SECRET</code> に入れます。</span></div></li>
         <li><div><b>友だち追加の URL を画面に</b><span>サーバーの設定の「LINE設定」に入れると、マイアカウントの LINE 連携の説明に出ます。</span></div></li>
       </ol>
-      <p class="note">LINE の無料プランで送れるのは月200通までです。超えると LINE には届かず、メールで送ります。</p>
+      <p class="note">LINE の無料プランで送れるのは月200通までです。<br>超えると LINE には届かず、メールで送ります。</p>
       <h4>AI (AIメモ・記録、質問をする、カメラの大きな変化)</h4>
-      <p><a href="https://console.anthropic.com/">Claude Console</a> で API キーを作り、<code>$HPX_AI_KEY</code> に入れます。利用料は使った回数に応じてかかります。モデルや1日の回数はサーバーの設定の「AI設定」「HPX-CAM設定」で変えられます (Haiku にすると安くなります)。</p>
-      <h4>HPX-CAM (蜂場カメラ)</h4>
-      <p>特別な設定は要りません。写真は <code>data</code> に保存され、「写真を残す日数」(初期値365日) を過ぎると自動で消えます。容量に気をつけてください (1台で1年に約2GB)。</p>
+      <p><a href="https://console.anthropic.com/">Claude Console</a> で API キーを作り、<code>$HPX_AI_KEY</code> に入れます。<br>利用料は使った回数に応じてかかります。<br>モデルや1日の回数はサーバーの設定の「AI設定」「HPX-CAM設定」で変えられます (Haiku にすると安くなります)。</p>
       <h4>熊の出没情報 (くまっぷ)</h4>
-      <p>くまっぷと契約し、読むだけの権限の API キーを作って、サーバーの設定の「くまっぷ連携設定」に貼ります。空なら熊のマークは出ません。</p>
+      <p>くまっぷと契約し、読むだけの権限の API キーを作って、サーバーの設定の「くまっぷ連携設定」に貼ります。<br>空なら熊のマークは出ません。</p>
       <h4 id="d-pay">有料プラン (利用料を Square で受け取る)</h4>
-      <p>HPX-note を有料で使ってもらうときの設定です。初めは「使わない」になっていて、オンにしないかぎり今までどおり無料で動きます。カード番号は HPX-note では受け取らず、Square の支払いページで入れてもらいます。支払いが済んだという知らせ (Webhook) が Square から届くと、そのアカウントが使えるようになります。</p>
+      <p>HPX-note を有料で使ってもらうときの設定です。<br>初めは「使わない」になっていて、オンにしないかぎり今までどおり無料で動きます。<br>カード番号は HPX-note では受け取らず、Square の支払いページで入れてもらいます。<br>支払いが済んだという知らせ (Webhook) が Square から届くと、そのアカウントが使えるようになります。</p>
       <ol class="steps">
-        <li><div><b>Square のアプリを作る</b><span>Square のアカウントで <a href="https://developer.squareup.com/">Square Developer</a> にログインし、アプリを1つ作ります。まずはテスト用 (サンドボックス) の値を使い、本当のお金が動かない状態で試します。</span></div></li>
-        <li><div><b>定期支払いのリンクを作る</b><span>Square の管理画面の「リンク決済」で、定期的なお支払い (毎月・毎年など) のリンクを作ります。料金と支払いの間隔はこのリンクで決まります。支払いのあとの戻り先は <code>https://(ドメイン)/hpx/</code> にします。</span></div></li>
+        <li><div><b>Square のアプリを作る</b><span>Square のアカウントで <a href="https://developer.squareup.com/">Square Developer</a> にログインし、アプリを1つ作ります。<br>まずはテスト用 (サンドボックス) の値を使い、本当のお金が動かない状態で試します。</span></div></li>
+        <li><div><b>定期支払いのリンクを作る</b><span>Square の管理画面の「リンク決済」で、定期的なお支払い (毎月・毎年など) のリンクを作ります。<br>料金と支払いの間隔はこのリンクで決まります。<br>支払いのあとの戻り先は <code>https://(ドメイン)/hpx/</code> にします。</span></div></li>
         <li><div><b>アクセストークンを config.php に</b><span>Square Developer Console の Application を Open して、「Credentials」の「Production Access token」(隠し文字) を <code>$HPX_SQUARE_TOKEN</code> にコピペします (テストのときは Sandbox の Access token)。</span></div></li>
-        <li><div><b>サーバーの設定に入れる</b><span>歯車 →「サーバーの設定」→「有料プラン設定」で、テスト / 本番、ロケーションID、作った定期支払いのリンクの URL、利用者に見せる説明、無料お試しの日数などを入れて保存します。ロケーションID は、Square Developer Console → Applications で該当するものを Open (ない場合は新規で作成) → 左のメニューの Locations → Production ボタンを選ぶ (テストのときは Sandbox) → 店名の横の Location ID をコピーして貼ります。下の「決済サービスにつながるか確かめる」ボタンでも、ボタンの下の「確かめた結果」に出ます。</span></div></li>
-        <li><div><b>Webhook を登録する</b><span>(1) Square Developer Console (developer.squareup.com) を開いてログインします。(2) 目的の Application を Open し、左のメニューの「Webhooks」→「Subscriptions」→「Add subscription」を押します。(3) 次のとおり入れます: Add subscription = 任意の名前、Notification URL = 「有料プラン設定」に出る URL (<code>https://(ドメイン)/hpx/pay_webhook.php</code>) を貼り付け、API version = そのまま、Events = <code>invoice.payment_made</code> (毎回の支払いが済んだ)・<code>invoice.scheduled_charge_failed</code> (引き落としに失敗した)・<code>subscription.created</code> (定期支払いが始まった)・<code>subscription.updated</code> (定期支払いの状態が変わった、解約など) の4つにチェック。(4) 右上の Save を押します。(5) 「Webhooks」→「Subscriptions」の目的の Webhook をクリックすると右に出てくる「Signature key」(隠し文字) を <code>$HPX_SQUARE_SIG_KEY</code> にコピペします (テストと本番では、登録先も署名キーも別です)。</span></div></li>
-        <li><div><b>テストで試す</b><span>サーバー管理者ではない試し用のアカウントを作り、「有料プランを使う」をオンにして、そのアカウントで支払いまで進めます (サンドボックスのテスト用カード番号を使います)。数分のうちに「支払い済み」になれば成功です。</span></div></li>
-        <li><div><b>本番に切り替える</b><span>本番のアクセストークン・署名キー・ロケーションID・定期支払いのリンクに入れ替え、「本番」を選びます。Webhook も本番の側に登録し直します。</span></div></li>
+        <li><div><b>サーバーの設定に入れる</b><span>歯車 →「サーバーの設定」→「有料プラン設定」で、次のものを入れて保存します。</span>
+          <span class="sub">・テスト / 本番<br>・ロケーションID<br>・作った定期支払いのリンクの URL<br>・利用者に見せる説明<br>・無料お試しの日数など</span>
+          <span>ロケーションID は、次の順で見つけてコピーして貼ります。</span>
+          <span class="sub">Square Developer Console → Applications で該当するものを Open (ない場合は新規で作成)<br>→ 左のメニューの Locations<br>→ Production ボタンを選ぶ (テストのときは Sandbox)<br>→ 店名の横の Location ID をコピーして貼ります。</span>
+          <span>下の「決済サービスにつながるか確かめる」ボタンでも、ボタンの下の「確かめた結果」に出ます。</span></div></li>
+        <li><div><b>Webhook を登録する</b><span>(1) Square Developer Console (developer.squareup.com) を開いてログインします。</span>
+          <span>(2) 目的の Application を Open し、<br>左のメニューの「Webhooks」→「Subscriptions」→「Add subscription」を押します。</span>
+          <span>(3) 次のとおり入れます:</span>
+          <span class="sub">・Add subscription = 任意の名前<br>・Notification URL = 「有料プラン設定」に出る URL (<code>https://(ドメイン)/hpx/pay_webhook.php</code>) を貼り付け<br>・API version = そのまま<br>・Events = 次の4つにチェック<br>　<code>invoice.payment_made</code> (毎回の支払いが済んだ)<br>　<code>invoice.scheduled_charge_failed</code> (引き落としに失敗した)<br>　<code>subscription.created</code> (定期支払いが始まった)<br>　<code>subscription.updated</code> (定期支払いの状態が変わった、解約など)</span>
+          <span>(4) 右上の Save を押します。</span>
+          <span>(5) 「Webhooks」→「Subscriptions」の目的の Webhook をクリックすると、右に「Signature key」(隠し文字) が出てきます。<br>これを <code>$HPX_SQUARE_SIG_KEY</code> にコピペします。<br>(テストと本番では、登録先も署名キーも別です)</span></div></li>
+        <li><div><b>テストで試す</b><span>サーバー管理者ではない試し用のアカウントを作り、「有料プランを使う」をオンにして、そのアカウントで支払いまで進めます (サンドボックスのテスト用カード番号を使います)。<br>数分のうちに「支払い済み」になれば成功です。</span></div></li>
+        <li><div><b>本番に切り替える</b><span>本番のアクセストークン・署名キー・ロケーションID・定期支払いのリンクに入れ替え、「本番」を選びます。<br>Webhook も本番の側に登録し直します。</span></div></li>
       </ol>
-      <p class="note">2026年12月7日に本番で、支払い → Square からの知らせ → アカウントが使えるようになる、まで確かめました。はじめは HPX-note が支払いページを自動で作っていましたが、Square の管理画面で作ったプランでは支払い画面が「ご注文が完了しませんでした」になったため、管理画面の「リンク決済」で作ったリンクへ案内する形にしました。ほかの用途の定期支払いとは、ロケーションID で見分けます。利用者には HPX-note と同じメールアドレスで払ってもらいます。</p>
       <dl class="spec wide">
-        <div><dt>だれが払うか</dt><dd>一般アカウント。サーバー管理者・デモ用アカウントと、ユーザー管理で「支払いなし」にチェックを入れた人 (今までの利用者や協力者など) は払わずに使えます</dd></div>
-        <div><dt>無料お試し</dt><dd>登録してから決めた日数は払わずに使えます。オンにする前からある一般アカウントは、オンにした日から数えます。お試しを 0 日にするなら、今までの利用者を先に「支払いなし」にしておきます</dd></div>
-        <div><dt>払っていないとき</dt><dd>ログインすると支払いのページだけが出ます。データは消えず、HPX-Core からの記録も受け付けます。マイアカウント (データのダウンロード) は開けます</dd></div>
-        <div><dt>引き落としの失敗</dt><dd>本人にメールし、決めた日数 (初めは7日) は使えるままにします。過ぎても払われなければ使えなくなります</dd></div>
-        <div><dt>解約</dt><dd>本人が「有料プラン」のページで手続きします。サーバー管理者もユーザー管理の「有料プラン」の欄の「期間の終わりで解約」でできます。どちらも支払い済みの期間の終わりまでは使え、返金はしません (返金するなら Square の管理画面で)</dd></div>
-        <div><dt>メールアドレス</dt><dd>支払いページでは HPX-note のログインと同じメールアドレスを使ってもらいます。違うアドレスで払われた分は「どのアカウントか分からなかった支払い」に出ます</dd></div>
+        <div><dt>だれが払うか</dt><dd>一般アカウント。<br>サーバー管理者・デモ用アカウントと、ユーザー管理で「支払いなし」にチェックを入れた人 (今までの利用者や協力者など) は払わずに使えます</dd></div>
+        <div><dt>無料お試し</dt><dd>登録してから決めた日数は払わずに使えます。<br>オンにする前からある一般アカウントは、オンにした日から数えます。<br>お試しを 0 日にするなら、今までの利用者を先に「支払いなし」にしておきます</dd></div>
+        <div><dt>払っていないとき</dt><dd>ログインすると支払いのページだけが出ます。<br>データは消えず、HPX-Core からの記録も受け付けます。<br>マイアカウント (データのダウンロード) は開けます</dd></div>
+        <div><dt>引き落としの失敗</dt><dd>本人にメールし、決めた日数 (初めは7日) は使えるままにします。<br>過ぎても払われなければ使えなくなります</dd></div>
+        <div><dt>解約</dt><dd>本人が「有料プラン」のページで手続きします。<br>サーバー管理者もユーザー管理の「有料プラン」の欄の「期間の終わりで解約」でできます。<br>どちらも支払い済みの期間の終わりまでは使え、返金はしません (返金するなら Square の管理画面で)</dd></div>
+        <div><dt>メールアドレス</dt><dd>支払いページでは HPX-note のログインと同じメールアドレスを使ってもらいます。<br>違うアドレスで払われた分は「どのアカウントか分からなかった支払い」に出ます</dd></div>
       </dl>
-      <p class="note">引き落としの失敗と解約は、本物の Square ではまだ確かめていません。決済サービスは、ほかのサービス (Stripe など) を後から足せる作りにしてあります。</p>
+      <p class="note">引き落としの失敗と解約は、本物の Square ではまだ確かめていません。<br>決済サービスは、ほかのサービス (Stripe など) を後から足せる作りにしてあります。</p>
     </section>
 
     <section id="d-data">
@@ -535,7 +542,7 @@
       <ol class="steps">
         <li><div><b>バックアップする</b><span>念のため、<code>data</code> フォルダと <code>config.php</code> をパソコンに保存します。</span></div></li>
         <li><div><b>新しいファイルを上書きする</b><span>GitHub から新しい <code>server</code> フォルダをダウンロードし、<code>hpx</code> に上書きでアップロードします。</span></div></li>
-        <li><div><b>config.php と data は上書きしない</b><span>この2つは自分のサーバーのものです。新しい版の <code>config.sample.php</code> に新しい項目があれば、要るものだけ <code>config.php</code> に書き足します。</span></div></li>
+        <li><div><b>config.php と data は上書きしない</b><span>この2つは自分のサーバーのものです。<br>新しい版の <code>config.sample.php</code> に新しい項目があれば、要るものだけ <code>config.php</code> に書き足します。</span></div></li>
       </ol>
       <p class="note">ほとんどの設定は画面 (data の中) にあるので、更新しても消えません。</p>
     </section>
@@ -543,12 +550,12 @@
     <section id="trouble">
       <h3>15. 困ったとき</h3>
       <dl class="spec wide">
-        <div><dt>画面が真っ白・500 エラー</dt><dd>PHP のバージョン (8 以上) と、<code>config.php</code> の書き間違い (<code>'</code>・<code>;</code>) を確かめます。サーバーのエラーログにも原因が出ます</dd></div>
-        <div><dt>初期設定の画面が出ない</dt><dd>もうアカウントがあるとログイン画面になります。初めからやり直すなら、<code>data</code> の中身 (<code>.htaccess</code> 以外) を消します (記録も消えます)</dd></div>
-        <div><dt>メールが届かない</dt><dd>サーバーの設定の「テストメールを送る」で、出たメッセージを見ます。Gmail はアプリパスワード、迷惑メールのフォルダも確かめます</dd></div>
-        <div><dt>HPX-Core の記録が届かない</dt><dd>HPX-Core の送信先 URL とトークンを見直します。401 なら <code>hpx/.htaccess</code> を確かめます</dd></div>
-        <div><dt>お知らせが来ない</dt><dd>定期実行が動いているか (外部サービスの履歴、URL を開いて <code>ok</code>)。マイアカウントでお知らせメールをオフにしていないか</dd></div>
-        <div><dt>data が外から見える</dt><dd><code>data/.htaccess</code> が無いか、<code>.htaccess</code> が効かないサーバーです。すぐに対策します</dd></div>
+        <div><dt>画面が真っ白・500 エラー</dt><dd>PHP のバージョン (8 以上) と、<code>config.php</code> の書き間違い (<code>'</code>・<code>;</code>) を確かめます。<br>サーバーのエラーログにも原因が出ます</dd></div>
+        <div><dt>初期設定の画面が出ない</dt><dd>もうアカウントがあるとログイン画面になります。<br>初めからやり直すなら、<code>data</code> の中身 (<code>.htaccess</code> 以外) を消します (記録も消えます)</dd></div>
+        <div><dt>メールが届かない</dt><dd>サーバーの設定の「テストメールを送る」で、出たメッセージを見ます。<br>Gmail はアプリパスワード、迷惑メールのフォルダも確かめます</dd></div>
+        <div><dt>HPX-Core の記録が届かない</dt><dd>HPX-Core の送信先 URL とトークンを見直します。<br>401 なら <code>hpx/.htaccess</code> を確かめます</dd></div>
+        <div><dt>お知らせが来ない</dt><dd>定期実行が動いているか (外部サービスの履歴、URL を開いて <code>ok</code>)。<br>マイアカウントでお知らせメールをオフにしていないか</dd></div>
+        <div><dt>data が外から見える</dt><dd><code>data/.htaccess</code> が無いか、<code>.htaccess</code> が効かないサーバーです。<br>すぐに対策します</dd></div>
         <div><dt>パスワードを忘れた (管理者)</dt><dd>ログイン画面の再設定のリンクを使います (メールの設定が要ります)</dd></div>
       </dl>
       <p class="note">解決しないときは <a href="help.php">AI ヘルプ</a>、<a href="faq.html">よくある質問</a>、<a href="https://github.com/Hive-Plus-X/hiveplusx/discussions">フォーラム</a>、<a href="contact.php">お問い合わせ</a> へ。</p>
@@ -559,7 +566,7 @@
       <ul>
         <li><code>config.php</code> と <code>data</code> は、人に見せたり GitHub などに上げたりしない。</li>
         <li>合言葉・パスワード・トークンは、ほかで使っていない長いものにする。</li>
-        <li>サーバー管理者のパスワードは特に大切に。利用者が増えたら、登録方法は「招待」か「申請 → 承認」がおすすめです。</li>
+        <li>サーバー管理者のパスワードは特に大切に。<br>利用者が増えたら、登録方法は「招待」か「申請 → 承認」がおすすめです。</li>
         <li>https:// で使う (http:// ではパスワードが盗み見られるおそれがあります)。</li>
         <li>ときどき新しい版に更新し、<code>data</code> のバックアップを取る。</li>
       </ul>
