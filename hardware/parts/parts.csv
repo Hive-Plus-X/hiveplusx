@@ -85,7 +85,7 @@ SMA アンテナ・IPEX-SMA 変換ケーブル付き。技適のため付属の�
 ,電源,18650 リチウムイオン電池（保護回路付き）,3000〜3500mAh。2本は同じ銘柄・同じ残量で並列に,amazon,https://www.amazon.co.jp/s?k=18650%20%E4%BF%9D%E8%AD%B7%E5%9B%9E%E8%B7%AF%E4%BB%98%E3%81%8D,2,本,,,,,,,,,,,,,,,,2,2
 ,電子部品,18650 電池ホルダー 1本用,秋月 BHC-18650-1A（リード線付き、75×21mm）。2個を並列につなぐ（2本用は直列のものが多いので注意）,秋月電子通商,https://akizukidenshi.com/catalog/g/g108407/,1,個,110,,,,,,,,,,,,,,,2,2
 ,電子部品,JST PH 2ピン ケーブル,Olimex の BAT コネクタ用。＋−の向きは基板の印字で確認,amazon,https://www.amazon.co.jp/s?k=JST%20PH%202.0%202%E3%83%94%E3%83%B3%20%E3%82%B1%E3%83%BC%E3%83%96%E3%83%AB,1,本,,,,,,,,,,,,,,,,,
-,その他,LTE-M 対応 SIM（microSIM）,例: SORACOM plan-D（ドコモ回線、LTE-M 対応）。使える場所は SORACOM の対応エリアで確認,SORACOM,https://soracom.jp/services/air/japan_coverage/,1,枚,,,,,,,,,,,,,,1,,,1
+,その他,LTE-M 対応 SIM（microSIM）,動作確認済みSIM: SORACOM IoT SIM（日本カバレッジIoT SIM plan-D ドコモ網・データ通信のみ/D-500MB）385円～/月 初期費用990円、IIJmio（データSIMカード/ドコモ網）2ギガ 740円～/月 初期費用3,850円,SORACOM,https://soracom.jp/services/air/japan_coverage/,1,枚,,,,,,,,,,,,,,1,,,1
 ,電子部品,USB-C メス基板（電源用）,USB Type-C メス コネクター 変換基板（CC に 5.1kΩ 付き、VBUS・GND を取り出せるもの）,amazon,https://www.amazon.co.jp/s?k=USB%20Type-C%20%E3%83%A1%E3%82%B9%20%E5%A4%89%E6%8F%9B%E5%9F%BA%E6%9D%BF%205.1k,1,個,,,,,,,,,,,,,,,,,
 ,電子部品,USB-C メス基板（データ対応）,USB Type-C メス コネクター 変換基板（VBUS・GND・D+・D− を取り出せるもの）。HPX-Solar と HPX-Core のつなぎ口,amazon,https://www.amazon.co.jp/s?k=USB%20Type-C%20%E3%83%A1%E3%82%B9%20%E5%A4%89%E6%8F%9B%E5%9F%BA%E6%9D%BF%20D%2B%20D-,1,個,,,,,,,,,,,,,,1,,,
 ,電子部品,USB Type-Cコネクターパネル取付キット,AE-USB2.0-TYPE-C-PNL（L字金具でケースの壁に付ける。端子 VBUS・D−・D+・GND・CC1・CC2）。入力用と出力用で2個,秋月電子通商,https://akizukidenshi.com/catalog/g/g117640/,1,個,300,,,,,,,,,,,,,,,2,1
