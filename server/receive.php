@@ -360,6 +360,9 @@ $state = [
     'host' => (isset($d['host']) && is_string($d['host']) && preg_match('/^[a-z0-9-]{1,63}$/', $d['host'])) ? $d['host'] : null,
     'pm' => (isset($d['pm']) && in_array($d['pm'], ['always', 'sleep'], true)) ? $d['pm'] : null,
     'lanap' => (isset($d['lanap']) && is_string($d['lanap']) && preg_match('/^HPX-Setup-[0-9A-F]{4}$/', $d['lanap'])) ? $d['lanap'] : null,
+    // HPX-Core v1.50 から: 通信が途切れたときに本体にためておける時間 (時間単位) と、登録できるセンサの台数
+    'keep_h' => (isset($d['keep_h']) && is_numeric($d['keep_h'])) ? max(0, min(9999, (int)$d['keep_h'])) : null,
+    'ble_max' => (isset($d['ble_max']) && is_numeric($d['ble_max'])) ? max(0, min(255, (int)$d['ble_max'])) : null,
     'sensors' => $sens,
 ];
 file_put_contents($statePath, json_encode($state, JSON_UNESCAPED_UNICODE));
