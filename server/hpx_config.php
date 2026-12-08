@@ -54,7 +54,7 @@ function hpx_settings_def(): array
         'HPX_CONTACT_TO' => ['g' => 'mail', 'l' => 'サイトのお問い合わせの送り先', 't' => 'email', 'd' => '', 'hp' => '空なら support@hiveplusx.com。'],
         'HPX_REPORT_TO' => ['g' => 'mail', 'l' => '「作った・使ったレポート」が届いたときの知らせ先', 't' => 'email', 'd' => '', 'hp' => '空ならお問い合わせの送り先。'],
         // お知らせの設定 (秒の項目は 'mul' => 60 で画面では分)
-        'HPX_HUB_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-Core から届かないとき', 't' => 'int', 'd' => 3600, 'mul' => 60, 'min' => 10, 'max' => 10080, 'u' => '分', 'hp' => 'この時間届かなければ知らせます (60 分 = 1時間)。'],
+        'HPX_HUB_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-Core から届かないとき', 't' => 'int', 'd' => 6000, 'mul' => 60, 'min' => 10, 'max' => 10080, 'u' => '分', 'hp' => 'この時間届かなければ知らせます。電池版 (30 分ごとに送る) が1〜2回送れなかっただけでは知らせないよう、初期値は 100 分です。'],
         'HPX_ALERT_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-F の記録ストップのアラート', 't' => 'int', 'd' => 3600, 'mul' => 60, 'min' => 10, 'max' => 10080, 'u' => '分'],
         'HPX_SENSOR_MISSING_S' => ['g' => 'notify', 'l' => 'HPX-W・HPX-TH・温湿度計の記録ストップのアラート', 't' => 'int', 'd' => 86400, 'mul' => 60, 'min' => 10, 'max' => 10080, 'u' => '分', 'hp' => '1440 分 = 24時間。'],
         'HPX_ALERT_BATT_V' => ['g' => 'notify', 'l' => 'HPX-F の電池電圧低下アラート', 't' => 'float', 'd' => 2.6, 'min' => 1, 'max' => 5, 'u' => 'V'],

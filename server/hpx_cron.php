@@ -24,7 +24,7 @@ if (PHP_SAPI !== 'cli') {
     header('Content-Type: text/plain; charset=utf-8');
 }
 
-$limit = (int)($HPX_HUB_MISSING_S ?? 3600);
+$limit = (int)($HPX_HUB_MISSING_S ?? 6000);   // 初期値 100 分 (2026-12-08 TARO)
 $hour = (int)($HPX_TODO_MAIL_HOUR ?? 7);
 $now = time();
 $today = date('Y-m-d', $now);
