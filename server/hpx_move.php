@@ -4,7 +4,7 @@
 //   サーバーは HPX-Core をチップの番号 (12桁、hubs/<番号>/) で見分け、紐づけも「番号/センサのMAC」で覚えているので、
 //   入れ替えると別の機器として扱われてしまう。そこで、センサページの「HPX-Core の引っ越し」で古い → 新しいを選ぶと:
 //     1. 古い Core の記録 (ble.csv) と新しい Core の記録を時刻順に1つにまとめて、新しい Core のフォルダに入れる
-//     2. state.json のセンサごとの情報、weight_cal.json (風袋引きなど)、th_cal.json (温湿度の補正) も古いものを引き継ぐ
+//     2. state.json のセンサごとの情報、weight_cal.json (風袋引きなど)、th_cal.json (温湿度の補正)、core_memo.json (メモ、新しい Core に無いとき) も古いものを引き継ぐ
 //        (画面で入れた値は古い Core のものを使う。新しい Core にしかないセンサはそのまま)
 //     3. site.json (蜂場・巣箱の紐づけ) と links.json (つながりの履歴) の古い番号を新しい番号に書き換える
 //     4. 古い Core のフォルダは hubs_moved/<番号>_<日時>/ へ移す (消さない。何かあったときに戻せるように)
@@ -98,7 +98,7 @@ function core_move(string $uid, string $old, string $new): string
         // 新しい Core の今のファイルを控える (うまくいかなかったときに戻すため)
         $bak = $nd . '/before_move_' . $stamp;
         if (!@mkdir($bak, 0700, true)) throw new RuntimeException('控えのフォルダを作れませんでした。');
-        foreach (['ble.csv', 'state.json', 'weight_cal.json', 'th_cal.json'] as $f)
+        foreach (['ble.csv', 'state.json', 'weight_cal.json', 'th_cal.json', 'core_memo.json'] as $f)
             if (is_file($nd . '/' . $f) && !@copy($nd . '/' . $f, $bak . '/' . $f)) throw new RuntimeException($f . ' を控えられませんでした。');
 
         // 1. 記録
@@ -140,6 +140,8 @@ function core_move(string $uid, string $old, string $new): string
             }
             if (!json_save($nd . '/' . $f, $m)) throw new RuntimeException($f . ' を保存できませんでした。');
         }
+        // HPX-Core のメモ (センサページ): 新しい Core にまだメモが無ければ、古い Core のメモを引き継ぐ
+        if (is_file($od . '/core_memo.json') && !is_file($nd . '/core_memo.json') && !@copy($od . '/core_memo.json', $nd . '/core_memo.json')) throw new RuntimeException('メモを引き継げませんでした。');
         // メール送信履歴は古い Core のものをつなげる
         if (is_file($od . '/mail.log')) @file_put_contents($nd . '/mail.log', (string)@file_get_contents($od . '/mail.log') . (string)@file_get_contents($nd . '/mail.log'));
         // 古い Core が「外した」になっていても、新しい Core は外さない
