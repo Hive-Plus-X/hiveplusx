@@ -13,7 +13,7 @@ if (is_post()) {
         $name = str_in('name', 40);
         if ($name === '') redirect('account.php', '表示名を入れてください。');
         user_set($UID, ['name' => $name]);
-        redirect('account.php', '表示名を「' . $name . '」にしました。');
+        redirect('account.php#acct', '表示名を「' . $name . '」にしました。');
     }
     if ($act === 'pw_save') {
         if (!$pwOk()) { sleep(2); redirect('account.php#pw', '今のパスワードが違います。パスワードは変えていません。'); }
@@ -114,38 +114,51 @@ $acct = account_load($UID);
 $hubCount = count(glob(account_hubs_dir($UID) . '/*/state.json') ?: []);
 page_head('マイアカウント', 'account.php');
 echo flash_html();
+// ブロックはたたんでおき、見出しを押すと開く (2026-12-08 TARO 要望、サーバーの設定 settings.php と同じ見た目・動き)
+$toc = ['acct' => 'アカウント'];
+if (pay_on()) $toc['plan'] = '有料プラン';
+$toc += ['email' => 'メールアドレスの変更', 'pw' => 'パスワードの変更', 'notify' => '通知メールの送り先', 'mail' => 'お知らせメールのオン/オフ'];
+if (push_on() && !is_demo($ME) && push_vapid()) $toc['push'] = 'プッシュ通知で受け取る';
+if (line_on()) $toc['line'] = 'LINE でお知らせを受け取る';
+$toc += ['token' => 'HPX-Core・HPX-CAM の初期設定', 'consent' => 'データの利用について', 'export' => 'データ一括ダウンロード', 'backup' => 'バックアップと復元'];
+echo '<style>.st-toc a{display:inline-block;margin:2px 10px 2px 0}details.stg{margin:0}details.stg>summary{cursor:pointer;list-style:none;border-bottom:2px solid #ccd;margin-top:1.2em}'
+    . 'details.stg>summary::-webkit-details-marker{display:none}details.stg>summary h2{display:inline;border:0;margin:0;padding:0}'
+    . 'details.stg>summary::before{content:"▶";display:inline-block;width:1.2em;color:#567;font-size:.9em}details.stg[open]>summary::before{content:"▼"}</style>';
+echo '<div class="card"><p class="st-toc">';
+foreach ($toc as $id => $label) echo '<a href="#' . $id . '">' . h($label) . '</a>';
+echo '</p></div>';
 
-echo '<h2>アカウント</h2><div class="card form"><dl class="info"><dt>メールアドレス</dt><dd>' . h((string)$ME['email']) . ' <span class="muted">(ログインに使います)</span></dd>'
+echo '<details class="stg" id="acct"><summary><h2>アカウント</h2></summary><div class="card form"><dl class="info"><dt>メールアドレス</dt><dd>' . h((string)$ME['email']) . ' <span class="muted">(ログインに使います)</span></dd>'
     . '<dt>権限</dt><dd>' . (!empty($ME['admin']) ? 'サーバー管理者' : '一般') . '</dd></dl>'
     . '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="name_save">'
     . '<p><label>表示名 (メモや作業記録の記入者として出ます)</label><input type="text" name="name" maxlength="40" value="' . h((string)$ME['name']) . '" required></p>'
-    . '<button type="submit">表示名を保存</button></form></div>';
+    . '<button type="submit">表示名を保存</button></form></div></details>';
 
 if (pay_on()) {   // 有料プラン (hpx_pay.php)
     $ps = pay_status($ME);
-    echo '<h2 id="plan">有料プラン</h2><div class="card form"><p>' . ($ps['ok'] ? '<span class="ok">' : '<span class="ng">') . h(pay_status_text($ps)) . '</span></p>'
-        . (pay_exempt($ME) ? '' : '<p><a href="plan.php">お支払い・解約の手続き</a></p>') . '</div>';
+    echo '<details class="stg" id="plan"><summary><h2>有料プラン</h2></summary><div class="card form"><p>' . ($ps['ok'] ? '<span class="ok">' : '<span class="ng">') . h(pay_status_text($ps)) . '</span></p>'
+        . (pay_exempt($ME) ? '' : '<p><a href="plan.php">お支払い・解約の手続き</a></p>') . '</div></details>';
 }
-echo '<h2 id="email">メールアドレスの変更</h2><div class="card form"><p class="muted">ログインに使うメールアドレスが変わります。新しいアドレスに確認メールを送り、そのリンクを開いた時点で切り替わります。'
+echo '<details class="stg" id="email"><summary><h2>メールアドレスの変更</h2></summary><div class="card form"><p class="muted">ログインに使うメールアドレスが変わります。新しいアドレスに確認メールを送り、そのリンクを開いた時点で切り替わります。'
     . '記録 (メモ・作業記録など) はそのまま引き継がれます。</p>'
     . '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="email_save">'
     . '<p><label>新しいメールアドレス</label><input type="email" name="email" required style="width:100%"></p>'
     . '<p><label>今のパスワード</label><input type="password" name="cur" autocomplete="current-password" required></p>'
-    . '<button type="submit">確認メールを送る</button></form></div>';
+    . '<button type="submit">確認メールを送る</button></form></div></details>';
 
-echo '<h2 id="pw">パスワードの変更</h2><div class="card form"><form method="post">' . csrf_field() . '<input type="hidden" name="act" value="pw_save">'
+echo '<details class="stg" id="pw"><summary><h2>パスワードの変更</h2></summary><div class="card form"><form method="post">' . csrf_field() . '<input type="hidden" name="act" value="pw_save">'
     . '<p><label>今のパスワード</label><input type="password" name="cur" autocomplete="current-password" required></p>'
     . '<p><label>新しいパスワード (' . A_PW_MIN . '文字以上)</label><input type="password" name="pw" autocomplete="new-password" required></p>'
     . '<p><label>新しいパスワード (確認)</label><input type="password" name="pw2" autocomplete="new-password" required></p>'
-    . '<button type="submit">パスワードを変える</button></form></div>';
+    . '<button type="submit">パスワードを変える</button></form></div></details>';
 
-echo '<h2 id="notify">通知メールの送り先</h2><div class="card form"><p class="muted">アラート、タスクのリマインダーの送り先。空の場合はログインメールアドレスへ送ります。携帯メールなど' . A_NOTIFY_MAX . 'つまでカンマ区切りで入れられます。</p>'
+echo '<details class="stg" id="notify"><summary><h2>通知メールの送り先</h2></summary><div class="card form"><p class="muted">アラート、タスクのリマインダーの送り先。空の場合はログインメールアドレスへ送ります。携帯メールなど' . A_NOTIFY_MAX . 'つまでカンマ区切りで入れられます。</p>'
     . '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="notify_save">'
     . '<p><input type="text" name="notify" value="' . h((string)($acct['notify'] ?? '')) . '" placeholder="' . h((string)$ME['email']) . '"></p>'
-    . '<button type="submit">送り先を保存</button></form></div>';
+    . '<button type="submit">送り先を保存</button></form></div></details>';
 
 $off = (array)($acct['mail_off'] ?? []);
-echo '<h2 id="mail">お知らせメールのオン/オフ</h2><div class="card form"><p class="muted">チェックを外した種類のメールは届かなくなります。チームの人には、それぞれの設定のとおりに届きます。'
+echo '<details class="stg" id="mail"><summary><h2>お知らせメールのオン/オフ</h2></summary><div class="card form"><p class="muted">チェックを外した種類のメールは届かなくなります。チームの人には、それぞれの設定のとおりに届きます。'
     . '招待・パスワードの再設定・メールアドレスの確認などの手続きのメールは、いつも届きます。</p>'
     . '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="mail_save">';
 foreach (A_MAIL_KINDS as $k => [$label, $desc]) {
@@ -157,12 +170,12 @@ echo '<p><label>タスクのお知らせメールを送る時刻</label><select 
 for ($v = 0; $v <= 23; $v++) echo '<option value="' . $v . '"' . ($v === $th ? ' selected' : '') . '>' . $v . '時</option>';
 echo '</select> <span class="muted">(この時刻を過ぎた最初の確認で送ります)</span></p>';
 echo ($off !== [] && count($off) === count(A_MAIL_KINDS) ? '<p class="ng">いまは、お知らせメールがすべて止まっています。電柵の電圧低下にも気づけないので、ご注意ください。</p>' : '')
-    . '<button type="submit">保存</button></form></div>';
+    . '<button type="submit">保存</button></form></div></details>';
 
 // プッシュ通知を受け取る (hpx_push.php)。登録は端末ごと。iPhone はホーム画面に追加した HPX-note からだけ
 if (push_on() && !is_demo($ME) && ($vapid = push_vapid())) {
     $devs = push_devices($UID);
-    echo '<h2 id="push">プッシュ通知で受け取る</h2><div class="card form">'
+    echo '<details class="stg" id="push"><summary><h2>プッシュ通知で受け取る</h2></summary><div class="card form">'
         . '<p class="muted">電柵・巣箱・センサ・タスク・カメラのお知らせを、メールに加えて、このスマホやパソコンの通知でも受け取れます。'
         . '上の「お知らせメールのオン/オフ」で止めた種類は、通知も届きません。端末ごとに登録してください。</p>'
         . '<p>この端末: <b id="push-st">確かめています…</b></p><p id="push-btns"></p>'
@@ -177,7 +190,7 @@ if (push_on() && !is_demo($ME) && ($vapid = push_vapid())) {
         echo '</ul><form method="post">' . csrf_field() . '<input type="hidden" name="act" value="push_test"><button type="submit">テストの通知を送る</button></form>';
     }
     echo '<p class="muted" style="margin-top:10px">iPhone・iPad は iOS 16.4 以上で、ホーム画面に追加した HPX-note から開いたときだけ設定できます。'
-        . '通知が届かないこともあるので、電柵などの大事なお知らせは、メールか LINE も受け取ったままにしてください。</p></div>';
+        . '通知が届かないこともあるので、電柵などの大事なお知らせは、メールか LINE も受け取ったままにしてください。</p></div></details>';
     $j = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
     echo '<script>var PUSH_KEY=' . json_encode($vapid['pub'], $j) . ',PUSH_EPS=' . json_encode(array_column($devs, 'ep'), $j) . ',PUSH_CSRF=' . json_encode($csrf, $j) . ';</script>' . <<<'JS'
 <script>
@@ -238,7 +251,7 @@ JS;
 // LINE でお知らせを受け取る (config.php に $HPX_LINE_TOKEN・$HPX_LINE_SECRET があるときだけ出す)
 if (line_on()) {
     $l = line_link($UID);
-    echo '<h2 id="line">LINE でお知らせを受け取る</h2><div class="card form">';
+    echo '<details class="stg" id="line"><summary><h2>LINE でお知らせを受け取る</h2></summary><div class="card form">';
     if ($l) {
         echo '<p><span class="ok">連携しています</span> <span class="muted">(' . h(date('Y-m-d H:i', (int)($l['at'] ?? 0))) . ' から)</span></p>'
             . '<p class="muted">上の「お知らせメールのオン/オフ」で止めた種類は、LINE にも届きません。</p>'
@@ -270,11 +283,11 @@ if (line_on()) {
         }
         echo '<form method="post">' . csrf_field() . '<input type="hidden" name="act" value="line_code"><button type="submit">' . ($code !== '' ? '連携コードを出し直す' : '連携コードを出す') . '</button></form>';
     }
-    echo '</div>';
+    echo '</div></details>';
 }
 
 $token = (string)($acct['token'] ?? '');
-echo '<h2 id="token">HPX-Core・HPX-CAM の初期設定</h2><div class="card form">'
+echo '<details class="stg" id="token"><summary><h2>HPX-Core・HPX-CAM の初期設定</h2></summary><div class="card form">'
     . '<p>HPX-Core をこのアカウントに紐づけるために、HPX-Coreの管理画面「動作設定」で、次の2つを入れてください。</p>'
     . '<details><summary>送信先サーバーのURL</summary><p><input type="text" readonly value="' . h(site_url('')) . '" onclick="this.select()"></p></details>'
     . '<details><summary>このアカウントと紐づけるための個人専用トークン</summary><p><input type="text" readonly value="' . h($token) . '" onclick="this.select()"></p>'
@@ -284,22 +297,22 @@ echo '<h2 id="token">HPX-Core・HPX-CAM の初期設定</h2><div class="card for
     . '<details><summary>トークンを作り直す</summary><div class="card danger"><p>今のトークンは使えなくなります。すべての HPX-CoreとHPX-CAM に、新しいトークンを入れ直してください。<br>'
     . '入れ直すまでの記録は HPX-Core やHPX-CAMに保存され（数日分）、入れ直した後に送られます。</p>'
     . '<form method="post" onsubmit="return window.confirm(\'機器用トークンを作り直します。よろしいですか?\')">' . csrf_field()
-    . '<input type="hidden" name="act" value="token_new"><button type="submit">作り直す</button></form></div></details></div>';
+    . '<input type="hidden" name="act" value="token_new"><button type="submit">作り直す</button></form></div></details></div></details>';
 // データの利用への同意 (登録のときにチェックする。前からのアカウントはここで同意する)
-echo '<h2 id="consent">データの利用について</h2><div class="card form">'
+echo '<details class="stg" id="consent"><summary><h2>データの利用について</h2></summary><div class="card form">'
     . (consent_given($ME)
         ? '<p><span class="ok">同意済み</span> <span class="muted">(' . h(date('Y-m-d H:i', (int)$ME['consent'])) . ')</span></p><p class="muted">' . h(consent_text()) . '</p>'
         : '<p class="warn">まだ同意していません。</p><form method="post">' . csrf_field() . '<input type="hidden" name="act" value="consent_save">'
           . '<p>' . consent_field() . '</p><button type="submit">同意する</button></form>')
-    . '</div>';
-echo '<h2 id="export">データ一括ダウンロード</h2><div class="card form">'
+    . '</div></details>';
+echo '<details class="stg" id="export"><summary><h2>データ一括ダウンロード</h2></summary><div class="card form">'
     . '<p class="muted">蜂場・巣箱・メモ・タスク・作業記録・センサの記録を、Excel で開ける CSV にまとめて ZIP で保存します。手元への保管や、ほかのソフトへの移行に使えます。</p>'
     . '<form method="post" action="export.php">' . csrf_field()
     . '<p>センサの記録: <label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><input type="radio" name="sensor" value="fixed" checked> 定時記録データ</label>'
     . '<label style="display:inline-flex;align-items:center;gap:4px"><input type="radio" name="sensor" value="all"> 全データ</label><br>'
     . '<span class="muted">※センサ設定ページのデータダウンロードはセンサごとのデータをダウンロードしますが、ここではすべてのセンサのデータがダウンロードされます。</span></p>'
     . '<p><label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" name="photos" value="1"> 写真も入れる (蜂場とメモの写真。ファイルが大きくなります)</label></p>'
-    . '<p><button type="submit">データ一括ダウンロード</button></p></form></div>';
+    . '<p><button type="submit">データ一括ダウンロード</button></p></form></div></details>';
 
 // バックアップと復元(backup.php)
 // 復元で送れるファイルの大きさの上限 (サーバーの upload_max_filesize と post_max_size の小さいほう) を「5MB」のように
@@ -313,7 +326,7 @@ function ini_size_text(): string
     return ($m >= 10 ? (string)round($m) : rtrim(rtrim(number_format($m, 1), '0'), '.')) . 'MB';
 }
 $bf = account_dir($UID) . '/backup_before/site';
-echo '<h2 id="backup">バックアップと復元</h2><div class="card form">'
+echo '<details class="stg" id="backup"><summary><h2>バックアップと復元</h2></summary><div class="card form">'
     . '<p class="muted">このアカウントの設定を1つのファイル (hpx_backup_….zip) にまとめます。<br>'
     . 'あとでこのファイルを選んで「復元する」を押すと、その時の状態に戻せます。<br>'
     . 'ファイルサイズが' . h(ini_size_text()) . 'を超えると復元できなくなるので、その場合は写真やデータを含めずにバックアップファイルを作成してください（写真とデータは上記のデータ一括ダウンロードで別途保存してください）。</p>'
@@ -334,7 +347,7 @@ echo '<h2 id="backup">バックアップと復元</h2><div class="card form">'
         . '<input type="hidden" name="act" value="undo"><p class="muted">直前の状態: ' . h(date('Y-m-d H:i', (int)filemtime(dirname($bf)))) . ' に残したもの</p>'
         . '<p><label>今のパスワード</label><input type="password" name="cur" autocomplete="current-password" required></p>'
         . '<button type="submit">復元する前の状態に戻す</button></form>' : '')
-    . '</div></details></div>';
+    . '</div></details></div></details>';
 // パスワードの欄があるフォームに「パスワードを表示」を付ける(login.php と同じ。そのフォームのパスワード欄をまとめて切り替える)
 echo '<script>document.querySelectorAll("form").forEach(function(f){'
     . 'var ps=f.querySelectorAll("input[type=password]");if(!ps.length)return;'
@@ -344,4 +357,7 @@ echo '<script>document.querySelectorAll("form").forEach(function(f){'
     . 'l.appendChild(c);l.appendChild(document.createTextNode(" パスワードを表示"));p.appendChild(l);'
     . 'var b=f.querySelector("button[type=submit],button:not([type])");var at=b&&b.closest("p")&&b.closest("p").parentNode===f?b.closest("p"):b;'
     . 'if(at&&at.parentNode)at.parentNode.insertBefore(p,at);else f.appendChild(p);});</script>';
+// 目次・保存のあとの #… では、そのブロックを開く (settings.php と同じ)
+echo '<script>(function(){function op(){var h=location.hash.slice(1);if(!h)return;var e=document.getElementById(h);var d=e&&(e.tagName==="DETAILS"?e:e.closest("details.stg"));if(d){d.open=true;e.scrollIntoView();}}'
+    . 'window.addEventListener("hashchange",op);op();})();</script>';
 echo '</body></html>';
