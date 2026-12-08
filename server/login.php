@@ -69,7 +69,7 @@ if (!users_exist()) {
     $name = trim(mb_substr((string)($_POST['name'] ?? ''), 0, 40));
     if ($post) {
         $pw = (string)($_POST['pw'] ?? '');
-        if (!hash_equals($common, (string)($_POST['common'] ?? ''))) { sleep(2); $err = '初期設定の合言葉 ($HPX_VIEW_PASSWORD) が違います。'; }
+        if (!hash_equals($common, (string)($_POST['common'] ?? ''))) { sleep(2); $err = '初期設定のパスワード ($HPX_VIEW_PASSWORD) が違います。'; }
         elseif (!email_ok($email)) $err = 'メールアドレスを正しく入れてください。';
         elseif ($name === '') $err = '表示名を入れてください。';
         else $err = pw_check_new($pw, (string)($_POST['pw2'] ?? ''));
@@ -90,7 +90,7 @@ if (!users_exist()) {
         . 'これまでの蜂場・巣箱・メモ・作業記録・センサの記録は、すべてこのアカウントに移ります。</p>'
         . ($err !== '' ? '<p class="ng">' . h($err) . '</p>' : '')
         . '<form method="post">' . $csrfField
-        . '<label>初期設定の合言葉 (config.php の $HPX_VIEW_PASSWORD)</label><input type="password" name="common" required>'
+        . '<label>初期設定のパスワード (config.php の $HPX_VIEW_PASSWORD)</label><input type="password" name="common" required>'
         . '<label>メールアドレス (ログインに使います。通知メールもここへ届きます)</label><input type="email" name="email" value="' . h($email) . '" required>'
         . '<label>表示名</label><input type="text" name="name" maxlength="40" value="' . h($name) . '" required>'
         . '<label>新しいパスワード (' . A_PW_MIN . '文字以上)</label><input type="password" name="pw" autocomplete="new-password" required>'

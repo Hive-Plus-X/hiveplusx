@@ -1,13 +1,22 @@
 <?php
 // 設定の読み込み。config.php を読んだあと、歯車の「サーバーの設定」画面 (settings.php) で保存した値で上書きする。
 //   画面で保存した値は データフォルダの server_settings.json {"HPX_MAIL_FROM": "...", ...} に置く (data/.htaccess で外から開けない)。
-//   画面で保存していない項目は config.php の値のまま。config.php の値は「既定値」として残る (画面の「config.php の値に戻す」で戻せる)。
-//   config.php に残すもの (画面では変えない): $HPX_DATA_DIR (この設定ファイルの置き場所)、前の版からの引き継ぎ用の
-//   $HPX_TOKEN・$HPX_VIEW_PASSWORD・$HPX_MAIL_TO、時刻の地域、それと秘密 (パスワード・トークン・API キー。HPX_SECRETS_ON_SCREEN を参照)。
+//   画面で保存していない項目は config.php の値のまま (書いていなければ初期値)。画面の「初期値に戻す」でそこへ戻る。
+//   config.php に残すもの (画面では変えない): $HPX_DATA_DIR、初期設定の $HPX_VIEW_PASSWORD、前の版からの引き継ぎ用の
+//   $HPX_TOKEN・$HPX_MAIL_TO、それと秘密 (トークン・API キー。HPX_SECRETS_ON_SCREEN を参照。メールのパスワードは画面でも入れられる)。
 //   アプリ (hpx/) のページは hpx_auth.php から、サイト (hiveplusx.com) のページは直接これを読む。
 declare(strict_types=1);
 
+// 時刻は日本時間 (2026-12-08 TARO: config.php から外した。config.php に書けばそちらが優先)
+date_default_timezone_set('Asia/Tokyo');
 require_once __DIR__ . '/config.php';
+// config.php に書いていない項目の初期値 (2026-12-08: 配布する config.php を短くしたので、書いていなくても動くように)
+//   データの保存先はこのフォルダの data/。前の版からの引き継ぎ用 ($HPX_TOKEN・$HPX_MAIL_TO) と情報サイト用の秘密は空
+if (!isset($HPX_DATA_DIR) || trim((string)$HPX_DATA_DIR) === '') $HPX_DATA_DIR = __DIR__ . '/data';
+foreach (['HPX_VIEW_PASSWORD', 'HPX_TOKEN', 'HPX_MAIL_TO', 'HPX_CRON_TOKEN', 'HPX_LINE_TOKEN', 'HPX_LINE_SECRET', 'HPX_AI_KEY',
+          'HPX_SQUARE_TOKEN', 'HPX_SQUARE_SIG_KEY', 'HPX_HELP_KEY', 'HPX_HELP_GITHUB_TOKEN', 'HPX_REPORT_ADMIN_PW'] as $__hk) {
+    if (!isset($GLOBALS[$__hk])) $GLOBALS[$__hk] = '';
+}
 
 // 秘密を画面で入れられるようにするか (false = config.php だけ。画面には「設定済み / 未設定」だけ出す)
 const HPX_SECRETS_ON_SCREEN = false;
@@ -47,6 +56,8 @@ function hpx_settings_def(): array
         'HPX_ORG_NAME' => ['g' => 'look', 'l' => 'このサーバーを運営する組織名・団体名', 't' => 'str', 'd' => '', 'len' => 12, 'zen' => 8, 'han' => 12, 'hp' => '入力すると、HPX-noteのタイトルバーのロゴの横に「× 組織名」と出ます。', 'hpimg' => 'img/org_name_sample.png', 'hp2' => '全角8文字、半角英数字12文字が上限'],
         // メール
         'HPX_SMTP_USER' => ['g' => 'mail', 'l' => '送信用メールサーバーのログイン名', 't' => 'str', 'd' => '', 'hp' => 'お知らせやアラート送信に使うメールアカウントのログイン名。'],
+        // パスワードも画面で (2026-12-08 TARO)。入れるだけで画面には出さない。メールサーバー・ログイン名を変えたら消える (hpx_settings_save)
+        'HPX_SMTP_PASS' => ['g' => 'mail', 'l' => '送信用メールサーバーのパスワード', 't' => 'key', 'pw' => true, 'd' => '', 'hp' => 'Gmail のとき: Googleアカウントで2段階認証をオンにし、https://myaccount.google.com/apppasswords で作った16文字のアプリパスワードを入力。', 'hp2' => '保存したパスワードは画面に出ません。メールサーバーかログイン名を変えると消えるので、入れ直してください。'],
         'HPX_MAIL_FROM' => ['g' => 'mail', 'l' => '差出人メールアドレス', 't' => 'email', 'd' => '', 'hp' => '受け取った人に見える差出人。未入力ならログイン名が使われます。'],
         'HPX_SMTP_HOST' => ['g' => 'mail', 'l' => '送信メールサーバー (SMTP サーバー)', 't' => 'str', 'd' => 'smtp.gmail.com', 'hp' => 'Gmail なら smtp.gmail.com、さくらのメールなら 初期ドメイン (例 xxx.sakura.ne.jp)。'],
         // SMTP のポート番号は画面に出さない (2026-12-05 TARO): 暗号化の方法で決まる (tls = 587、ssl = 465)。ほかの番号が要るときだけ config.php に $HPX_SMTP_PORT を書く
@@ -113,7 +124,6 @@ function hpx_settings_def(): array
         'HPX_DEMO_AI_USER_MAX' => ['g' => 'demo', 'l' => 'デモで1人 (1つのブラウザ) が1日に AI を使える回数', 't' => 'int', 'd' => 3, 'min' => 0, 'max' => 100, 'u' => '回'],
         'HPX_DEMO_DUMMY' => ['g' => 'demo', 'l' => 'センサの記録を見本の値で作る', 't' => 'bool', 'd' => true, 'hp' => 'オフなら届いた記録を使います。'],
         // 秘密
-        'HPX_SMTP_PASS' => ['g' => 'secret', 'l' => 'メールサーバーのパスワード (Gmail ならアプリパスワード)', 't' => 'secret', 'd' => ''],
         'HPX_CRON_TOKEN' => ['g' => 'secret', 'l' => 'hpx_cron.php を URL から呼ぶときのトークン', 't' => 'secret', 'd' => ''],
         'HPX_REPORT_ADMIN_PW' => ['g' => 'site_secret', 'l' => '「作った・使ったレポート」の管理ページのパスワード', 't' => 'secret', 'd' => ''],
         'HPX_LINE_TOKEN' => ['g' => 'secret', 'l' => 'LINE のチャネルアクセストークン', 't' => 'secret', 'd' => ''],
@@ -183,7 +193,12 @@ function hpx_st_parse(array $d, string $raw): array
             if (isset($d['mul'])) $v = $v * $d['mul'];   // 画面の単位 (分) → 保存の単位 (秒)
             return [$v, ''];
         case 'bool': return [$raw === '1', ''];
-        case 'key': return preg_match('/^[\x21-\x7e]{8,300}$/', $raw) ? [$raw, ''] : [null, '空白のない英数字・記号で入れてください (コピーしたキーをそのまま貼ります)'];
+        case 'key':
+            if (!empty($d['pw'])) {   // パスワード: 空白も使える。Gmail のアプリパスワードの「abcd efgh ijkl mnop」は空白を除く
+                if (preg_match('/^[a-z]{4}( [a-z]{4}){3}$/', $raw)) $raw = str_replace(' ', '', $raw);
+                return preg_match('/^[^\x00-\x1f]{1,300}$/u', $raw) ? [$raw, ''] : [null, '1行で、300文字までで入れてください'];
+            }
+            return preg_match('/^[\x21-\x7e]{8,300}$/', $raw) ? [$raw, ''] : [null, '空白のない英数字・記号で入れてください (コピーしたキーをそのまま貼ります)'];
         case 'sel': return isset($d['o'][$raw]) ? [$raw, ''] : [null, '選びなおしてください'];
         case 'email':
             if ($raw !== '' && !filter_var($raw, FILTER_VALIDATE_EMAIL)) return [null, 'メールアドレスの形になっていません'];
@@ -222,7 +237,7 @@ function hpx_st_show(array $d, $v): string
 {
     switch ($d['t']) {
         case 'bool': return $v ? 'オン' : 'オフ';
-        case 'key': return trim((string)$v) === '' ? '' : '設定済み (末尾 ' . substr(trim((string)$v), -4) . ')';
+        case 'key': return trim((string)$v) === '' ? '' : (!empty($d['pw']) ? '設定済み' : '設定済み (末尾 ' . substr(trim((string)$v), -4) . ')');
         case 'sel': return (string)($d['o'][(string)$v] ?? (string)$v);
         case 'terms':
             $ls = [];
@@ -267,6 +282,15 @@ function hpx_settings_save(string $g, array $in, array $reset): array
     $lock = @fopen($path . '.lock', 'c');
     if ($lock) flock($lock, LOCK_EX);
     $c = hpx_settings_saved();
+    // メールサーバーかログイン名が変わったら、画面で保存したパスワードを消す (2026-12-08)。
+    //   乗っ取られた管理者アカウントでメールサーバーを別のものに変え、パスワードをそこへ送らせないため
+    if ($g === 'mail' && !isset($set['HPX_SMTP_PASS'])) {
+        foreach (['HPX_SMTP_HOST', 'HPX_SMTP_USER'] as $k) {
+            $now = $GLOBALS[$k] ?? ($GLOBALS['HPX_CONFIG_FILE'][$k] ?? '');   // 今使っている値 (config.php にも画面にも無ければ初期値)
+            $new = array_key_exists($k, $set) ? $set[$k] : (in_array($k, $unset, true) ? ($GLOBALS['HPX_CONFIG_FILE'][$k] ?? '') : $now);
+            if (trim((string)$new) !== trim((string)$now)) { $unset[] = 'HPX_SMTP_PASS'; break; }
+        }
+    }
     foreach ($unset as $k) unset($c[$k]);
     $c = array_merge($c, $set);
     $tmp = $path . '.tmp';
@@ -311,7 +335,7 @@ function hpx_settings_rows(string $g): string
                 break;
             case 'key':
                 $o .= '<input type="password"' . $id . ' name="' . $name . '" value="" autocomplete="new-password" spellcheck="false" style="width:100%;max-width:28em" placeholder="'
-                    . hpx_h(hpx_st_show($d, $cur) !== '' ? hpx_st_show($d, $cur) : 'キーを貼り付ける') . '">';
+                    . hpx_h(hpx_st_show($d, $cur) !== '' ? hpx_st_show($d, $cur) : (!empty($d['pw']) ? 'パスワードを入れる' : 'キーを貼り付ける')) . '">';
                 break;
             case 'int':
             case 'float':
@@ -325,7 +349,7 @@ function hpx_settings_rows(string $g): string
             . (!empty($d['hpimg']) ? '<br><img src="' . hpx_h($d['hpimg']) . '" alt="見本" style="display:block;max-width:100%;height:auto;margin:4px 0">' : '')
             . (!empty($d['hp2']) ? (empty($d['hpimg']) ? '<br>' : '') . hpx_h($d['hp2']) : '') . '</div>';
         // 「config.php の値」は出さない (2026-12-05 TARO: 配布する config.php にはこの画面の項目を書かないため)。画面で変えた項目だけ、初期値 (config.php に書いてあればその値) に戻すチェックを出す
-        if ($changed) $o .= '<div class="st-cf"><label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" name="reset[' . $k . ']" value="1"> ' . ($d['t'] === 'key' ? 'キーを消す (この機能を止める)' : '初期値に戻す') . '</label></div>';
+        if ($changed) $o .= '<div class="st-cf"><label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" name="reset[' . $k . ']" value="1"> ' . ($d['t'] === 'key' ? (!empty($d['pw']) ? 'パスワードを消す' : 'キーを消す (この機能を止める)') : '初期値に戻す') . '</label></div>';
         $o .= '</div>';
     }
     return $o;
