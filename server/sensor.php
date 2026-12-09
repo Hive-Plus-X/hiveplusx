@@ -409,6 +409,10 @@ if (isset($_GET['download']) && $hub) {
 //   センサの電池は ble.csv (batt_v = 電圧、battery_pct = 残量%)、HPX-Core 本体の電池は状態の履歴 reports-*.jsonl の vbat から
 // ====================================================================
 const D_BATT_PERIODS = [7 => '7日', 30 => '30日', 90 => '90日', 0 => '全期間'];
+// グラフに描く電圧の範囲 [下限, 上限] (V)。外れた値は設定まちがいや配線の不良なのでグラフから外す (2026-12-09 TARO)
+const D_PLAUSIBLE_VB = [0.0, 16.0];        // 12V バッテリー (充電中でも 14.4〜15V ほどまで。ADC 張りつきは 24V ほどになる。2026-12-09 TARO: 20V より低く)
+const D_PLAUSIBLE_VPV = [0.0, 25.0];       // ソーラーパネル (12V 用パネルの開放電圧は 21〜22V ほど、寒い日でも 24V ほど)
+const D_PLAUSIBLE_SMALL_V = [0.01, 6.0];   // センサ・HPX-Core 本体・カメラの電池 (単三リチウム3本の新品でも 5.4V ほど、0V は「測れていない」)
 if (isset($_GET['batt']) && $hub) {
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-store');
@@ -463,11 +467,22 @@ if (isset($_GET['batt']) && $hub) {
         echo '<p class="ng">センサが見つかりません。ページを開き直してください。</p>';
         exit;
     }
+    // ありえない値はグラフから外す (2026-12-09 TARO: 最初の設定まちがいの大きな値に縦軸が引っぱられる)。
+    //   記録 (ble.csv・reports-*.jsonl) は消さず、ここで描かないだけ。残り (%) はそのまま
+    $okRange = $unit !== 'V' ? null : ($key === 'vb' ? D_PLAUSIBLE_VB : ($key === 'vpv' ? D_PLAUSIBLE_VPV : D_PLAUSIBLE_SMALL_V));
+    $dropped = 0;
+    if ($okRange !== null) {
+        $n0 = count($pts);
+        $pts = array_values(array_filter($pts, fn($p) => (float)$p[1] >= $okRange[0] && (float)$p[1] <= $okRange[1]));
+        $dropped = $n0 - count($pts);
+    }
+    $droppedNote = $dropped > 0 ? '<p class="muted" style="margin:4px 0">ありえない値 (' . $okRange[0] . '〜' . $okRange[1] . ' V の外) が ' . $dropped
+        . ' 件あったので、グラフからは外しています。サーバーの記録そのものは消していません。</p>' : '';
     echo '<p style="margin:0 0 6px"><b>' . h($title) . '</b> の' . ($what !== '' ? h($what) : '電池' . ($pts ? ($unit === 'V' ? 'の電圧' : 'の残り (%)') : '')) . '</p><div class="per">';
     foreach (D_BATT_PERIODS as $v => $lb) echo '<a href="#" data-bp="' . $v . '"' . ($bp === $v ? ' class="on"' : '') . '>' . h($lb) . '</a>';
     echo '</div>';
     if (!$pts) {
-        echo '<p class="muted">' . ($bp > 0 ? 'この期間の' : '') . ($what !== '' ? $what : '電池') . 'の記録はありません。' . ($bp > 0 ? '「全期間」も見てください。' : '電池の値を送らない機器もあります。')
+        echo $droppedNote . '<p class="muted">' . ($bp > 0 ? 'この期間の' : '') . ($what !== '' ? $what : '電池') . 'の記録はありません。' . ($bp > 0 ? '「全期間」も見てください。' : '電池の値を送らない機器もあります。')
             . (strncmp($key, 'cam:', 4) === 0 ? '<br>カメラの電池の記録は、2026年12月1日のサーバーの更新のあとに届いた分から残しています。' : '') . '</p>';
         exit;
     }
@@ -481,6 +496,7 @@ if (isset($_GET['batt']) && $hub) {
     $fmt = fn(float $x) => number_format($x, $dec) . ' ' . $unit;
     echo '<p style="margin:4px 0">いちばん新しい値 <b>' . h($fmt((float)$last[1])) . '</b> <span class="muted">(' . h(date('Y-m-d H:i', (int)$last[0])) . ')</span><br>'
         . 'この期間の最高 ' . h($fmt((float)max($vals))) . '、最低 ' . h($fmt((float)min($vals))) . '</p>';
+    echo $droppedNote;
     if ($what !== '') {
         echo '<p class="muted" style="margin:4px 0">' . ($key === 'vb' ? '昼は充電中なので電圧が高く出ます。' . ($limit !== null ? '赤い点線は電圧低下アラートを出す目安 (' . h($fmt($limit)) . ') です。' : '') : '夜や日かげでは 0V 近くになります。チャージャーコントローラーの仕様が、ソーラーパネル（+）とバッテリー（+）が共通の場合は正しい値が表示されません。')
             . '線にさわる (マウスを乗せる) と、その時の値が出ます。</p>';
