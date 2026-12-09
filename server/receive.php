@@ -356,6 +356,7 @@ if (isset($d['otaoff']) && is_numeric($d['otaoff'])) {
         'sb' => (isset($d['otasb']) && is_numeric($d['otasb'])) ? (int)$d['otasb'] : 0,
         'e' => (isset($d['otae']) && is_numeric($d['otae'])) ? (int)$d['otae'] : 0,
         'next' => (isset($d['otanext']) && is_numeric($d['otanext'])) ? (int)$d['otanext'] : 0,
+        'kb' => (isset($d['otakb']) && is_numeric($d['otakb'])) ? max(0, min(65535, (int)$d['otakb'])) : null,   // v1.57: ダウンロードの失敗で受け取れた量
     ];
 }
 // ファームの版が変わったら、前の版と時刻を覚えておく (センサページに「v1.54 から更新」と出す)

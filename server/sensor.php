@@ -857,7 +857,8 @@ if (is_array($ota)) {
             case 1: $otaTxt = h($ot) . '最新です (サーバー build ' . $sb . ')'; break;
             case 2: $otaTxt = h($ot) . 'build ' . $sb . ($sb <= $curBuild ? ' に更新しました' : ' に更新しようとしました <span class="ng">(終わる前に止まった可能性があります)</span>'); break;
             case -1: $otaTxt = h($ot) . '<span class="ng">マニフェスト (firmware/manifest.txt) を読めませんでした (番号 ' . $er . ')</span>'; break;
-            case -2: $otaTxt = h($ot) . '<span class="ng">build ' . $sb . ' のダウンロード・書き込みに失敗しました (番号 ' . $er . ')</span>'; break;
+            case -2: $otaTxt = h($ot) . '<span class="ng">build ' . $sb . ' のダウンロード・書き込みに失敗しました (番号 ' . $er
+                . (isset($ota['kb']) && $ota['kb'] !== null ? '、受け取れたのは約 ' . (int)$ota['kb'] . ' KB' : '') . ')</span>'; break;
             default:
                 $otaTxt = 'まだ確認していません <small class="muted">(電源を入れて10分たってから、またはディープスリープで眠ったあと最初に起きたときに確認します)</small>';
         }
