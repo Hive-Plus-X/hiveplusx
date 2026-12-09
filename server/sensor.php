@@ -815,6 +815,43 @@ if (isset($st['keep_h']) && is_numeric($st['keep_h'])) {
         . '</dd>';
 }
 $fw = trim((string)($st['fw'] ?? '') . ((int)($st['build'] ?? 0) ? ' (build ' . (int)$st['build'] . ')' : ''));
+// ファームの自動更新 (2026-12-09 TARO「自動更新がうまくいっていない感じ」)。サーバーに置いた最新の版と、HPX-Core v1.55 から届く確認の結果
+$fwExtra = '';
+if (!empty($st['fw_prev']) && !empty($st['fw_at'])) {
+    $fwExtra .= '<br><small class="muted">' . h(date('Y-m-d H:i', (int)$st['fw_at'])) . ' に ' . h((string)$st['fw_prev']) . ' から変わりました</small>';
+}
+$srvBuild = 0;
+$mf = @file(__DIR__ . '/firmware/manifest.txt', FILE_IGNORE_NEW_LINES);
+if (is_array($mf) && isset($mf[0])) $srvBuild = (int)trim(preg_replace('/^\xEF\xBB\xBF/', '', $mf[0]));
+$curBuild = (int)($st['build'] ?? 0);
+if ($srvBuild > 0 && $curBuild > 0) {
+    $fwExtra .= '<br><small class="muted">サーバーに置いてある最新: build ' . $srvBuild . '</small>'
+        . ($curBuild < $srvBuild ? ' <span class="ng">まだ更新されていません</span>' : '');
+}
+$otaRow = '';
+$ota = $st['ota'] ?? null;
+if (is_array($ota)) {
+    if (isset($ota['off'])) {
+        $otaTxt = (int)$ota['off'] === 1 ? 'しない (HPX-Core の動作設定で「自動更新する」がオフ)' : 'しない (データ送信先URLが https:// でない)';
+    } else {
+        $ot = (int)($ota['t'] ?? 0) > 0 ? date('Y-m-d H:i', (int)$ota['t']) . ' ' : '';
+        $sb = (int)($ota['sb'] ?? 0);
+        $er = (int)($ota['e'] ?? 0);
+        switch ((int)($ota['r'] ?? 0)) {
+            case 1: $otaTxt = h($ot) . '最新です (サーバー build ' . $sb . ')'; break;
+            case 2: $otaTxt = h($ot) . 'build ' . $sb . ($sb <= $curBuild ? ' に更新しました' : ' に更新しようとしました <span class="ng">(終わる前に止まった可能性があります)</span>'); break;
+            case -1: $otaTxt = h($ot) . '<span class="ng">マニフェスト (firmware/manifest.txt) を読めませんでした (番号 ' . $er . ')</span>'; break;
+            case -2: $otaTxt = h($ot) . '<span class="ng">build ' . $sb . ' のダウンロード・書き込みに失敗しました (番号 ' . $er . ')</span>'; break;
+            default:
+                $otaTxt = 'まだ確認していません <small class="muted">(電源を入れて10分たってから、またはディープスリープで眠ったあと最初に起きたときに確認します)</small>';
+        }
+        $nx = (int)($ota['next'] ?? 0);
+        if ($nx > 0) $otaTxt .= '<br><small class="muted">次の確認: ' . h(date('Y-m-d H:i', $nx)) . ' ごろより後の、記録・送信のとき</small>';
+    }
+    $otaRow = '<dt>自動更新の確認</dt><dd>' . $otaTxt . '</dd>';
+} elseif ($curBuild > 0 && $curBuild < 155) {
+    $otaRow = '<dt>自動更新の確認</dt><dd><span class="muted">HPX-Core を v1.55 以降にすると、ここに確認の結果が出ます。</span></dd>';
+}
 // HPX-Core の管理画面 (HPX-Core v1.21 から ip・host が届く)。家の中のネットワークのアドレスなので、同じネットワークにつながっている端末からしか開けない
 $admIp = (string)($st['ip'] ?? '');
 $admHost = (string)($st['host'] ?? '');
@@ -854,7 +891,8 @@ echo '<div class="card"><dl class="info">'
         : '<span class="muted">未設定 (<a href="apiary.php">蜂場ページ</a>でこの機器を蜂場に紐づけます)</span>') . '</dd>'
     . '<dt>最終受信日時</dt><dd>' . h($lastRx ? date('Y-m-d H:i', $lastRx) . ' (' . ago_text($lastRx, $now) . ')' : '-') . ' '
         . ($rxOk ? '<span class="ok">受信中</span>' : '<span class="ng">届いていません</span>') . '</dd>'
-    . '<dt>ファームウェア</dt><dd>' . h($fw !== '' ? $fw : '-') . '</dd>'
+    . '<dt>ファームウェア</dt><dd>' . h($fw !== '' ? $fw : '-') . $fwExtra . '</dd>'
+    . $otaRow
     . $keepRow
     . ($vbat !== '' ? '<dt>電池電圧</dt><dd>' . $battBtn('core', h($vbat)) . $vbatWarn . '</dd>' : '')   // HPX-Core が電池電圧を送るときだけ出す
     . $vbRow
