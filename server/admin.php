@@ -165,22 +165,33 @@ if ($pending) {
 }
 $stText = ['active' => '<span class="ok">利用中</span>', 'invited' => '<span class="warn">招待中</span>', 'stopped' => '<span class="ng">停止中</span>'];
 $payOn = pay_on();
-echo '<h2>アカウント (' . count($users) . ')</h2><div class="wrap"><table><tr><th>表示名</th><th>メールアドレス</th><th>権限</th><th>状態</th>' . ($payOn ? '<th>有料プラン</th>' : '') . '<th>データ利用の同意</th><th>HPX-Core</th><th>最終ログイン</th><th>操作</th></tr>';
+// 表の見た目 (2026-12-09 TARO: 列幅の偏りを直し、操作のボタンを1つずつ枠で分ける)
+//   表示名とメールアドレスは1つの列 (名前の下に小さくメール)。短い列は折り返さない。
+//   操作は「操作 ▾」を押すと、枠のあるボタンが縦に出る (画面を見る=青、停止・削除=赤で少し離す。TARO が B案を選んだ)
+echo '<style>table.ulist td{vertical-align:top}table.ulist .nw{white-space:nowrap}table.ulist .em{font-size:.85em;color:#555;word-break:break-all}'
+    . '.ops{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:8.5em}.ops form{margin:0}.ops details{margin:0}'
+    . '.ops .opb{display:block;width:100%;box-sizing:border-box;padding:4px 10px;border:1px solid #9aa3ad;border-radius:6px;background:#fff;color:#234;font-size:.85em;cursor:pointer;white-space:nowrap;text-align:center}'
+    . '.ops .opb:hover{background:#eef3f8}.ops .opb.view{border-color:#1565c0;color:#1565c0}.ops .opb.stop{border-color:#e0b4b4;color:#c62828;margin-top:6px}.ops .opb.stop:hover{background:#fff7f7}'
+    . '.ops summary.opb{list-style:none}.ops summary.opb::-webkit-details-marker{display:none}'
+    . '.opm{margin:0;min-width:8.5em}.opm>summary.opb{display:block;list-style:none;padding:4px 10px;border:1px solid #9aa3ad;border-radius:6px;background:#fff;color:#234;font-size:.85em;cursor:pointer;text-align:center;white-space:nowrap}'
+    . '.opm>summary.opb::-webkit-details-marker{display:none}.opm[open]>summary.opb{background:#eef3f8}.opm>.ops{margin-top:6px;padding:6px;border:1px solid #ccd;border-radius:6px;background:#fafbfc}</style>'
+    // 「操作 ▾」は1つだけ開く。外を押したら閉じる
+    . '<script>document.addEventListener("click",function(e){document.querySelectorAll("details.opm[open]").forEach(function(d){if(!d.contains(e.target))d.open=false;});});</script>';
+echo '<h2>アカウント (' . count($users) . ')</h2><div class="wrap"><table class="ulist"><tr><th>表示名・メールアドレス</th><th>権限</th><th>状態</th>' . ($payOn ? '<th>有料プラン</th>' : '') . '<th>データ利用の同意</th><th>HPX-Core</th><th>最終ログイン</th><th>操作</th></tr>';
 foreach ($users as $uid => $u) {
     $uid = (string)$uid;
     $st = (string)($u['status'] ?? '');
     $hubs = is_uid($uid) ? count(glob(account_hubs_dir($uid) . '/*/state.json') ?: []) : 0;
-    $btn = fn(string $act, string $label, string $confirm = '') => '<form class="inl" method="post"' . ($confirm !== '' ? ' onsubmit="return window.confirm(\'' . h($confirm) . '\')"' : '') . '>'
+    $btn = fn(string $act, string $label, string $confirm = '', string $cls = '') => '<form method="post"' . ($confirm !== '' ? ' onsubmit="return window.confirm(\'' . h($confirm) . '\')"' : '') . '>'
         . csrf_field() . '<input type="hidden" name="uid" value="' . h($uid) . '"><input type="hidden" name="act" value="' . $act . '">'
-        . '<button class="link" type="submit">' . h($label) . '</button></form> ';
-    $ops = '';
+        . '<button class="opb' . ($cls !== '' ? ' ' . $cls : '') . '" type="submit">' . h($label) . '</button></form>';
+    $ops = $uid !== $UID ? $btn('view_as', '👁 画面を見る', '', 'view') : '';   // そのユーザーと同じ画面を見るだけ (トラブルのときに状況を確かめる)
     if ($st === 'invited') $ops .= $btn('invite', '招待を送り直す');
     if ($st === 'active') $ops .= $btn('reset', 'パスワード再設定');
-    if ($uid !== $UID) $ops .= $btn('view_as', '画面を見る');   // そのユーザーと同じ画面を見るだけ (トラブルのときに状況を確かめる)
     if ($uid !== $UID) {
-        $ops .= $st === 'stopped' ? $btn('start', '再開') : $btn('stop', '停止', $u['name'] . ' を停止します。よろしいですか?');
+        $ops .= $st === 'stopped' ? $btn('start', '再開') : $btn('stop', '停止', $u['name'] . ' を停止します。よろしいですか?', 'stop');   // 停止は赤で、少し離す
         if ($st === 'stopped') {
-            $ops .= '<details style="margin:4px 0"><summary class="muted">削除</summary><form method="post">' . csrf_field()
+            $ops .= '<details><summary class="opb stop">削除…</summary><form method="post" style="margin-top:4px">' . csrf_field()
                 . '<input type="hidden" name="uid" value="' . h($uid) . '"><input type="hidden" name="act" value="delete">'
                 . '<span class="muted">確認のためメールアドレスを入れてください</span><br><input type="text" name="confirm" autocomplete="off" required> '
                 . '<button type="submit">削除</button></form></details>';
@@ -195,14 +206,17 @@ foreach ($users as $uid => $u) {
             . '<select name="role" onchange="this.form.submit()"><option value="admin"' . ($isAdm ? ' selected' : '') . '>サーバー管理者</option>'
             . '<option value="general"' . (!$isAdm ? ' selected' : '') . '>一般アカウント</option></select></form>';
     }
-    echo '<tr><td>' . h((string)($u['name'] ?? '')) . ($uid === $UID ? ' <span class="muted">(自分)</span>' : '')
+    $ll = (int)($u['last_login'] ?? 0);
+    echo '<tr><td><b>' . h((string)($u['name'] ?? '')) . '</b>' . ($uid === $UID ? ' <span class="muted">(自分)</span>' : '')
+        . '<div class="em">' . h((string)($u['email'] ?? '')) . '</div>'
         . '<details class="rn"><summary class="muted">名前を変更</summary><form method="post">' . csrf_field() . '<input type="hidden" name="uid" value="' . h($uid) . '"><input type="hidden" name="act" value="name_set">'
         . '<input type="text" name="name" maxlength="40" required value="' . h((string)($u['name'] ?? '')) . '"> <button type="submit">保存</button></form></details></td>'
-        . '<td>' . h((string)($u['email'] ?? '')) . '</td><td style="white-space:nowrap">' . $role . '</td><td>' . ($stText[$st] ?? h($st)) . '</td>'
+        . '<td class="nw">' . $role . '</td><td class="nw">' . ($stText[$st] ?? h($st)) . '</td>'
         . ($payOn ? '<td>' . admin_pay_cell($uid, ['id' => $uid] + $u) . '</td>' : '')
-        . '<td>' . (is_demo($u) ? '<span class="muted">-</span>' : (consent_given($u) ? '<span class="ok">同意</span> <span class="muted">' . h(date('Y-m-d', (int)$u['consent'])) . '</span>' : '<span class="muted">まだ</span>')) . '</td>'
+        . '<td class="nw">' . (is_demo($u) ? '<span class="muted">-</span>' : (consent_given($u) ? '<span class="ok">同意</span><br><span class="muted">' . h(date('Y-m-d', (int)$u['consent'])) . '</span>' : '<span class="muted">まだ</span>')) . '</td>'
         . '<td class="n">' . $hubs . ' 台</td>'
-        . '<td>' . (!empty($u['last_login']) ? h(date('Y-m-d H:i', (int)$u['last_login'])) : '<span class="muted">-</span>') . '</td><td>' . $ops . '</td></tr>';
+        . '<td class="nw">' . ($ll ? h(date('Y-m-d', $ll)) . '<br><span class="muted">' . h(date('H:i', $ll)) . '</span>' : '<span class="muted">-</span>') . '</td>'
+        . '<td>' . ($ops !== '' ? '<details class="opm"><summary class="opb">操作 ▾</summary><div class="ops">' . $ops . '</div></details>' : '') . '</td></tr>';   // 押すとボタンが出る (2026-12-09 TARO B案)
 }
 echo '</table></div>';
 if ($payOn) echo '<p class="muted">有料プラン: サーバー管理者とデモ用アカウントはいつも支払いなしです。「支払いなし」にチェックを入れた人も支払わずに使えます (今までの利用者や協力者など)。</p>';
