@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 // 時刻は日本時間 (2026-12-08 TARO: config.php から外した。config.php に書けばそちらが優先)
 date_default_timezone_set('Asia/Tokyo');
+// エラーの記録 (hpx_errlog.php。PHP のエラーを data/errors/ に残す。サーバー管理者が歯車の「エラーの記録」で見る)
+if (is_file(__DIR__ . '/hpx_errlog.php')) require_once __DIR__ . '/hpx_errlog.php';
 require_once __DIR__ . '/config.php';
 // config.php に書いていない項目の初期値 (2026-12-08: 配布する config.php を短くしたので、書いていなくても動くように)
 //   データの保存先はこのフォルダの data/。前の版からの引き継ぎ用 ($HPX_TOKEN・$HPX_MAIL_TO) と情報サイト用の秘密は空

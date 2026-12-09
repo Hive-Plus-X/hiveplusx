@@ -54,6 +54,12 @@ if (is_post()) {
     if (!$u) redirect('admin.php');
     $self = $u['id'] === $UID;
     $nm = '「' . $u['name'] . '」';
+    // そのユーザーとして画面を見る (見るだけ。hpx_auth.php の view_as_*)。蜂場のページから始める
+    if ($act === 'view_as') {
+        if ($self || ($u['status'] ?? '') === 'pending') redirect('admin.php');
+        $_SESSION['view_as'] = (string)$u['id'];
+        redirect('apiary.php');
+    }
     // 登録の申請: 承認すると招待中になり、パスワードを決めるリンクをメールで送る。断ると申請を消す
     if (($u['status'] ?? '') === 'pending') {
         if ($act === 'approve') {
@@ -170,6 +176,7 @@ foreach ($users as $uid => $u) {
     $ops = '';
     if ($st === 'invited') $ops .= $btn('invite', '招待を送り直す');
     if ($st === 'active') $ops .= $btn('reset', 'パスワード再設定');
+    if ($uid !== $UID) $ops .= $btn('view_as', '画面を見る');   // そのユーザーと同じ画面を見るだけ (トラブルのときに状況を確かめる)
     if ($uid !== $UID) {
         $ops .= $st === 'stopped' ? $btn('start', '再開') : $btn('stop', '停止', $u['name'] . ' を停止します。よろしいですか?');
         if ($st === 'stopped') {
@@ -200,7 +207,9 @@ foreach ($users as $uid => $u) {
 echo '</table></div>';
 if ($payOn) echo '<p class="muted">有料プラン: サーバー管理者とデモ用アカウントはいつも支払いなしです。「支払いなし」にチェックを入れた人も支払わずに使えます (今までの利用者や協力者など)。</p>';
 echo '<p class="muted">停止したアカウントはログインできず、その HPX-Core からの記録も受け付けません。削除は停止してからできます (データは deleted/ フォルダに残ります)。'
-    . '「データ利用の同意」が「まだ」の人は、前からのアカウントです。マイアカウントのページで同意できます。</p>';
+    . '「データ利用の同意」が「まだ」の人は、前からのアカウントです。マイアカウントのページで同意できます。</p>'
+    . '<p class="muted">「画面を見る」: トラブルのとき、その人と同じ画面を見て状況を確かめられます。<b>見るだけ</b>で、保存・削除・送信はできません。上の赤い帯の「見るのを終える」で自分の画面に戻ります。'
+    . 'エラーが起きていないかは、歯車の「<a href="errors.php">エラーの記録</a>」で先に確かめられます。</p>';
 
 // アカウントの登録方法
 $mode = signup_mode();
