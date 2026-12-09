@@ -22,6 +22,9 @@ const D_TH_MISSING_S = 3600;         // 温湿度計の記録がこの秒数来�
 const D_TH_LOW_V = 2.7;              // HPX-TH の電池電圧(V)がこれ未満なら「交換」(CR123A は終わり近くで急に下がる)
 const D_W_MISSING_S = 5400;          // 重量の記録がこの秒数来なければ「受信できていません」(ノードは30分ごとに測る)
 const D_W_LOW_BV = 2.8;              // 重量センサの電池電圧(V)がこれ未満なら「そろそろ交換」(2.7V未満で測定を止める)
+const D_CORE_AA_LOW_V = 3.9;          // 電池版 HPX-Core (単三リチウム3本) の本体電池がこれ未満なら「交換」(2026-12-09 TARO: 自動更新が止まる電圧と同じ。グラフに赤の破線)
+const D_CORE_STOP_V = 3.3;            // これ未満で HPX-Core は通信せず眠り続ける (ファームの BATT_CRIT_V)。電池版のグラフに赤の実線
+const D_CORE_SOLAR_LOW_V = 3.5;       // HPX-Solar (18650 リチウムイオン) の電池がこれ未満なら「低い」(残り1〜2割。3.3V 未満で HPX-Core が眠り続ける)
 const D_FENCE_DAYS = 7;              // 電柵の検出の履歴を出す日数
 const D_FENCE_MAX = 100;             // 電柵の検出の履歴の最大行数
 const D_MAIL_MAX = 20;               // アラート送信ログに出す最大行数 (2026-12-05 TARO: 50→20)
@@ -403,6 +406,14 @@ if (isset($_GET['download']) && $hub) {
     exit;
 }
 
+// HPX-Core 本体の電池の注意の目安 (2026-12-09 TARO: Core の電池グラフに赤線が無い)。
+//   パネル電圧 (vpv) もいっしょに届けば HPX-Solar の 18650、vbat だけなら電池版の単三リチウム3本。電池電圧を送らない版は null
+function core_batt_limit(array $st): ?float
+{
+    if (!isset($st['vbat']) || !is_numeric($st['vbat']) || (float)$st['vbat'] <= 0) return null;
+    return isset($st['vpv']) && is_numeric($st['vpv']) ? D_CORE_SOLAR_LOW_V : D_CORE_AA_LOW_V;
+}
+
 // ====================================================================
 // 電池のグラフ (2026-12-01 TARO 要望): 表の「電池」の値を押すと、これまでの電圧・残量の移り変わりをポップアップで出す
 //   sensor.php?hub=<機器>&batt=<センサの mac か core>&bp=<日数、0 = 全期間> を開くと、ポップアップの中身の HTML だけを返す (下の JS が読み込む)
@@ -417,11 +428,13 @@ if (isset($_GET['batt']) && $hub) {
     if (!isset(D_BATT_PERIODS[$bp])) $bp = 0;
     $since = $bp > 0 ? $now - $bp * 86400 : 0;
     $sens = is_array($hub['st']['sensors'] ?? null) ? $hub['st']['sensors'] : [];
-    $pts = []; $unit = 'V'; $limit = null; $title = '';
+    $pts = []; $unit = 'V'; $limit = null; $title = ''; $stopLine = false;
     $what = '';   // 見出しの「〇〇の電池の電圧」の代わり (12V バッテリー・パネル電圧のとき)
     if ($key === 'core') {
         $title = $hub['name'] . ' (HPX-Core 本体)';
         $pts = read_volts($hub['dir'], $since)['vbat'];
+        $limit = core_batt_limit(is_array($hub['st'] ?? null) ? $hub['st'] : []);
+        $stopLine = $limit === D_CORE_AA_LOW_V;   // 電池版は「止まる電圧」の実線も引く (2026-12-09 TARO)
     } elseif ($key === 'vb' || $key === 'vpv') {
         // 12V バッテリー・パネル電圧 (有線LAN＋電圧チェック版・LTE-M＆ソーラー版。2026-12-05 TARO: ページ下のグラフをやめて、値を押すとポップアップ)
         $title = $hub['name'];
@@ -475,6 +488,7 @@ if (isset($_GET['batt']) && $hub) {
     $dec = $unit === 'V' ? 2 : 0;
     $series = [[$what !== '' ? $what : '電池' . ($unit === 'V' ? 'の電圧' : 'の残り'), $key === 'vpv' ? '#1565c0' : '#2e7d32', $pts]];
     if ($limit !== null) $series[] = [$key === 'vb' ? '電圧低下アラートの目安' : '交換の目安', '#c62828', [[$from, $limit], [$now, $limit]], '6 4'];
+    if ($stopLine) $series[] = ['止まる電圧', '#c62828', [[$from, D_CORE_STOP_V], [$now, D_CORE_STOP_V]]];
     echo chart_svg($series, $from, $now, $unit, $key === 'vpv' ? 2 : ($unit === 'V' ? 0.3 : 20), $dec);
     $vals = array_column($pts, 1);
     $last = $pts[count($pts) - 1];
@@ -489,7 +503,10 @@ if (isset($_GET['batt']) && $hub) {
     echo '<p class="muted" style="margin:4px 0">' . ($unit === 'V'
             ? '電池は使うにつれて少しずつ電圧が下がり、終わり近くで急に下がります。寒い日や夜は一時的に下がることもあります。'
             : '残り (%) は機器が電圧から計算した目安です。寒い日や夜は一時的に下がることもあります。')
-        . ($limit !== null ? '赤い点線は「交換」を出す目安 (' . h($fmt($limit)) . ') です。' : '')
+        . ($limit !== null ? ($key === 'core' && $limit === D_CORE_SOLAR_LOW_V
+            ? '赤い点線は「低い」を出す目安 (' . h($fmt($limit)) . ') です。HPX-Solar の電池は日が当たれば充電されて上がります。下がり続けるときはパネルの向きや汚れを見てください。'
+            : '赤い点線は「交換」を出す目安 (' . h($fmt($limit)) . ') です。'
+                . ($stopLine ? 'この電圧より下では自動更新をしません。赤い実線 (' . h($fmt(D_CORE_STOP_V)) . ') より下になると、HPX-Core は送信をやめて眠り続けます。' : '')) : '')
         . '線にさわる (マウスを乗せる) と、その時の値が出ます。</p>';
     exit;
 }
@@ -761,6 +778,9 @@ $whereTd = function (string $mac) use ($where, $hubId): string {
 $lastRx = (int)($st['last_rx'] ?? 0);
 $rxOk = $lastRx > 0 && $now - $lastRx < (int)notify_v($UID, 'HPX_HUB_MISSING_S');   // お知らせの設定と同じ値で判定
 $vbat = isset($st['vbat']) && is_numeric($st['vbat']) && (float)$st['vbat'] > 0 ? number_format((float)$st['vbat'], 2) . ' V' : '';
+$coreLim = core_batt_limit($st);
+$vbatWarn = $coreLim !== null && (float)$st['vbat'] < $coreLim
+    ? ' <span class="warn">' . ($coreLim === D_CORE_SOLAR_LOW_V ? '低い' : '交換') . '</span>' : '';
 // 12V バッテリー・パネル電圧 (有線LAN＋電圧チェック版)。届いたときだけ出す
 $vbRow = '';
 if (isset($st['vb']) && is_numeric($st['vb'])) {
@@ -836,7 +856,7 @@ echo '<div class="card"><dl class="info">'
         . ($rxOk ? '<span class="ok">受信中</span>' : '<span class="ng">届いていません</span>') . '</dd>'
     . '<dt>ファームウェア</dt><dd>' . h($fw !== '' ? $fw : '-') . '</dd>'
     . $keepRow
-    . ($vbat !== '' ? '<dt>電池電圧</dt><dd>' . $battBtn('core', h($vbat)) . '</dd>' : '')   // HPX-Core が電池電圧を送るときだけ出す
+    . ($vbat !== '' ? '<dt>電池電圧</dt><dd>' . $battBtn('core', h($vbat)) . $vbatWarn . '</dd>' : '')   // HPX-Core が電池電圧を送るときだけ出す
     . $vbRow
     . ((($st['net'] ?? '') === 'lan')
         ? '<dt>通信</dt><dd>有線LAN</dd>'
