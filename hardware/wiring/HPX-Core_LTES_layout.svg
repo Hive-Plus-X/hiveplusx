@@ -2,7 +2,7 @@
 <rect width="100%" height="100%" fill="#fffdf6"/>
 <rect x="0" y="0" width="760" height="70" rx="0" fill="#1f3a2a" stroke="none" stroke-width="2"/>
 <text x="30" y="45" font-size="26" text-anchor="start" font-weight="bold" fill="#ffffff" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">HPX-Core（LTE-M版）取付ベースの配置図</text>
-<text x="730" y="45" font-size="15" text-anchor="end" font-weight="normal" fill="#f5c542" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">試作中 ／ 実機未確認</text>
+<text x="730" y="45" font-size="15" text-anchor="end" font-weight="normal" fill="#f5c542" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif"></text>
 <text x="95" y="127" font-size="17" text-anchor="start" font-weight="bold" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">ケース用取り付けベース OBP13-21 を上から見たところ</text>
 <text x="95" y="149" font-size="12" text-anchor="start" font-weight="normal" fill="#555" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">（縦置き。下がパネルの USB-C を付けるケースの壁の側）</text>
 <rect x="66.2" y="176.2" width="585.5999999999999" height="705.5999999999999" rx="10" fill="none" stroke="#9e9e9e" stroke-width="2" stroke-dasharray="10 6"/>
@@ -111,7 +111,7 @@
 <text x="426.2" y="912.04" font-size="11" text-anchor="start" font-weight="normal" fill="#37474f" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">→ ケースの外にアンテナ</text>
 <text x="409.4" y="833.8" font-size="10" text-anchor="start" font-weight="bold" fill="#37474f" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">IPEX-SMA ケーブル（点線）</text>
 <text x="95" y="973.8" font-size="11" text-anchor="start" font-weight="normal" fill="#555" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">線の色とつなぐ所は下の表を見る。赤い◇は基板の配線図の穴（この図は置き場所の目安）</text>
-<text x="95" y="993.8" font-size="11" text-anchor="start" font-weight="normal" fill="#555" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">○ は貼付スペーサー（DFR0559 に AST3-6B ×4、基板に AST2.5-5B ×4）</text>
+<text x="95" y="993.8" font-size="11" text-anchor="start" font-weight="normal" fill="#555" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">○ は基板・DFR0559 を留める位置</text>
 <text x="95" y="1013.8" font-size="11" text-anchor="start" font-weight="normal" fill="#555" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">LTE-M のアンテナ（付属の SMA アンテナ）は、壁の穴に留めた SMA に外から付ける（穴のすき間は防水する）</text>
 <text x="60" y="1168" font-size="17" text-anchor="start" font-weight="bold" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">中の線（基板の穴は HPX-Core_LTES_pcb.png）</text>
 <rect x="60" y="1180" width="1240" height="30" rx="0" fill="#1f3a2a" stroke="#d8d2bd" stroke-width="1"/>
@@ -205,7 +205,7 @@
 <rect x="60" y="1720" width="1240" height="30" rx="0" fill="#f4f1e6" stroke="#d8d2bd" stroke-width="1"/>
 <text x="70" y="1741" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">DFRobot DFR0559 ソーラーパワーマネージャー 5V（63×33mm）</text>
 <text x="590" y="1741" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">1</text>
-<text x="660" y="1741" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">右下に縦に置き、四隅を AST3-6B で貼る</text>
+<text x="660" y="1741" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">右下に縦に置く</text>
 <rect x="60" y="1750" width="1240" height="30" rx="0" fill="#ffffff" stroke="#d8d2bd" stroke-width="1"/>
 <text x="70" y="1771" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">ユニバーサル基板 6×8cm</text>
 <text x="590" y="1771" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">1</text>
@@ -219,9 +219,9 @@
 <text x="590" y="1831" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">1</text>
 <text x="660" y="1831" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">ケースの壁（取り付けベースの下の方向）に付ける。パネルの入力用</text>
 <rect x="60" y="1840" width="1240" height="30" rx="0" fill="#f4f1e6" stroke="#d8d2bd" stroke-width="1"/>
-<text x="70" y="1861" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">ナット入り貼付スペーサー AST3-6B ・ AST2.5-5B</text>
-<text x="590" y="1861" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">各4個</text>
-<text x="660" y="1861" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">DFR0559 に AST3-6B、基板に AST2.5-5B</text>
+<text x="70" y="1861" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">ナット入り貼付スペーサー AST2.5-5B</text>
+<text x="590" y="1861" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">4個</text>
+<text x="660" y="1861" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">基板に AST2.5-5B</text>
 <rect x="60" y="1870" width="1240" height="30" rx="0" fill="#ffffff" stroke="#d8d2bd" stroke-width="1"/>
 <text x="70" y="1891" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">ソーラーパネル 10W/5V（USB-C 出力）</text>
 <text x="590" y="1891" font-size="14" text-anchor="start" font-weight="normal" fill="#333" font-family="'Hiragino Kaku Gothic ProN','Hiragino Sans','Meiryo','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif">1</text>
