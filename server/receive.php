@@ -343,12 +343,40 @@ if ($vb !== null && $vb >= 5.0) {
     }
 }
 
+// --- ファームの自動更新 (HPX-Core v1.55 から) ---
+// otar = 0 まだ / 1 最新 / 2 更新を始めた / -1 マニフェストを読めない / -2 ダウンロード・書き込みの失敗
+// otat = 確認した時刻、otasb = サーバーの版、otae = 失敗の番号、otanext = 次の確認の時刻、otaoff = 確認しない理由 (1 チェックがオフ / 2 送信先が https でない)
+$ota = null;
+if (isset($d['otaoff']) && is_numeric($d['otaoff'])) {
+    $ota = ['off' => max(1, min(2, (int)$d['otaoff']))];
+} elseif (isset($d['otar']) && is_numeric($d['otar'])) {
+    $ota = [
+        'r' => max(-2, min(2, (int)$d['otar'])),
+        't' => (isset($d['otat']) && is_numeric($d['otat'])) ? (int)$d['otat'] : 0,
+        'sb' => (isset($d['otasb']) && is_numeric($d['otasb'])) ? (int)$d['otasb'] : 0,
+        'e' => (isset($d['otae']) && is_numeric($d['otae'])) ? (int)$d['otae'] : 0,
+        'next' => (isset($d['otanext']) && is_numeric($d['otanext'])) ? (int)$d['otanext'] : 0,
+    ];
+}
+// ファームの版が変わったら、前の版と時刻を覚えておく (センサページに「v1.54 から更新」と出す)
+$newBuild = (int)($d['build'] ?? 0);
+$oldBuild = (int)($state['build'] ?? 0);
+$fwPrev = $state['fw_prev'] ?? null;
+$fwAt = $state['fw_at'] ?? null;
+if ($newBuild > 0 && $oldBuild > 0 && $newBuild !== $oldBuild) {
+    $fwPrev = (string)($state['fw'] ?? '');
+    $fwAt = $now;
+}
+
 // --- 状態を更新 ---
 $state = [
     'name' => $name,
     'last_rx' => $now,
     'fw' => (string)($d['fw'] ?? ''),
     'build' => (int)($d['build'] ?? 0),
+    'fw_prev' => $fwPrev,   // 前の版 (版が変わったときだけ)
+    'fw_at' => $fwAt,       // 版が変わったのに気づいた時刻
+    'ota' => $ota,          // 自動更新の確認 (HPX-Core v1.55 から)
     'vbat' => isset($d['vbat']) ? (float)$d['vbat'] : null,
     'vb' => $vb,      // 12V バッテリー電圧 (有線LAN＋電圧チェック版)
     'vpv' => $vpv,    // ソーラーパネル電圧
