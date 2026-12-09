@@ -131,6 +131,7 @@ PHOTOS = {
     'core': [('core_basic_1', 'HPX-CoreはESP32ボードだけあればOK。', 'core_basic'),
              ('core_basic_3', 'ショートなどを防ぐため適当な箱に入れるのが良さそうです。', 'core_basic'),
              ('core_basic_4', 'しっかり作るならこんな感じ。', 'core_basic'),
+             ('core_basic_7', '防水ケースバージョン', 'core_basic'),
              ('core_lanv_1', '10×10cmのケースを使用。ケース下左：有線接続時のLANケーブル　右：バッテリーチェック用ケーブル', 'core_lanv'),
              ('core_lanv_2', 'Freenove ESP32 で作った例', 'core_lanv'),
              ('core_bat_1', 'ケース WH145-25-M3 に入れたところ', 'core_bat'),
