@@ -43,7 +43,8 @@ function brand_head(): string
     // iPhone で「ホーム画面に追加」したときのアイコン(180px の PNG。角は iPhone が丸める)と名前
     return '<link rel="icon" href="img/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="img/apple-touch-icon.png">'
         . '<meta name="apple-mobile-web-app-title" content="HPX-note"><meta name="theme-color" content="#2F5D45">'
-        . '<link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">';
+        . '<link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
+        . (function_exists('errlog_js') ? errlog_js() : '');   // ブラウザのエラーを記録へ送る (hpx_errlog.php)
 }
 
 // オフライン対応 (sw.js・js/hpx_offline.js)。ログインした後のページの <head> に入れる。
@@ -52,6 +53,7 @@ function offline_head(): string
 {
     global $UID, $csrf;
     if (($UID ?? '') === '') return '';
+    if (!empty($GLOBALS['HPX_VIEWER'])) return '';   // 管理者が「ユーザーとして見る」をしているときは、この端末に控えを作らない
     return '<meta name="hpx-u" content="' . h(substr(hash('sha256', 'hpx-u:' . $UID), 0, 16)) . '"><meta name="hpx-csrf" content="' . h((string)$csrf) . '">'
         . '<script src="js/hpx_offline.js?v=1" defer></script>';
 }
@@ -551,20 +553,28 @@ function auth_require(string $selfPage, bool $adminOnly = false): array
         header('Location: login.php' . (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' ? '?next=' . rawurlencode($back) : ''));
         exit;
     }
+    // サーバー管理者が「ユーザーとして見る (見るだけ)」をしているとき (ユーザー管理ページから始める。view_as_*)
+    $viewer = view_as_resolve($u);
+    if ($viewer) {
+        $GLOBALS['HPX_VIEWER'] = $viewer;
+        $u = view_as_target();
+        header('X-HPX-NoSave: 1');   // この端末のオフラインの控え (sw.js) に入れない
+        view_as_guard(basename($selfPage));
+    }
     if (is_demo($u)) {
         $u['admin'] = false;   // デモ用アカウントはサーバー管理者にしない
-        demo_guard(basename($selfPage));
+        if (!$viewer) demo_guard(basename($selfPage));
         demo_sensor_fill();
     }
-    // サーバー管理者には、ページが途中で止まったときのエラーの内容を画面の下に出す (原因を調べるため)
-    if (!empty($u['admin'])) register_shutdown_function(function () {
+    // サーバー管理者には、ページが途中で止まったときのエラーの内容を画面の下に出す (原因を調べるため。エラーの記録 hpx_errlog.php にも残る)
+    if (!empty($u['admin']) || $viewer) register_shutdown_function(function () {
         $e = error_get_last();
         if ($e && in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_RECOVERABLE_ERROR], true)) {
             echo '<div style="margin:1em;padding:.8em;border:2px solid #c62828;background:#fff;color:#c62828;white-space:pre-wrap;font-size:13px">'
                 . 'エラーで止まりました (サーバー管理者だけに表示しています):' . "\n" . htmlspecialchars($e['message'] . "\n" . basename((string)$e['file']) . ' ' . $e['line'], ENT_QUOTES) . '</div>';
         }
     });
-    pay_gate($u, basename($selfPage));   // 有料プランを使っていて、支払いが済んでいなければ支払いのページへ (hpx_pay.php)
+    if (!$viewer) pay_gate($u, basename($selfPage));   // 有料プランを使っていて、支払いが済んでいなければ支払いのページへ (hpx_pay.php)
     if ($adminOnly && empty($u['admin'])) {
         http_response_code(403);
         exit('このページはサーバー管理者だけが開けます。');
@@ -577,6 +587,76 @@ function auth_require(string $selfPage, bool $adminOnly = false): array
     $ME = $u;
     $UID = (string)$u['id'];
     return $u;
+}
+
+// ====================================================================
+// サーバー管理者が「ユーザーとして見る (見るだけ)」(2026-12-09 TARO要望)
+//   利用者の画面でトラブルが起きたとき、サーバー管理者がその人と同じ画面を見て状況を確かめるため。
+//   ユーザー管理ページ (admin.php) の「画面を見る」で始め、上の帯の「見るのを終える」で元の管理者に戻る。
+//   見ている間は、ログインは管理者のまま ($_SESSION['uid'])、$_SESSION['view_as'] に相手のアカウントID。
+//   ページの $ME・$UID は相手になる。相手がサーバー管理者でも、見ている間は管理者のページは出さない。
+//   見るだけ: 保存・削除・送信など、POST はすべてサーバーで断る (データのダウンロード export.php だけは通す)。
+//   有料プランの支払いのページへの転送はしない。この端末のオフラインの控えは作らない (offline_head)。
+//   本人の許可・見た記録は取らない (TARO 判断。利用規約に書く方針)。
+// ====================================================================
+const VIEW_AS_POST_OK = ['export.php'];   // 見ている間も POST を通すページ (読むだけのもの)
+
+// ログインしている人 ($real) が見ている最中なら、その管理者 (元の自分) を返す。見ていなければ null
+function view_as_resolve(array $real): ?array
+{
+    $to = (string)($_SESSION['view_as'] ?? '');
+    if ($to === '') return null;
+    $end = isset($_GET['view_end']);
+    $t = user_get($to);
+    if ($end || empty($real['admin']) || is_demo($real) || !$t || (string)$t['id'] === (string)$real['id'] || ($t['status'] ?? '') === 'pending') {
+        unset($_SESSION['view_as'], $_SESSION['view_as_t']);
+        if ($end) {
+            $_SESSION['flash'] = $t ? '「' . $t['name'] . '」さんの画面を見るのを終えました。' : '';
+            header('Location: admin.php');
+            exit;
+        }
+        return null;
+    }
+    return $real;
+}
+
+function view_as_target(): array
+{
+    $t = user_get((string)$_SESSION['view_as']);
+    $t['admin'] = false;
+    return $t;
+}
+
+function view_as_on(): bool { return !empty($GLOBALS['HPX_VIEWER']); }
+
+// 見ている間の書き込みを断る
+function view_as_guard(string $page): void
+{
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' || ($_SERVER['REQUEST_METHOD'] ?? '') === 'HEAD' || in_array($page, VIEW_AS_POST_OK, true)) return;
+    $msg = '見るだけの表示なので、保存・削除・送信はできません。';
+    if (($_SERVER['HTTP_SEC_FETCH_MODE'] ?? 'navigate') !== 'navigate') {   // 画面の中からの送信 (fetch) には JSON で返す
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok' => false, 'error' => $msg, 'msg' => $msg], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $_SESSION['view_as_msg'] = $msg;   // 帯 (view_as_bar) に出す
+    header('Location: ' . $page);
+    exit;
+}
+
+// 画面の上に出す帯「〇〇さんとして見ています (見るだけ)」と「見るのを終える」
+function view_as_bar(): string
+{
+    if (!view_as_on()) return '';
+    global $ME;
+    $msg = (string)($_SESSION['view_as_msg'] ?? '');
+    unset($_SESSION['view_as_msg']);
+    // メニューの帯も赤くして、下へ動かしても見ている最中と分かるようにする
+    return '<style>nav{background:#7f1d1d!important}</style><div style="margin:0 -16px;padding:8px 16px;background:#b71c1c;color:#fff;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:.95em">'
+        . '<span>👁 <b>' . h((string)($ME['name'] ?? '')) . '</b> さん (' . h((string)($ME['email'] ?? '')) . ') として見ています。<b>見るだけ</b>で、保存・削除はできません。</span>'
+        . '<a href="admin.php?view_end=1" style="margin-left:auto;background:#fff;color:#b71c1c;font-weight:bold;padding:4px 12px;border-radius:14px;text-decoration:none">見るのを終える</a>'
+        . ($msg !== '' ? '<span style="flex-basis:100%;background:#fff;color:#b71c1c;padding:2px 8px;border-radius:4px">⚠ ' . h($msg) . '</span>' : '') . '</div>';
 }
 
 // ====================================================================
@@ -986,7 +1066,7 @@ function wcal_with_inherit(string $dir): array
 // ログイン後に戻るページ(自分のページだけ許す)
 function auth_next(string $next): string
 {
-    return preg_match('/^(apiary|hive|memo|task|work|sensor|camera|team|account|admin|offline|plan)\.php(\?[^\s<>"]*)?$/', $next) ? $next : 'apiary.php';
+    return preg_match('/^(apiary|hive|memo|task|work|sensor|camera|team|account|admin|errors|offline|plan)\.php(\?[^\s<>"]*)?$/', $next) ? $next : 'apiary.php';
 }
 
 // 上部メニューの右端の設定マーク。押すとセンサ・チーム・アカウント・ログアウト・ユーザー管理(サーバー管理者だけ)が出る。蜂場ページとセンサページで共通
@@ -997,7 +1077,7 @@ function main_nav_html(string $active, int $over, int $due, bool $cam): string
     $items = ['apiary.php' => '蜂場', 'hive.php' => '巣箱', 'memo.php' => 'メモ', 'task.php' => 'タスク', 'work.php' => '記録'];
     if (trim((string)($GLOBALS['HPX_AI_KEY'] ?? '')) !== '') $items['ai_note.php'] = 'AI';   // config に Claude の API キーがあるときだけ (ai_note.php、中に「質問をする」kb.php)
     if ($cam) $items['camera.php'] = 'カメラ';   // HPX-CAM の写真が届いているときだけ
-    $o = '<nav>' . brand_nav_logo() . '<span class="nl">';   // メニューの文字 (スマホでは2段目に並ぶ)
+    $o = view_as_bar() . '<nav>' . brand_nav_logo() . '<span class="nl">';   // 管理者が「ユーザーとして見る」をしているときは上に帯   // メニューの文字 (スマホでは2段目に並ぶ)
     foreach ($items as $f => $lb) {
         $o .= '<a href="' . $f . '"' . ($active === $f || ($f === 'ai_note.php' && $active === 'kb.php') ? ' class="on"' : '') . '>' . h($lb)
             . ($f === 'task.php' && $over ? '<span class="badge" title="期限切れの タスク">' . $over . '</span>' : '')
@@ -1010,13 +1090,15 @@ function auth_nav_right(string $active): string
 {
     global $ME;
     $items = ['sensor.php' => 'センサ', 'team.php' => 'チーム', 'account.php' => 'マイアカウント', 'offline.php' => 'オフライン'];
-    $o = '<details class="setm r"><summary title="設定"' . (isset($items[$active]) || $active === 'admin.php' || $active === 'settings.php' ? ' class="on"' : '') . '>'
+    $o = '<details class="setm r"><summary title="設定"' . (isset($items[$active]) || in_array($active, ['admin.php', 'settings.php', 'errors.php'], true) ? ' class="on"' : '') . '>'
         . '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.6 7.6 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.3 7.3 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.6 7.6 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>'
         . '<span class="sr">設定</span></summary><div class="setmenu"><div class="who" title="' . h((string)($ME['email'] ?? '')) . '">' . h((string)($ME['name'] ?? '')) . '</div>';
     foreach ($items as $f => $lb) $o .= '<a href="' . $f . '"' . ($active === $f ? ' class="on"' : '') . '>' . h($lb) . '</a>';
+    if (view_as_on()) return $o . '<a href="admin.php?view_end=1">見るのを終える</a></div></details>';   // 管理者が「ユーザーとして見る」をしているとき
     $o .= '<a href="' . h($active !== '' ? $active : 'apiary.php') . '?logout=1">ログアウト</a>';
     if (!empty($ME['admin'])) $o .= '<a href="admin.php"' . ($active === 'admin.php' ? ' class="on"' : '') . '>ユーザー管理</a>';
     if (!empty($ME['admin'])) $o .= '<a href="settings.php"' . ($active === 'settings.php' ? ' class="on"' : '') . '>サーバーの設定</a>';
+    if (!empty($ME['admin'])) $o .= '<a href="errors.php"' . ($active === 'errors.php' ? ' class="on"' : '') . '>エラーの記録</a>';
     // 外を押したら閉じる
     return $o . '</div></details><script>document.addEventListener("click",function(e){document.querySelectorAll("details.setm[open]").forEach(function(d){if(!d.contains(e.target))d.open=false;});});</script>';
 }

@@ -6,7 +6,7 @@
 // ・写真・画像も見たものは控える
 // この端末の中だけの控えなので、ログアウトすると消す (js/hpx_offline.js)
 'use strict';
-const SW_VER = 'hpx-sw-1';
+const SW_VER = 'hpx-sw-2';   // 2026-12-09: X-HPX-NoSave のページ・写真は控えない
 const C_PAGES = 'hpx-pages';     // ページの控え
 const C_PHOTOS = 'hpx-photos';   // 写真の控え
 const C_STATIC = 'hpx-static';   // 画像・JS など
@@ -55,7 +55,8 @@ async function pageGet(req, crawl, ev) {
   }
   const net = fetch(req).then(async res => {
     // ログイン画面へ飛ばされたもの・エラー・HTML 以外は控えない
-    if (res.ok && !res.redirected && res.type === 'basic' && (res.headers.get('content-type') || '').includes('text/html')) {
+    // X-HPX-NoSave: サーバー管理者が「ユーザーとして見る」をしているときのページ (控えない)
+    if (res.ok && !res.redirected && res.type === 'basic' && !res.headers.get('X-HPX-NoSave') && (res.headers.get('content-type') || '').includes('text/html')) {
       try { await savePage(req.url, res.clone()); } catch (err) { /* 容量不足などは控えないだけ */ }
     }
     return res;
@@ -190,7 +191,7 @@ async function photoGet(req) {
   const hit = await c.match(req.url);
   if (hit) return hit;   // 写真は書き換えないので、控えがあればそれを使う
   const res = await fetch(req);
-  if (res.ok && !res.redirected && (res.headers.get('content-type') || '').startsWith('image/')) {
+  if (res.ok && !res.redirected && !res.headers.get('X-HPX-NoSave') && (res.headers.get('content-type') || '').startsWith('image/')) {
     try {
       await c.put(req.url, res.clone());
       const keys = await c.keys();
