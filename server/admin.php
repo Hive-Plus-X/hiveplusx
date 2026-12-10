@@ -174,10 +174,15 @@ echo '<style>table.ulist td{vertical-align:top}table.ulist .nw{white-space:nowra
     . '.ops .opb:hover{background:#eef3f8}.ops .opb.view{border-color:#1565c0;color:#1565c0}.ops .opb.stop{border-color:#e0b4b4;color:#c62828;margin-top:6px}.ops .opb.stop:hover{background:#fff7f7}'
     . '.ops summary.opb{list-style:none}.ops summary.opb::-webkit-details-marker{display:none}'
     . '.opm{margin:0;min-width:8.5em}.opm>summary.opb{display:block;list-style:none;padding:4px 10px;border:1px solid #9aa3ad;border-radius:6px;background:#fff;color:#234;font-size:.85em;cursor:pointer;text-align:center;white-space:nowrap}'
-    . '.opm>summary.opb::-webkit-details-marker{display:none}.opm[open]>summary.opb{background:#eef3f8}.opm>.ops{margin-top:6px;padding:6px;border:1px solid #ccd;border-radius:6px;background:#fafbfc}</style>'
+    . '.opm>summary.opb::-webkit-details-marker{display:none}.opm[open]>summary.opb{background:#eef3f8}.opm>.ops{margin-top:6px;padding:6px;border:1px solid #ccd;border-radius:6px;background:#fafbfc}'
+    // スマホ (幅600px以下) は「アカウント」と「操作」の2列にまとめる (2026-12-10 TARO 案A、センサページと同じ作り)
+    //   .pc = パソコンだけの列、.mo = スマホだけで出す中身 (アカウントの列に入れる)。パソコンは今のまま
+    . '.ulist .mo{display:none}@media(max-width:600px){table.ulist .pc{display:none}table.ulist .mo{display:block}table.ulist span.mo{display:inline}table.ulist td,table.ulist th{padding:7px 7px}'
+    . 'table.ulist .mo .r1{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:5px 0 2px}table.ulist .mo .r1 select{padding:3px 6px;font-size:.9em}'
+    . 'table.ulist .mo .r2{font-size:.8em;color:#666;line-height:1.5}table.ulist .mo .r2 span{white-space:nowrap}table.ulist .mo .r2 span+span::before{content:"・";color:#aaa}table.ulist td.op{width:1%}.opm,.ops{min-width:7.5em}}</style>'
     // 「操作 ▾」は1つだけ開く。外を押したら閉じる
     . '<script>document.addEventListener("click",function(e){document.querySelectorAll("details.opm[open]").forEach(function(d){if(!d.contains(e.target))d.open=false;});});</script>';
-echo '<h2>アカウント (' . count($users) . ')</h2><div class="wrap"><table class="ulist"><tr><th>表示名・メールアドレス</th><th>権限</th><th>状態</th>' . ($payOn ? '<th>有料プラン</th>' : '') . '<th>データ利用の同意</th><th>HPX-Core</th><th>最終ログイン</th><th>操作</th></tr>';
+echo '<h2>アカウント (' . count($users) . ')</h2><div class="wrap"><table class="ulist"><tr><th><span class="pc">表示名・メールアドレス</span><span class="mo">アカウント</span></th><th class="pc">権限</th><th class="pc">状態</th>' . ($payOn ? '<th class="pc">有料プラン</th>' : '') . '<th class="pc">データ利用の同意</th><th class="pc">HPX-Core</th><th class="pc">最終ログイン</th><th>操作</th></tr>';
 foreach ($users as $uid => $u) {
     $uid = (string)$uid;
     $st = (string)($u['status'] ?? '');
@@ -207,16 +212,23 @@ foreach ($users as $uid => $u) {
             . '<option value="general"' . (!$isAdm ? ' selected' : '') . '>一般アカウント</option></select></form>';
     }
     $ll = (int)($u['last_login'] ?? 0);
+    $stH = $stText[$st] ?? h($st);
+    $cons = is_demo($u) ? '' : (consent_given($u) ? '同意 ' . h(date('Y-m-d', (int)$u['consent'])) : '同意まだ');
+    // スマホだけ: 状態・権限を1行、同意・HPX-Core・最終ログインを小さく1行 (パソコンでは別の列)
+    $mo = '<div class="mo"><div class="r1">' . $stH . ' ' . $role . '</div>'
+        . '<div class="r2">' . ($cons !== '' ? '<span>' . $cons . '</span>' : '') . '<span>HPX-Core ' . $hubs . '台</span>'
+        . '<span>最終ログイン ' . ($ll ? h(date('Y-m-d H:i', $ll)) : '-') . '</span></div>'
+        . ($payOn ? '<div class="r2">有料プラン: ' . admin_pay_cell($uid, ['id' => $uid] + $u) . '</div>' : '') . '</div>';
     echo '<tr><td><b>' . h((string)($u['name'] ?? '')) . '</b>' . ($uid === $UID ? ' <span class="muted">(自分)</span>' : '')
-        . '<div class="em">' . h((string)($u['email'] ?? '')) . '</div>'
+        . '<div class="em">' . h((string)($u['email'] ?? '')) . '</div>' . $mo
         . '<details class="rn"><summary class="muted">名前を変更</summary><form method="post">' . csrf_field() . '<input type="hidden" name="uid" value="' . h($uid) . '"><input type="hidden" name="act" value="name_set">'
         . '<input type="text" name="name" maxlength="40" required value="' . h((string)($u['name'] ?? '')) . '"> <button type="submit">保存</button></form></details></td>'
-        . '<td class="nw">' . $role . '</td><td class="nw">' . ($stText[$st] ?? h($st)) . '</td>'
-        . ($payOn ? '<td>' . admin_pay_cell($uid, ['id' => $uid] + $u) . '</td>' : '')
-        . '<td class="nw">' . (is_demo($u) ? '<span class="muted">-</span>' : (consent_given($u) ? '<span class="ok">同意</span><br><span class="muted">' . h(date('Y-m-d', (int)$u['consent'])) . '</span>' : '<span class="muted">まだ</span>')) . '</td>'
-        . '<td class="n">' . $hubs . ' 台</td>'
-        . '<td class="nw">' . ($ll ? h(date('Y-m-d', $ll)) . '<br><span class="muted">' . h(date('H:i', $ll)) . '</span>' : '<span class="muted">-</span>') . '</td>'
-        . '<td>' . ($ops !== '' ? '<details class="opm"><summary class="opb">操作 ▾</summary><div class="ops">' . $ops . '</div></details>' : '') . '</td></tr>';   // 押すとボタンが出る (2026-12-09 TARO B案)
+        . '<td class="nw pc">' . $role . '</td><td class="nw pc">' . $stH . '</td>'
+        . ($payOn ? '<td class="pc">' . admin_pay_cell($uid, ['id' => $uid] + $u) . '</td>' : '')
+        . '<td class="nw pc">' . (is_demo($u) ? '<span class="muted">-</span>' : (consent_given($u) ? '<span class="ok">同意</span><br><span class="muted">' . h(date('Y-m-d', (int)$u['consent'])) . '</span>' : '<span class="muted">まだ</span>')) . '</td>'
+        . '<td class="n pc">' . $hubs . ' 台</td>'
+        . '<td class="nw pc">' . ($ll ? h(date('Y-m-d', $ll)) . '<br><span class="muted">' . h(date('H:i', $ll)) . '</span>' : '<span class="muted">-</span>') . '</td>'
+        . '<td class="op">' . ($ops !== '' ? '<details class="opm"><summary class="opb">操作 ▾</summary><div class="ops">' . $ops . '</div></details>' : '') . '</td></tr>';   // 押すとボタンが出る (2026-12-09 TARO B案)
 }
 echo '</table></div>';
 if ($payOn) echo '<p class="muted">有料プラン: サーバー管理者とデモ用アカウントはいつも支払いなしです。「支払いなし」にチェックを入れた人も支払わずに使えます (今までの利用者や協力者など)。</p>';
