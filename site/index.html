@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <script>document.documentElement.classList.add("js");</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hive Plus X</title>
-<meta name="description" content="Hive Plus X は、養蜂のためのオープンソースIoTプロジェクトです。巣箱の重量・温湿度の計測と養蜂管理アプリを、自作できる機器と小さなサーバーで実現します。">
+<title>Hive Plus X | 養蜂アプリとIoT巣箱を自分で作るスマート養蜂</title>
+<meta name="description" content="Hive Plus X は、養蜂アプリとIoT巣箱を自分で作る、オープンソースのスマート養蜂プロジェクトです。巣箱の重量・温湿度をセンサーで記録し、カメラと養蜂管理アプリで離れた蜂場を見守ります。">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -48,7 +48,8 @@
   .hero .logo { width:min(380px, 70vw); height:auto; }
   .logo-dark { display:none; }
   @media (prefers-color-scheme: dark) { .logo-light { display:none; } .logo-dark { display:inline; } }
-  .hero h1 { font-size:clamp(22px, 4vw, 32px); margin-top:28px; letter-spacing:.02em; }
+  .hero h1 { font-size:clamp(22px, 4vw, 32px); margin-top:28px; letter-spacing:.02em; line-height:1.5; }
+  .hero h1 .nb, .hero p .nb { display:inline-block; }
   .hero p { color:var(--sub); margin:14px auto 0; max-width:720px; }
   .entry { display:flex; justify-content:center; gap:12px; margin-top:36px; flex-wrap:wrap; }
   .btn {
@@ -189,8 +190,8 @@
   <div class="hero wrap">
     <img class="logo logo-light" src="img/hivex_main.svg" alt="Hive Plus X">
     <img class="logo logo-dark" src="img/hivex_reverse.svg" alt="">
-    <h1>養蜂のための、オープンソースIoT</h1>
-    <p>巣箱の様子を記録し、離れた場所から見守る。<br>機器も、サーバーも、管理アプリも、自分好みに作り上げるために。</p>
+    <h1><span class="nb">養蜂アプリとIoT巣箱を</span><span class="nb">自分で作る</span><span class="nb">オープンコードプロジェクト</span></h1>
+    <p>巣箱の様子を記録し、離れた場所から見守る。<br><span class="nb">アプリも、センサーも、カメラも、</span><span class="nb">サーバーも、自分好みに作り上げるために。</span></p>
     <div class="entry">
       <a class="btn primary" href="https://hiveplusx.com/hpx/login.php?demo=1"><span class="hex"></span>アプリを試す</a>
       <a class="btn ghost" href="devices.html">機器をつくる</a>
