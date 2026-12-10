@@ -40,7 +40,11 @@ function page_head(string $title, bool $refresh = false): void
         . 'h1{font-size:1.3em}h2{font-size:1.15em;margin-top:1.8em;border-bottom:2px solid #ccd;padding-bottom:4px}'
         . 'table{border-collapse:collapse;width:100%;background:#fff;font-size:.92em}'
         . 'th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#eef0f2}'
-        . 'td.n{text-align:right;white-space:nowrap}'
+        . 'td.n{text-align:right;white-space:nowrap}td.nm{white-space:nowrap}'
+        // センサの表はスマホ (幅600px以下) では3列にまとめる (2026-12-10 TARO 案A): 「名前/巣箱」「値/値」「電池/記録」。
+        //   .pc = パソコンだけの列、.mo = スマホだけで出す中身 (まとめた列に入れる)、.pv = スマホで大きくする主な値
+        . '.mo{display:none}@media(max-width:600px){table.mt .pc{display:none}table.mt .mo{display:inline}table.mt td.nm{white-space:normal}table.mt td.n{width:1%}table.mt th{white-space:nowrap}'
+        . 'table.mt .pv{font-size:1.12em;font-weight:bold}table.mt td,table.mt th{padding:6px 7px}table.mt .mo .muted{font-size:.85em}}'
         . '.ok{color:#11734b;font-weight:bold}.ng{color:#c62828;font-weight:bold}.warn{color:#b26a00;font-weight:bold}'
         . '.muted{color:#777;font-size:.9em}.card{background:#fff;border:1px solid #ddd;border-radius:6px;padding:10px 12px;margin:8px 0}'
         . '.wrap{overflow-x:auto}input,button,select{font-size:1em;padding:6px 10px}'
@@ -789,8 +793,17 @@ foreach ((is_array($siteJson['hives'] ?? null) ? $siteJson['hives'] : []) as $hi
 }
 $whereTd = function (string $mac) use ($where, $hubId): string {
     $w = $where[$hubId . '/' . $mac] ?? null;
-    return '<td>' . ($w ? '<a href="' . h($w[1]) . '">' . h($w[0]) . '</a>' : '<span class="muted">-</span>') . '</td>';
+    return '<td class="pc">' . ($w ? '<a href="' . h($w[1]) . '">' . h($w[0]) . '</a>' : '<span class="muted">-</span>') . '</td>';
 };
+// スマホで名前の下に出す紐づけ先 (巣箱・蜂場)
+$whereMo = function (string $mac) use ($where, $hubId): string {
+    $w = $where[$hubId . '/' . $mac] ?? null;
+    return $w ? '<span class="mo"><br><a href="' . h($w[1]) . '">' . h($w[0]) . '</a></span>' : '';
+};
+// スマホで電池の下に出す「何分前」と受信できていない印
+$agoMo = fn(int $le, int $now, string $bad = ''): string => '<span class="mo"><br><span class="muted">' . h($le ? ago_text($le, $now) : '-') . '</span>'
+    . ($bad !== '' ? '<br>' . $bad : '') . '</span>';
+$mh = fn(string $pc, string $mo): string => '<th>' . $pc . '<span class="mo"> / ' . $mo . '</span></th>';   // スマホでは「名前 / 巣箱」のように見出しをまとめる
 $lastRx = (int)($st['last_rx'] ?? 0);
 $rxOk = $lastRx > 0 && $now - $lastRx < (int)notify_v($UID, 'HPX_HUB_MISSING_S');   // お知らせの設定と同じ値で判定
 $vbat = isset($st['vbat']) && is_numeric($st['vbat']) && (float)$st['vbat'] > 0 ? number_format((float)$st['vbat'], 2) . ' V' : '';
@@ -949,7 +962,7 @@ $tS = []; $hS = [];
 if (!$byKind['th']) {
     echo '<p class="muted">温湿度計の記録はまだありません。</p>';
 } else {
-    echo '<div class="wrap"><table><tr><th>名前</th><th>巣箱</th><th>温度</th><th>湿度</th><th>電池</th><th>最後の記録</th></tr>';
+    echo '<div class="wrap"><table class="mt"><tr>' . $mh('名前', '巣箱') . '<th class="pc">巣箱</th>' . $mh('温度', '湿度') . '<th class="pc">湿度</th>' . $mh('電池', '記録') . '<th class="pc">最後の記録</th></tr>';
     $i = 0;
     $thForms = '';
     $ft = $range($per['pt']);
@@ -960,15 +973,19 @@ if (!$byKind['th']) {
         $last = $rows ? $rows[count($rows) - 1] : null;
         $color = D_COLORS[$i++ % count(D_COLORS)];
         $le = (int)($s['last_epoch'] ?? 0);
-        echo '<tr><td style="white-space:nowrap"><span style="color:' . $color . '">■</span> ' . h($nm) . '</td>'
+        $humT = h($last && $last[2] !== null ? number_format($last[2], 1) . ' %' : '-');
+        $thBad = $le > 0 && $now - $le >= D_TH_MISSING_S ? '<span class="ng">受信できていません</span>' : '';
+        echo '<tr><td class="nm"><span style="color:' . $color . '">■</span> ' . h($nm) . $whereMo((string)$mac) . '</td>'
             . $whereTd((string)$mac)
-            . '<td class="n">' . h($last ? number_format($last[1], 1) . ' ℃' : '-')
-            . ($last && ($last[5] ?? null) !== null ? '<br><small class="muted">本体温度 ' . h(number_format($last[5], 1)) . ' ℃</small>' : '') . '</td>'
-            . '<td class="n">' . h($last && $last[2] !== null ? number_format($last[2], 1) . ' %' : '-') . '</td>'
+            . '<td class="n"><span class="pv">' . h($last ? number_format($last[1], 1) . ' ℃' : '-') . '</span>'
+            . '<span class="mo"><br>' . $humT . '</span>'
+            . ($last && ($last[5] ?? null) !== null ? '<br><small class="muted">本体<span class="pc">温度</span> ' . h(number_format($last[5], 1)) . ' ℃</small>' : '') . '</td>'
+            . '<td class="n pc">' . $humT . '</td>'
             . '<td class="n">' . $battBtn((string)$mac, $last && $last[3] !== null ? h((int)$last[3] . ' %') . ($last[3] <= 20 ? ' <span class="warn">交換</span>' : '')
-                : ($last && ($last[4] ?? null) !== null ? h(number_format($last[4], 2) . ' V') . ($last[4] < (float)$GLOBALS['HPX_TH_BATT_V'] ? ' <span class="warn">交換</span>' : '') : '-')) . '</td>'
-            . '<td>' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-')
-            . ($le > 0 && $now - $le >= D_TH_MISSING_S ? '<br><span class="ng">受信できていません</span>' : '') . '</td></tr>';
+                : ($last && ($last[4] ?? null) !== null ? h(number_format($last[4], 2) . ' V') . ($last[4] < (float)$GLOBALS['HPX_TH_BATT_V'] ? ' <span class="warn">交換</span>' : '') : '-'))
+            . $agoMo($le, $now, $thBad) . '</td>'
+            . '<td class="pc">' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-')
+            . ($thBad !== '' ? '<br>' . $thBad : '') . '</td></tr>';
         $tp = []; $hp = [];
         foreach ($rows as $r) {
             if ($r[0] >= $ft) $tp[] = [$r[0], $r[1]];
@@ -1002,7 +1019,7 @@ $cal = cal_load($dir);
 if (!$byKind['w']) {
     echo '<p class="muted">重量センサの記録はまだありません。</p>';
 } else {
-    echo '<div class="wrap"><table><tr><th>名前</th><th>巣箱</th><th>重さ</th><th>24時間</th><th>電池</th><th>最後の記録</th></tr>';
+    echo '<div class="wrap"><table class="mt"><tr>' . $mh('名前', '巣箱') . '<th class="pc">巣箱</th>' . $mh('重さ', '24時間') . '<th class="pc">24時間</th>' . $mh('電池', '記録') . '<th class="pc">最後の記録</th></tr>';
     $i = 0;
     $calForms = '';
     $fw = $range($per['pw']);
@@ -1033,15 +1050,19 @@ if (!$byKind['w']) {
             $note = '<br><span class="warn">そろそろ交換</span>';
         }
         $seen = max($le, $failEp);
-        echo '<tr><td style="white-space:nowrap"><span style="color:' . $color . '">■</span> ' . h($nm) . $note . '</td>'
+        $diffT = $diff === null ? '-' : '<span class="' . ($diff >= 0 ? 'ok' : 'warn') . '">' . h(($diff >= 0 ? '+' : '') . number_format($diff, 2)) . ' kg</span>';
+        $wBad = $seen > 0 && $now - $seen >= D_W_MISSING_S ? '<span class="ng">受信できていません</span>' : '';
+        echo '<tr><td class="nm"><span style="color:' . $color . '">■</span> ' . h($nm) . $note . $whereMo((string)$mac) . '</td>'
             . $whereTd((string)$mac)
-            . '<td class="n">' . ($last ? ($calOk ? '<b>' . h(kg_text($kg)) . '</b>' : '<span class="warn">較正前</span>')
-                . ($isBm ? '<br><span class="muted">BroodMinder</span>' : '') : '-') . '</td>'
-            . '<td class="n">' . ($diff === null ? '-' : '<span class="' . ($diff >= 0 ? 'ok' : 'warn') . '">' . h(($diff >= 0 ? '+' : '') . number_format($diff, 2)) . ' kg</span>') . '</td>'
+            . '<td class="n">' . ($last ? ($calOk ? '<b class="pv">' . h(kg_text($kg)) . '</b>' : '<span class="warn">較正前</span>') : '-')
+                . '<span class="mo"><br>' . $diffT . '</span>'
+                . ($last && $isBm ? '<br><span class="muted">BroodMinder</span>' : '') . '</td>'
+            . '<td class="n pc">' . $diffT . '</td>'
             . '<td class="n">' . $battBtn((string)$mac, h($last && $last[4] !== null ? number_format($last[4], 2) . ' V'
-                : ($last && ($last[5] ?? null) !== null ? (int)$last[5] . ' %' : '-'))) . '</td>'   // BroodMinder は電池% (電圧は届かない)
-            . '<td>' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-')
-            . ($seen > 0 && $now - $seen >= D_W_MISSING_S ? '<br><span class="ng">受信できていません</span>' : '') . '</td></tr>';
+                : ($last && ($last[5] ?? null) !== null ? (int)$last[5] . ' %' : '-')))   // BroodMinder は電池% (電圧は届かない)
+            . $agoMo($le, $now, $wBad) . '</td>'
+            . '<td class="pc">' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-')
+            . ($wBad !== '' ? '<br>' . $wBad : '') . '</td></tr>';
 
         // 較正の入力(表の下にまとめて出す)
         $hid = '<input type="hidden" name="csrf" value="' . h($csrf) . '"><input type="hidden" name="hub" value="' . h($hubId) . '">'
@@ -1087,17 +1108,19 @@ if (!$byKind['fa']) {
     echo '<p class="muted">電柵アラート (HPX-F) の記録はまだありません。</p>';
 } else {
     $nodeLimit = (int)($HPX_ALERT_MISSING_S ?? 3600);
-    echo '<div class="wrap"><table><tr><th>名前</th><th>蜂場</th><th>状態</th><th>電圧低下の回数(通算)</th><th>電池</th><th>最後の記録</th></tr>';
+    echo '<div class="wrap"><table class="mt"><tr>' . $mh('名前', '蜂場') . '<th class="pc">蜂場</th>' . $mh('状態', '低下の回数') . '<th class="pc">電圧低下の回数(通算)</th>' . $mh('電池', '記録') . '<th class="pc">最後の記録</th></tr>';
     foreach ($byKind['fa'] as $mac => $s) {
         $le = (int)($s['last_epoch'] ?? 0);
-        echo '<tr><td>' . h((string)(($s['name'] ?? '') !== '' ? $s['name'] : $mac)) . '</td>'
+        $evT = h((string)($s['fence_events'] ?? '-'));
+        echo '<tr><td class="nm">' . h((string)(($s['name'] ?? '') !== '' ? $s['name'] : $mac)) . $whereMo((string)$mac) . '</td>'
             . $whereTd((string)$mac)
             . '<td>' . (isset($s['fence_state']) ? state_html((int)$s['fence_state']) : '-')
+            . '<span class="mo"><br><span class="muted">低下 ' . $evT . ' 回</span></span>'
             . ($le > 0 && $now - $le >= $nodeLimit ? '<br><span class="ng">受信できていません</span>' : '') . '</td>'
-            . '<td class="n">' . h((string)($s['fence_events'] ?? '-')) . '</td>'
+            . '<td class="n pc">' . $evT . '</td>'
             . '<td class="n">' . $battBtn((string)$mac, isset($s['fence_bv']) ? h(number_format((float)$s['fence_bv'], 2) . ' V')
-                . (!empty($s['batt_notified']) ? ' <span class="warn">交換</span>' : '') : '-') . '</td>'
-            . '<td>' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-') . '</td></tr>';
+                . (!empty($s['batt_notified']) ? ' <span class="warn">交換</span>' : '') : '-') . $agoMo($le, $now) . '</td>'
+            . '<td class="pc">' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-') . '</td></tr>';
     }
     echo '</table></div>';
     $ev = fence_events(array_values(array_filter($data['fa'], fn($r) => $r[0] >= $now - D_FENCE_DAYS * 86400)));
@@ -1125,20 +1148,25 @@ if ($myCams) {
     uasort($myCams, fn($a, $b) => strcmp(cam_name($a, ''), cam_name($b, '')));
     echo '<h2 id="camera">カメラ (HPX-CAM)</h2>'
         . '<p class="muted">カメラはどの HPX-Core を選んでいても、すべて出します。写真はメニューの「カメラ」で見られます。</p>'
-        . '<div class="wrap"><table><tr><th>名前</th><th>蜂場</th><th>つなぎ方</th><th>ケースの温度</th><th>電池</th><th>最後の記録</th></tr>';
+        . '<div class="wrap"><table class="mt"><tr>' . $mh('名前', '蜂場') . '<th class="pc">蜂場</th>' . $mh('つなぎ方', '温度') . '<th class="pc">ケースの温度</th>' . $mh('電池', '記録') . '<th class="pc">最後の記録</th></tr>';
     foreach ($myCams as $cid => $c) {
         $aid = (string)($c['apiary'] ?? '');
         $via = (string)($c['via'] ?? '');
         $le = (int)($c['last'] ?? 0);
         $late = cam_late($c, $now);
-        echo '<tr><td>' . h(cam_name($c, (string)$cid)) . '</td>'
-            . '<td>' . (isset($siteAp[$aid]) ? '<a href="' . h('apiary.php?' . http_build_query(['a' => $aid]) . '#a-' . $aid) . '">' . h((string)($siteAp[$aid]['name'] ?? '')) . '</a>' : '<span class="muted">-</span>') . '</td>'
+        $apL = isset($siteAp[$aid]) ? '<a href="' . h('apiary.php?' . http_build_query(['a' => $aid]) . '#a-' . $aid) . '">' . h((string)($siteAp[$aid]['name'] ?? '')) . '</a>' : '';
+        $tcT = isset($c['tc']) ? h(number_format((float)$c['tc'], 1) . ' ℃') . (!empty($c['hotq']) ? '<br><span class="ng">熱くなっています</span>' : '') : '-';
+        $camBad = $late > 0 ? '<span class="ng">届いていません</span>' : '';
+        echo '<tr><td class="nm">' . h(cam_name($c, (string)$cid)) . ($apL !== '' ? '<span class="mo"><br>' . $apL . '</span>' : '') . '</td>'
+            . '<td class="pc">' . ($apL !== '' ? $apL : '<span class="muted">-</span>') . '</td>'
             . '<td>' . ($via !== '' ? h((isset($hubs[$via]) ? $hubs[$via]['name'] : $via)) . ' 経由' : 'Wi-Fi (直接)')
-                . (isset($c['rssi']) && $via === '' ? '<br>' . rssi_text((int)$c['rssi']) : '') . '</td>'
-            . '<td class="n">' . (isset($c['tc']) ? h(number_format((float)$c['tc'], 1) . ' ℃') . (!empty($c['hotq']) ? '<br><span class="ng">熱くなっています</span>' : '') : '-') . '</td>'
-            . '<td class="n">' . $battBtn('cam:' . $cid, isset($c['bv']) && (float)$c['bv'] > 0 ? h(number_format((float)$c['bv'], 2) . ' V') . ((float)$c['bv'] < (float)($GLOBALS['HPX_CAM_BATT_V'] ?? 4.2) ? ' <span class="warn">交換</span>' : '') : '-') . '</td>'
-            . '<td>' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-')
-            . ($late > 0 ? '<br><span class="ng">届いていません</span>' : '') . '</td></tr>';
+                . (isset($c['rssi']) && $via === '' ? '<br>' . rssi_text((int)$c['rssi']) : '')
+                . (isset($c['tc']) ? '<span class="mo"><br>ケース ' . $tcT . '</span>' : '') . '</td>'
+            . '<td class="n pc">' . $tcT . '</td>'
+            . '<td class="n">' . $battBtn('cam:' . $cid, isset($c['bv']) && (float)$c['bv'] > 0 ? h(number_format((float)$c['bv'], 2) . ' V') . ((float)$c['bv'] < (float)($GLOBALS['HPX_CAM_BATT_V'] ?? 4.2) ? ' <span class="warn">交換</span>' : '') : '-')
+            . $agoMo($le, $now, $camBad) . '</td>'
+            . '<td class="pc">' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-')
+            . ($camBad !== '' ? '<br>' . $camBad : '') . '</td></tr>';
     }
     echo '</table></div>';
 }
