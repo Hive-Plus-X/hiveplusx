@@ -43,10 +43,7 @@ page_head('サーバーの設定', 'settings.php');
 echo flash_html();
 echo '<style>.st-row{border-top:1px solid #eee;padding:8px 0}.st-row:first-of-type{border-top:0}.st-ch{display:inline-block;font-size:.8em;background:#F2A900;color:#1F2328;border-radius:10px;padding:0 8px;margin-left:6px}'
     . '.st-in input[type=text],.st-in input[type=number],.st-in select,.st-in textarea{max-width:100%}.st-in input[type=text]{width:28em}.st-in textarea{width:100%;min-height:5em}'
-    . '.st-toc a{display:inline-block;margin:2px 10px 2px 0}details.stg{margin:0}details.stg>summary{cursor:pointer;list-style:none;border-bottom:2px solid #ccd;margin-top:1.2em}details.stg>summary::-webkit-details-marker{display:none}details.stg>summary h2{display:inline;border:0;margin:0;padding:0}details.stg>summary::before{content:"▶";display:inline-block;width:1.2em;color:#567;font-size:.9em}details.stg[open]>summary::before{content:"▼"}.st-cf{font-size:.85em;color:#777}</style>';
-echo '<div class="card"><p class="st-toc">';
-foreach ($GROUPS as $g => $gl) echo '<a href="#g_' . $g . '">' . h($gl) . '</a>';
-echo '</p></div>';
+    . 'details.stg{margin:0}details.stg>summary{cursor:pointer;list-style:none;border-bottom:2px solid #ccd;margin-top:1.2em}details.stg>summary::-webkit-details-marker{display:none}details.stg>summary h2{display:inline;border:0;margin:0;padding:0}details.stg>summary::before{content:"▶";display:inline-block;width:1.2em;color:#567;font-size:.9em}details.stg[open]>summary::before{content:"▼"}.st-cf{font-size:.85em;color:#777}</style>';
 
 foreach ($GROUPS as $g => $gl) {
     $items = array_filter($DEFS, fn($d) => $d['g'] === $g);
@@ -72,7 +69,7 @@ foreach ($GROUPS as $g => $gl) {
     }
     echo '</div></details>';
 }
-// 欄はたたんでおき、押すと開く (2026-12-07 TARO 要望)。上の目次・保存のあとの #g_… では、その欄を開く
+// 欄はたたんでおき、押すと開く (2026-12-07 TARO 要望)。保存のあとの #g_… では (上の目次は 2026-12-10 TARO 要望で削除)、その欄を開く
 echo '<script>(function(){function op(){var h=location.hash.slice(1);if(!h)return;var e=document.getElementById(h);var d=e&&(e.tagName==="DETAILS"?e:e.closest("details.stg"));if(d){d.open=true;e.scrollIntoView();}}'
     . 'window.addEventListener("hashchange",op);op();})();</script>';
 echo '</body></html>';
