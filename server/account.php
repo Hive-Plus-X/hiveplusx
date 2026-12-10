@@ -114,19 +114,10 @@ $acct = account_load($UID);
 $hubCount = count(glob(account_hubs_dir($UID) . '/*/state.json') ?: []);
 page_head('マイアカウント', 'account.php');
 echo flash_html();
-// ブロックはたたんでおき、見出しを押すと開く (2026-12-08 TARO 要望、サーバーの設定 settings.php と同じ見た目・動き)
-$toc = ['acct' => 'アカウント'];
-if (pay_on()) $toc['plan'] = '有料プラン';
-$toc += ['email' => 'メールアドレスの変更', 'pw' => 'パスワードの変更', 'notify' => '通知メールの送り先', 'mail' => 'お知らせメールのオン/オフ'];
-if (push_on() && !is_demo($ME) && push_vapid()) $toc['push'] = 'プッシュ通知で受け取る';
-if (line_on()) $toc['line'] = 'LINE でお知らせを受け取る';
-$toc += ['token' => 'HPX-Core・HPX-CAM の初期設定', 'consent' => 'データの利用について', 'export' => 'データ一括ダウンロード', 'backup' => 'バックアップと復元'];
-echo '<style>.st-toc a{display:inline-block;margin:2px 10px 2px 0}details.stg{margin:0}details.stg>summary{cursor:pointer;list-style:none;border-bottom:2px solid #ccd;margin-top:1.2em}'
+// ブロックはたたんでおき、見出しを押すと開く (2026-12-08 TARO 要望、サーバーの設定 settings.php と同じ見た目・動き)。上の目次は 2026-12-10 TARO 要望で削除
+echo '<style>details.stg{margin:0}details.stg>summary{cursor:pointer;list-style:none;border-bottom:2px solid #ccd;margin-top:1.2em}'
     . 'details.stg>summary::-webkit-details-marker{display:none}details.stg>summary h2{display:inline;border:0;margin:0;padding:0}'
     . 'details.stg>summary::before{content:"▶";display:inline-block;width:1.2em;color:#567;font-size:.9em}details.stg[open]>summary::before{content:"▼"}</style>';
-echo '<div class="card"><p class="st-toc">';
-foreach ($toc as $id => $label) echo '<a href="#' . $id . '">' . h($label) . '</a>';
-echo '</p></div>';
 
 echo '<details class="stg" id="acct"><summary><h2>アカウント</h2></summary><div class="card form"><dl class="info"><dt>メールアドレス</dt><dd>' . h((string)$ME['email']) . ' <span class="muted">(ログインに使います)</span></dd>'
     . '<dt>権限</dt><dd>' . (!empty($ME['admin']) ? 'サーバー管理者' : '一般') . '</dd></dl>'
@@ -357,7 +348,7 @@ echo '<script>document.querySelectorAll("form").forEach(function(f){'
     . 'l.appendChild(c);l.appendChild(document.createTextNode(" パスワードを表示"));p.appendChild(l);'
     . 'var b=f.querySelector("button[type=submit],button:not([type])");var at=b&&b.closest("p")&&b.closest("p").parentNode===f?b.closest("p"):b;'
     . 'if(at&&at.parentNode)at.parentNode.insertBefore(p,at);else f.appendChild(p);});</script>';
-// 目次・保存のあとの #… では、そのブロックを開く (settings.php と同じ)
+// 保存のあとの #… では、そのブロックを開く (settings.php と同じ)
 echo '<script>(function(){function op(){var h=location.hash.slice(1);if(!h)return;var e=document.getElementById(h);var d=e&&(e.tagName==="DETAILS"?e:e.closest("details.stg"));if(d){d.open=true;e.scrollIntoView();}}'
     . 'window.addEventListener("hashchange",op);op();})();</script>';
 echo '</body></html>';
