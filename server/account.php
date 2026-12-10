@@ -296,6 +296,26 @@ echo '<details class="stg" id="consent"><summary><h2>データの利用につい
         : '<p class="warn">まだ同意していません。</p><form method="post">' . csrf_field() . '<input type="hidden" name="act" value="consent_save">'
           . '<p>' . consent_field() . '</p><button type="submit">同意する</button></form>')
     . '</div></details>';
+// データ一括ダウンロードの「HPX-CAM の写真も入れる」と期間 (2026-12-10 TARO)。自分のカメラが無ければ出さない。
+//   期間ごとに枚数と大きさの目安を出す (すべて は直近30日から見積もり)。1GB を超える分は入らないことも書く
+function export_cam_field(): string
+{
+    global $UID;
+    $est = cam_export_estimate($UID, time());
+    if (!$est) return '';
+    $mb = function (int $b): string {
+        if ($b <= 0) return '0MB';
+        return $b >= 1073741824 ? number_format($b / 1073741824, 1) . 'GB' : max(1, (int)round($b / 1048576)) . 'MB';
+    };
+    $o = '<p><label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" name="cam_photos" value="1"> HPX-CAM の写真も入れる</label><br>'
+        . '期間: <select name="cam_days" aria-label="HPX-CAM の写真の期間">';
+    foreach (CAM_EXPORT_PERIODS as $d => $lb) {
+        [$n, $b] = $est[$d] ?? [0, 0];
+        $o .= '<option value="' . $d . '"' . ($d === CAM_EXPORT_DEFAULT ? ' selected' : '') . '>' . h($lb) . ' (' . ($d === 0 ? '約 ' : '') . number_format($n) . ' 枚・約 ' . $mb($b) . ')</option>';
+    }
+    return $o . '</select><br><span class="muted">※カメラの写真はとても大きくなります。1回に入れられるのは 1GB までで、超えたときは古い日の分が入りません。'
+        . '新しい日から入れます。</span></p>';
+}
 echo '<details class="stg" id="export"><summary><h2>データ一括ダウンロード</h2></summary><div class="card form">'
     . '<p class="muted">蜂場・巣箱・メモ・タスク・作業記録・センサの記録・HPX-Core とカメラの電圧の記録を、CSV (ZIP) か Excel ファイルで保存します。手元への保管や、ほかのソフトへの移行に使えます。</p>'
     . '<form method="post" action="export.php">' . csrf_field()
@@ -306,6 +326,7 @@ echo '<details class="stg" id="export"><summary><h2>データ一括ダウンロ�
     . '<label style="display:inline-flex;align-items:center;gap:4px"><input type="radio" name="format" value="xlsx"> Excel</label><br>'
     . '<span class="muted">※Excel は1つのファイルにまとめ、CSV 1つ分を1枚のシートにします。写真も入れるときは、Excel ファイルと写真を ZIP にまとめます。</span></p>'
     . '<p><label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" name="photos" value="1"> 写真も入れる (蜂場とメモの写真。ファイルが大きくなります)</label></p>'
+    . export_cam_field()
     . '<p><button type="submit">データ一括ダウンロード</button></p></form></div></details>';
 
 // バックアップと復元(backup.php)

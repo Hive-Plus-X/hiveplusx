@@ -5,6 +5,8 @@
 //     定時記録データ (既定) … センサページの CSV と同じ形 (保存間隔の区切りごとに必ず1行、無い時刻は日時だけ)。sensor=all なら 1件1行の全データ
 //   電圧の記録 (2026-12-10): HPX-Core 本体の電池・12V バッテリー・パネル (reports-*.jsonl) は 電圧_<HPX-Core名>.csv、HPX-CAM の電池 (status.csv) は カメラ_<名前>.csv
 //   写真は「写真も入れる」にしたときだけ(蜂場の写真と、メモの写真)。
+//   HPX-CAM の写真は「HPX-CAM の写真も入れる」にしたときだけ (2026-12-10 TARO)。選んだ期間の分を、新しい日から合計 1GB まで
+//     (CAM_EXPORT_MAX_BYTES、hpx_cam.php)。写真はすでに縮めてある JPEG なので、ZIP では縮めずにそのまま入れる (速さのため)。
 //   形式 (2026-12-10 TARO): format=csv … CSV を ZIP にまとめる (既定)。format=xlsx … 1つの Excel ファイル (.xlsx) で、CSV 1つが1枚のシート
 //     (hpx_xlsx.php)。写真も選んだときは、xlsx と写真フォルダを ZIP に入れる。
 //   CSV は UTF-8 (BOM付き)。ZIP・xlsx はデータフォルダの tmp/ に作り、送ったら消す。
@@ -201,6 +203,29 @@ if (!empty($_POST['photos'])) {
     }
 }
 
+// ---- HPX-CAM の写真(選んだときだけ、2026-12-10 TARO) ----
+$camNote = '';
+if (!empty($_POST['cam_photos'])) {
+    $camPer = (int)($_POST['cam_days'] ?? CAM_EXPORT_DEFAULT);
+    if (!isset(CAM_EXPORT_PERIODS[$camPer])) $camPer = CAM_EXPORT_DEFAULT;
+    $camN = 0; $camB = 0; $camCut = ''; $camFirst = ''; $camLast = '';
+    foreach (cam_export_days($UID, $camPer, $now) as [$folder, $d, $files]) {
+        $b = 0;
+        foreach ($files as $f) $b += (int)@filesize($f);
+        if ($camB + $b > CAM_EXPORT_MAX_BYTES) { $camCut = $d; break; }   // 上限を超える日から前は入れない
+        foreach ($files as $f) $zip->addFile($f, 'カメラの写真/' . $folder . '/' . $d . '/' . basename($f));
+        $camN += count($files); $camB += $b;
+        $camLast = $camLast === '' ? $d : max($camLast, $d);
+        $camFirst = $camFirst === '' ? $d : min($camFirst, $d);
+    }
+    $ymd = fn(string $d) => substr($d, 0, 4) . '-' . substr($d, 4, 2) . '-' . substr($d, 6, 2);
+    $camNote = $camN > 0
+        ? '・カメラの写真フォルダに、HPX-CAM の写真 ' . $camN . ' 枚 (' . $ymd($camFirst) . ' 〜 ' . $ymd($camLast) . '、約 ' . max(1, (int)round($camB / 1048576)) . 'MB) が入っています。カメラ名_ID下4けた/日付/時刻.jpg です。'
+            . ($camCut !== '' ? '1回に入れられるのは 1GB までなので、' . $ymd($camCut) . ' 以前の写真は入れていません。' : '') . "\r\n"
+        : "・HPX-CAM の写真は、選んだ期間 (" . CAM_EXPORT_PERIODS[$camPer] . ") にありませんでした。\r\n";
+}
+if (method_exists($zip, 'setCompressionIndex')) for ($i = 0; $i < $zip->numFiles; $i++) $zip->setCompressionIndex($i, ZipArchive::CM_STORE);   // ここまでは写真だけ。JPEG は縮まないのでそのまま入れる
+
 $readme = BRAND_NAME . " データ一括ダウンロード\r\n"
     . '作成: ' . date('Y-m-d H:i', $now) . ' / ' . (string)($ME['email'] ?? '') . "\r\n\r\n"
     . ($xlsx ? "・Excel ファイル (.xlsx) です。下の「〇〇.csv」は、同じ名前のシートです。1枚に入りきらない記録は「名前 (2)」のシートに続きます。\r\n"
@@ -211,7 +236,8 @@ $readme = BRAND_NAME . " データ一括ダウンロード\r\n"
         : "・センサの記録は「定時記録データ」です。保存間隔の区切りごとに必ず1行で、記録が無い時刻は日時だけ書いて値は空です (" . implode('、', $stepNote) . ")。見出しの次の行は紐づけた巣箱・蜂場で、途中で付け替えたセンサは紐づけ先ごとに列を分けています。\r\n")
     . "・電圧_<HPX-Core名>.csv は、HPX-Core 本体の電池 (電池版・LTE-M 版)、12V バッテリーとソーラーパネル (電圧チェック版・ソーラー版) の電圧の記録です。HPX-Core から届くたびに1行です。電圧を送らない HPX-Core の分はありません。\r\n"
     . "・カメラ_<カメラ名>.csv は、HPX-CAM の電池電圧・電波・ケース内の温度の記録です。写真が届くたびに1行です (2026-12-01 からの記録)。\r\n"
-    . (!empty($_POST['photos']) ? "・写真フォルダに、蜂場の写真とメモの写真が入っています。\r\n" : '');
+    . (!empty($_POST['photos']) ? "・写真フォルダに、蜂場の写真とメモの写真が入っています。\r\n" : '')
+    . $camNote;
 $base = 'hpx_data_' . date('Ymd_Hi', $now);
 $xlsxPath = '';
 if ($xlsx) {
