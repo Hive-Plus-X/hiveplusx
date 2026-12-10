@@ -35,7 +35,7 @@ CORE_CHOOSER = {
 # 機器ごとの版 (parts.csv の数の列名, 画面に出す名前)
 DEVICES = [
     dict(key='core', file='device-core.html', tag='ハブ', name='HPX-Core',
-         lead='センサの記録を Bluetooth で集め、Wi-Fi・有線LAN・LTE のどれかでサーバーへ送る中心的な機器です。',
+         lead='センサーの記録を Bluetooth で集め、Wi-Fi・有線LAN・LTE のどれかでサーバーへ送る中心的な機器です。',
          # 版の名前は TARO 2026-11-07 に 通常版→有線LAN版、防水版→防水Wi-Fi版 (列名・?v= はそのまま)
          # TARO 2026-11-08: 防水Wi-Fi版を USB給電版 (core_wp、基板を Olimex に) と電池版 (core_bat) の2つに分けた
          # TARO 2026-11-08: 有線LAN＋電圧チェック版 (core_lanv) を追加 (12V バッテリーとソーラーパネルの電圧を測る)
@@ -85,17 +85,17 @@ DEVICES = [
                  ('HPX-TH_AA_pcb.png', '単三リチウム電池版の配線図', '秋月の両面スルーホールユニバーサル基板 5×7cm を 5×6cm (穴 A〜U × 1〜18) に切り、部品を載せる図です。ケースは LC115H-M2-D です。', 'th_aa')],
          # このページだけの表示の変更 (TARO 2026-11-04): 部品名の書きかえ (名前→(表示する名前, 下の説明 または None))、
          # 「代わりに」を出さない、分類の順 (ケースをチップボードの下へ)
-         rename={'SHT40': ('温湿度センサ', None),
+         rename={'SHT40': ('温湿度センサー', None),
                  '絶縁ラジアルリード型積層セラミックコンデンサー 100μF6.3V 5mm': ('コンデンサー100μF', '絶縁ラジアルリード型積層セラミックコンデンサー 100μF6.3V 5mm')},
          no_alts=True,
          cats=['チップボード', 'ケース', 'ケース用基板', '電源', '電子部品', 'ケーブル', '部材'],
          # 分類の中の並び (表示する名前で。ないものは後ろ)
-         order=['温湿度センサ', 'サーミスター', 'コンデンサー100μF', 'コンデンサー0.1μF', '抵抗 10kΩ',
+         order=['温湿度センサー', 'サーミスター', 'コンデンサー100μF', 'コンデンサー0.1μF', '抵抗 10kΩ',
                 'ピンソケット（メス）', 'ピンヘッダー（オス）', 'ジャンパー線'],
          note='電池は CR123A と単三リチウムの2通りから選べます。違うのはケースと電池まわりだけです。'),
     # HPX-F (TARO 2026-11-08 に HPX-A から改名。列名・ページも a → f)
     dict(key='f', file='device-f.html', tag='電柵アラート', name='HPX-F',
-         lead='電柵のフェンスアラートの点滅を光センサで読み取り、電圧の低下を Bluetooth で知らせます。',
+         lead='電柵のフェンスアラートの点滅を光センサーで読み取り、電圧の低下を Bluetooth で知らせます。',
          variants=[('f', '数')], note='',
          wiring=[('HPX-F_pcb.png', '配線図', '5×7cm のユニバーサル基板の左上に載せる図です。')],
          # 部品表の下の「その他」: (説明, [(商品の例, 販売店, URL)])
@@ -693,8 +693,8 @@ def index_page(parts):
         cards.append(f'''      <a class="dev" id="{d["key"]}" href="{d["file"]}"><span class="tag">{esc(d["tag"])}</span><h3>{esc(d["name"])}</h3>
         <p>{esc(d["lead"])}</p>{f'<p class="vars">{esc(vs)}</p>' if vs else ''}</a>''')
     cards.append('''      <div class="dev soon" id="other"><span class="tag">その他センサー</span><h3>HPXシリーズ</h3>
-        <p>各種センサを nRF52840 と組み合わせることで、様々な拡張が可能です。開発中です。</p></div>
-      <a class="dev" id="commercial" href="device-commercial.html"><span class="tag">市販品</span><h3>市販センサの利用</h3>
+        <p>各種センサーを nRF52840 と組み合わせることで、様々な拡張が可能です。開発中です。</p></div>
+      <a class="dev" id="commercial" href="device-commercial.html"><span class="tag">市販品</span><h3>市販センサーの利用</h3>
         <p>Bluetooth でデータを送る機器は、データの形式が分かれば利用することができます。</p></a>''')
     body = '''  <div class="hero wrap">
     <p class="eyebrow">Devices</p>
