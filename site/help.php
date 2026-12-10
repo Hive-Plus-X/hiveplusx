@@ -581,12 +581,12 @@ $left = max(0, h_day_max() - h_count_read($dir, $dev, substr(hash('sha256', (str
     <div class="examples" id="examples">
       <button type="button">HPX-note でできることは？</button>
       <button type="button">はじめに何をそろえればいい？</button>
-      <button type="button">温湿度センサ HPX-TH の作り方は？</button>
+      <button type="button">温湿度センサー HPX-TH の作り方は？</button>
       <button type="button">HPX-Core を Wi-Fi につなぐには？</button>
     </div>
     <form id="f">
       <label for="q" class="sr" style="position:absolute;left:-10000px">質問</label>
-      <textarea id="q" maxlength="<?= H_Q_MAX ?>" placeholder="質問を書いてください (例: 重量センサの電池はどのくらいもちますか)"></textarea>
+      <textarea id="q" maxlength="<?= H_Q_MAX ?>" placeholder="質問を書いてください (例: 重量センサーの電池はどのくらいもちますか)"></textarea>
       <div class="row">
         <button class="send" id="send" type="submit">質問する</button>
         <button class="reset" id="reset" type="button" hidden>新しく質問する</button>
@@ -650,7 +650,7 @@ $left = max(0, h_day_max() - h_count_read($dir, $dev, substr(hash('sha256', (str
     const full = turns >= TURN_MAX;
     q.disabled = full; send.disabled = full;
     q.placeholder = full ? 'この対話は ' + TURN_MAX + ' 回になりました。「新しく質問する」で始め直してください。'
-      : (turns ? '続けて質問できます (この対話で あと ' + (TURN_MAX - turns) + ' 回)' : '質問を書いてください (例: 重量センサの電池はどのくらいもちますか)');
+      : (turns ? '続けて質問できます (この対話で あと ' + (TURN_MAX - turns) + ' 回)' : '質問を書いてください (例: 重量センサーの電池はどのくらいもちますか)');
   }
   for (let i = 0; i < msgs.length; i++) add(i % 2 ? 'a' : 'q', msgs[i].content);
   state();

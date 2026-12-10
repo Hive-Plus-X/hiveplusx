@@ -150,10 +150,10 @@
   </div>
 
 <section id="c1"><div class="reveal wrap narrow"><p class="eyebrow">Category 1</p><h2>Hive Plus X の全体</h2><div class="qas">
-<details class="qa"><summary><span class="q">Q</span><span>Hive Plus X はどんなしくみですか？</span></summary><div class="a"><span class="amark">A</span><div><p>巣箱・蜂場に設置したセンサが、計った値を BLE (Bluetooth の電波) で送ります。センサは温湿度の HPX-TH、重量の HPX-W、電柵アラートの HPX-F、バッテリー電圧の HPX-B です。</p>
+<details class="qa"><summary><span class="q">Q</span><span>Hive Plus X はどんなしくみですか？</span></summary><div class="a"><span class="amark">A</span><div><p>巣箱・蜂場に設置したセンサーが、計った値を BLE (Bluetooth の電波) で送ります。センサーは温湿度の HPX-TH、重量の HPX-W、電柵アラートの HPX-F、バッテリー電圧の HPX-B です。</p>
 <p>蜂場のハブ HPX-Core がその値を集めて、インターネット経由でサーバー (HPX-Server) へ送ります。インターネットには Wi-Fi・有線LAN・LTE-M のどれかでつなぎます。</p>
 <p>送られた値は、養蜂管理アプリ HPX-note でグラフやお知らせとして見られます。</p>
-<p>センサとハブ以外に、カメラHPX-CAMと小型ソーラー電源 HPX-Solar も開発中です。</p></div></div></details>
+<p>センサーとハブ以外に、カメラHPX-CAMと小型ソーラー電源 HPX-Solar も開発中です。</p></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>オープンソースIoTとはどういうことですか？</span></summary><div class="a"><span class="amark">A</span><div><p>機器の作り方（回路図・部品表）やプログラムをすべて公開していて、誰でも無料で見て、作って、直して、使えるIoTのことです。HPX では巣箱の重さや温湿度を測る機器とアプリを、みんなで育てられる形で公開しています。</p></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>ライセンスは？ 自由に使ってよいですか？</span></summary><div class="a"><span class="amark">A</span><div><p>自由に使えることを重視したライセンスにしています。</p>
 <ul><li>プログラム: MIT</li><li>回路・基板: CERN-OHL-P</li><li>文章・図: CC BY</li></ul>
@@ -166,28 +166,28 @@
 <section id="c2"><div class="reveal wrap narrow"><p class="eyebrow">Category 2</p><h2>機器の作り方・部品</h2><div class="qas">
 <details class="qa"><summary><span class="q">Q</span><span>電子工作は初めてですが、作れますか？</span></summary><div class="a"><span class="amark">A</span><div><p>はんだ付けができれば作れるように、配線図・部品表・書き込み手順を用意しています。基板はユニバーサル基板を使い、部品は表、線は裏のすずめっき線で配線する形にそろえています。<br>電子機器のサイズや配線によって、掲載している配線図が適用できない場合がありますので、必ず使用機器の詳細を確認して配線を調整してください。</p></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>おすすめの ESP32 ボードは何ですか？</span></summary><div class="a"><span class="amark">A</span><div><p>DFRobotの<b>FireBeetle 2 ESP32-E</b>です。少し高いですが、低消費電力パッドを切るとさらに省電力になります。<b>Olimex ESP32-DevKit-LiPo</b>も省電力で良いですが、USB端子がmicro-USBで、他の機器のUSB-Cと異なるので注意が必要です。ELEGOOや Freenoveの開発ボードは、LEDランプが点灯したままで消費電力が大きいです。常時電源が使えるなら問題ないです。</p></div></div></details>
-<details class="qa"><summary><span class="q">Q</span><span>巣箱の重さはどう計算されますか？</span></summary><div class="a"><span class="amark">A</span><div><p>重量センサの台数で計算が変わります。</p>
-<ul><li>1 台のとき: 巣箱の片側を持ち上げて計るので、センサ値の 2 倍を巣箱の重さにします。</li><li>同じ巣箱に 2 台のとき: 自動で2 台の値を足します。より正確な重量を知りたい場合に有効です。</li></ul>
-<p>1 台のときの置き方: 重量センサの中心 (重さを受けるところ) を巣箱の端から約 2.5cm 内側に、反対側の支えも巣箱の反対の端から約 2.5cm 内側に置くと、2 倍でちょうど巣箱の重さになります。センサの中心を巣箱の端ぴったりに置くと、約 5.6% 少なく表示されます (逆に 2.5cm 内側へずらすと約 5.6% 多く表示されます)。BroodMinder の公式ガイドの計算にもとづく目安です。</p></div></div></details>
-<details class="qa"><summary><span class="q">Q</span><span>重量センサの校正はどうやりますか？</span></summary><div class="a"><span class="amark">A</span><div><p>HPX-Core の管理画面で行います。</p>
+<details class="qa"><summary><span class="q">Q</span><span>巣箱の重さはどう計算されますか？</span></summary><div class="a"><span class="amark">A</span><div><p>重量センサーの台数で計算が変わります。</p>
+<ul><li>1 台のとき: 巣箱の片側を持ち上げて計るので、センサー値の 2 倍を巣箱の重さにします。</li><li>同じ巣箱に 2 台のとき: 自動で2 台の値を足します。より正確な重量を知りたい場合に有効です。</li></ul>
+<p>1 台のときの置き方: 重量センサーの中心 (重さを受けるところ) を巣箱の端から約 2.5cm 内側に、反対側の支えも巣箱の反対の端から約 2.5cm 内側に置くと、2 倍でちょうど巣箱の重さになります。センサーの中心を巣箱の端ぴったりに置くと、約 5.6% 少なく表示されます (逆に 2.5cm 内側へずらすと約 5.6% 多く表示されます)。BroodMinder の公式ガイドの計算にもとづく目安です。</p></div></div></details>
+<details class="qa"><summary><span class="q">Q</span><span>重量センサーの校正はどうやりますか？</span></summary><div class="a"><span class="amark">A</span><div><p>HPX-Core の管理画面で行います。</p>
 <ol><li>何も載せない状態で「ゼロ点」を取ります。</li><li>重さが分かっているものを載せて記録します。「10 秒お待ちください」と出たら、そのまま待ちます。</li></ol></div></div></details>
-<details class="qa"><summary><span class="q">Q</span><span>電柵アラート (HPX-F) は、電柵に電気的につなぐのですか？</span></summary><div class="a"><span class="amark">A</span><div><p>つなぎません。市販のフェンスアラート (StaFIX) は、電圧が下がると LED が点滅します。HPX-F は、その点滅を光センサで読み取ります。電柵に触れないので安全です。</p></div></div></details>
-<details class="qa"><summary><span class="q">Q</span><span>HPX-TH (温湿度センサ) は校正が必要ですか？</span></summary><div class="a"><span class="amark">A</span><div><p>基本的には必要ありません。</p>
+<details class="qa"><summary><span class="q">Q</span><span>電柵アラート (HPX-F) は、電柵に電気的につなぐのですか？</span></summary><div class="a"><span class="amark">A</span><div><p>つなぎません。市販のフェンスアラート (StaFIX) は、電圧が下がると LED が点滅します。HPX-F は、その点滅を光センサーで読み取ります。電柵に触れないので安全です。</p></div></div></details>
+<details class="qa"><summary><span class="q">Q</span><span>HPX-TH (温湿度センサー) は校正が必要ですか？</span></summary><div class="a"><span class="amark">A</span><div><p>基本的には必要ありません。</p>
 <ul><li>SHT40: 誤差は ±0.2℃・±2% ほどです。</li><li>サーミスタ（プローブ）: 誤差は ±0.5℃ ほどです。</li></ul>
-<p>必要なら、HPX-noteの設定＞センサから、各温湿度計の補正ができますので、設定してください。</p></div></div></details>
+<p>必要なら、HPX-noteの設定＞センサーから、各温湿度計の補正ができますので、設定してください。</p></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>HPX-TH のサーミスタ（プローブ）はどこに置きますか？</span></summary><div class="a"><span class="amark">A</span><div><p>先端を育児圏のまん中あたりに置きます。</p>
-<p>針金を使って、巣枠の上部から20cmの位置にセンサが来るようにしています。</p></div></div></details>
+<p>針金を使って、巣枠の上部から20cmの位置にセンサーが来るようにしています。</p></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>HPX-Solar (小型ソーラー電源) は何をしますか？</span></summary><div class="a"><span class="amark">A</span><div><p>市販の小型ソーラーパネルからの電力を、小型リチウムイオン充電池に充電し、HPX-CoreやHPX-CAMに電力供給します。</p></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>HPX-B (バッテリー見守り) は何をしますか？</span></summary><div class="a"><span class="amark">A</span><div><p>ソーラーパネルで充電するカーバッテリーの電圧と、パネルの電圧を計って知らせます。</p>
 <ul><li>バッテリーが 12.0V を下回るとお知らせメールが届きます。12.6V に戻ると、戻ったことも知らせます。</li><li>バッテリーの残りは、夜明け前の電圧で見るのが目安です。12.7V で満充電、12.2V で半分、11.8V で空です。</li><li>パネルの電圧を見ると、発電しているか、線が外れていないかが分かります。</li><li>金属の箱に入れると電波が届きにくくなるので注意してください。</li></ul></div></div></details>
-<details class="qa"><summary><span class="q">Q</span><span>市販の Bluetooth センサは使えますか？</span></summary><div class="a"><span class="amark">A</span><div><p>はい、SwitchBot の温湿度センサ、Inkbird の温湿度センサ、BroodMinder の温湿度センサ (BroodMinder-TH2) と重量センサ (BroodMinder-W5・W+・W3・W4) に対応済みです。W3・W4 は巣箱全体を乗せるので、巣箱の重量を正確に測れます。</p></div></div></details>
-<details class="qa"><summary><span class="q">Q</span><span>市販のセンサ (BroodMinder・SwitchBot・Inkbird) を HPX で使っても問題ありませんか？</span></summary><div class="a"><span class="amark">A</span><div><p>それぞれ、電波 (BLE) の形式が公開されている情報にもとづいて受信しています。</p>
-<ul><li><b>BroodMinder (温湿度センサ TH2、重量センサ W5・W+・W3・W4)</b>: 問題ありません。公式サイトで、自分で受信機を作る人向けに、電波の形式と換算の式が公開されています。 <a href="https://doc.mybroodminder.com/87_physics_and_tech_stuff/" target="_blank" rel="noopener" style="word-break:break-all">https://doc.mybroodminder.com/87_physics_and_tech_stuff/</a></li><li><b>BroodMinder-BeeDar (巣門の活動量)</b>: 活動量が電波のどこに入っているかは公開されていないため、使えません。</li><li><b>SwitchBot (温湿度計・防水温湿度計)</b>: SwitchBot の開発元 (Wonder Labs) が、GitHub で電波の形式を「BLE open API」として公開しています。 <a href="https://github.com/OpenWonderLabs/SwitchBotAPI-BLE/blob/latest/devicetypes/meter.md" target="_blank" rel="noopener" style="word-break:break-all">https://github.com/OpenWonderLabs/SwitchBotAPI-BLE/blob/latest/devicetypes/meter.md</a></li><li><b>Inkbird (IBS-TH2 / TH2 PLUS)</b>: メーカーからの公式な公開資料は見つかっていません。電波の読み方は、オープンソースの ESPHome などが公開している方法と同じです。 <a href="https://esphome.io/components/sensor/inkbird_ibsth1_mini.html" target="_blank" rel="noopener" style="word-break:break-all">https://esphome.io/components/sensor/inkbird_ibsth1_mini.html</a></li></ul></div></div></details>
+<details class="qa"><summary><span class="q">Q</span><span>市販の Bluetooth センサーは使えますか？</span></summary><div class="a"><span class="amark">A</span><div><p>はい、SwitchBot の温湿度センサー、Inkbird の温湿度センサー、BroodMinder の温湿度センサー (BroodMinder-TH2) と重量センサー (BroodMinder-W5・W+・W3・W4) に対応済みです。W3・W4 は巣箱全体を乗せるので、巣箱の重量を正確に測れます。</p></div></div></details>
+<details class="qa"><summary><span class="q">Q</span><span>市販のセンサー (BroodMinder・SwitchBot・Inkbird) を HPX で使っても問題ありませんか？</span></summary><div class="a"><span class="amark">A</span><div><p>それぞれ、電波 (BLE) の形式が公開されている情報にもとづいて受信しています。</p>
+<ul><li><b>BroodMinder (温湿度センサー TH2、重量センサー W5・W+・W3・W4)</b>: 問題ありません。公式サイトで、自分で受信機を作る人向けに、電波の形式と換算の式が公開されています。 <a href="https://doc.mybroodminder.com/87_physics_and_tech_stuff/" target="_blank" rel="noopener" style="word-break:break-all">https://doc.mybroodminder.com/87_physics_and_tech_stuff/</a></li><li><b>BroodMinder-BeeDar (巣門の活動量)</b>: 活動量が電波のどこに入っているかは公開されていないため、使えません。</li><li><b>SwitchBot (温湿度計・防水温湿度計)</b>: SwitchBot の開発元 (Wonder Labs) が、GitHub で電波の形式を「BLE open API」として公開しています。 <a href="https://github.com/OpenWonderLabs/SwitchBotAPI-BLE/blob/latest/devicetypes/meter.md" target="_blank" rel="noopener" style="word-break:break-all">https://github.com/OpenWonderLabs/SwitchBotAPI-BLE/blob/latest/devicetypes/meter.md</a></li><li><b>Inkbird (IBS-TH2 / TH2 PLUS)</b>: メーカーからの公式な公開資料は見つかっていません。電波の読み方は、オープンソースの ESPHome などが公開している方法と同じです。 <a href="https://esphome.io/components/sensor/inkbird_ibsth1_mini.html" target="_blank" rel="noopener" style="word-break:break-all">https://esphome.io/components/sensor/inkbird_ibsth1_mini.html</a></li></ul></div></div></details>
 </div></div></section>
 
 <section id="c3"><div class="reveal wrap narrow"><p class="eyebrow">Category 3</p><h2>HPX-Core の設定・動き</h2><div class="qas">
-<details class="qa"><summary><span class="q">Q</span><span>HPX-Coreに何台のセンサを追加できますか。</span></summary><div class="a"><span class="amark">A</span><div><p>32 台までです (ファームウェア v1.50 から。それより前は 10 台)。ネットワークが不調の時にデータを一時的に HPX-Core 本体に保存するため、台数を制限しています。</p>
-<ul><li>32 台は、センサの種類を問わない合計です (HPX-TH・HPX-W・HPX-F、Inkbird・SwitchBot の温湿度計、BroodMinder など)。</li><li>重量センサ HPX-W を 1 つの巣箱に 2 台付けるときは、2 台と数えます。</li><li>本体に保存できる記録の数には上限があります (約 4,700 件)。保存の間隔が 30 分なら、32 台でも 3 日分ためておけます。15 分のときは、10 台で 3 日分、20 台で約 2.4 日分、32 台で約 1.5 日分です。今ためておける日数は、HPX-Core の管理画面と HPX-note のセンサページに出ます。</li><li>もっと必要なときは、HPX-Core をもう 1 台使ってください。</li></ul></div></div></details>
+<details class="qa"><summary><span class="q">Q</span><span>HPX-Coreに何台のセンサーを追加できますか。</span></summary><div class="a"><span class="amark">A</span><div><p>32 台までです (ファームウェア v1.50 から。それより前は 10 台)。ネットワークが不調の時にデータを一時的に HPX-Core 本体に保存するため、台数を制限しています。</p>
+<ul><li>32 台は、センサーの種類を問わない合計です (HPX-TH・HPX-W・HPX-F、Inkbird・SwitchBot の温湿度計、BroodMinder など)。</li><li>重量センサー HPX-W を 1 つの巣箱に 2 台付けるときは、2 台と数えます。</li><li>本体に保存できる記録の数には上限があります (約 4,700 件)。保存の間隔が 30 分なら、32 台でも 3 日分ためておけます。15 分のときは、10 台で 3 日分、20 台で約 2.4 日分、32 台で約 1.5 日分です。今ためておける日数は、HPX-Core の管理画面と HPX-note のセンサーページに出ます。</li><li>もっと必要なときは、HPX-Core をもう 1 台使ってください。</li></ul></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>保存の間隔はどう決めますか？</span></summary><div class="a"><span class="amark">A</span><div><p>HPX-Core の管理画面で、15 分・30 分・60 分から選びます。</p>
 <ul><li>選んだ間隔の区切りの時刻 (たとえば 15 分なら 0 分・15 分・30 分・45 分) に記録して送ります。</li><li>送る間隔だけを別に決める設定はありません。</li><li>BLE の受信はいつもオンです。</li></ul></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>電柵アラートは、すぐ知らせてくれますか？</span></summary><div class="a"><span class="amark">A</span><div><p>保存の間隔ごとに送るので、そのぶん遅れます。15 分にしておけば、遅れは最大 15 分くらいです。</p></div></div></details>
@@ -199,7 +199,7 @@
 
 <section id="c4"><div class="reveal wrap narrow"><p class="eyebrow">Category 4</p><h2>通信 (ルーター・LAN)</h2><div class="qas">
 <details class="qa"><summary><span class="q">Q</span><span>HPX-CoreのLTE-M 版なら、ルーターは要りませんか？</span></summary><div class="a"><span class="amark">A</span><div><p>HPX システムだけなら要りません。Wi-Fi の機能はHPX-CAMを使うときだけ使用します。カメラを使う場合は通信料が多くなるので注意が必要です。</p>
-<ul><li>月の通信量の目安: センサ 7 台・30 分間隔で月 15MB くらい</li><li>カメラも使う場合: 昼間だけ VGA〜SVGA の写真を送ると、月 50〜80MB くらい増えます</li><li>電波状況が悪い場合はアンテナの延長ケーブル: SMA (RP-SMA は不可)、長さ 1〜3m の太めのものを選んでください（技適に適合するかをご確認ください）</li></ul></div></div></details>
+<ul><li>月の通信量の目安: センサー 7 台・30 分間隔で月 15MB くらい</li><li>カメラも使う場合: 昼間だけ VGA〜SVGA の写真を送ると、月 50〜80MB くらい増えます</li><li>電波状況が悪い場合はアンテナの延長ケーブル: SMA (RP-SMA は不可)、長さ 1〜3m の太めのものを選んでください（技適に適合するかをご確認ください）</li></ul></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>蜂場で使う LTE ルーターのおすすめは？</span></summary><div class="a"><span class="amark">A</span><div><p>電源に常時接続して使えて、暑さに強い機器がおすすめです。Wi-Fi機能が必要な場合は、Wi-Fi機能を備えた機器を使うか、小型のWi-Fi機器を接続すると良いと思います。LTE-M対応だと通信費を低く抑えられるかもしれません。</p>
 <p>◆Wi-Fi機能付きLTEルーター<br>・<a href="https://prtimes.jp/main/html/rd/p/000000004.000125509.html" target="_blank" rel="noopener">TC700／ユニ電子</a>（60℃対応、nanoSIM、DC6V、<a href="https://item.rakuten.co.jp/blue-century/tc700/" target="_blank" rel="noopener">21,800円</a>）</p>
 <p>・<a href="https://www.iodata.jp/product/lan/appliance/ud-lt2/index.htm" target="_blank" rel="noopener">UD-LT2／ IO-DATA</a>(60℃対応、標準SIM、DC12V、ネットワークトラブル時の自動リカバリ機能あり、<a href="https://www.amazon.co.jp/IODATA-%E3%83%8F%E3%82%A4%E3%83%96%E3%83%AA%E3%83%83%E3%83%89-Wi-Fi%E5%AF%BE%E5%BF%9C-%E6%97%A5%E6%9C%AC%E3%83%A1%E3%83%BC%E3%82%AB%E3%83%BC-UD-LT2/dp/B0B4VSMFQR/ref=sr_1_3?__mk_ja_JP=%E3%82%AB%E3%82%BF%E3%82%AB%E3%83%8A&amp;crid=39DU4YSXMF55J&amp;dib=eyJ2IjoiMSJ9.PqaVYDWouChY2ypcM9d3dWkumLm2MghUauXYWfylzV0I_gMZm62Cn9mGqSdjgTKOZiLr8PIzLFfQCeHUBpQUfcAd-YeswoCMxRWY3tRdW_4.uUQxI83Rd1eaAZbiCDY3wmehFDv9KGUjGKu5kjCt294&amp;dib_tag=se&amp;keywords=UD-LT2&amp;qid=1790946687&amp;sprefix=ud-lt2%2Caps%2C401&amp;sr=8-3&amp;th=1" target="_blank" rel="noopener">32,000円ぐらい</a>）※動作確認ずみ</p>
@@ -212,22 +212,22 @@
 </div></div></section>
 
 <section id="c5"><div class="reveal wrap narrow"><p class="eyebrow">Category 5</p><h2>BLE・通信距離・電池</h2><div class="qas">
-<details class="qa"><summary><span class="q">Q</span><span>センサの電波はどれくらい届きますか？</span></summary><div class="a"><span class="amark">A</span><div><p>BLE電波の強さは 最大値+8 dBmで、電波を出す間隔 は 2 秒です。</p>
+<details class="qa"><summary><span class="q">Q</span><span>センサーの電波はどれくらい届きますか？</span></summary><div class="a"><span class="amark">A</span><div><p>BLE電波の強さは 最大値+8 dBmで、電波を出す間隔 は 2 秒です。</p>
 <p>届く距離の目安 (計算上の見込みで、実測ではありません):</p>
 <ul><li>見通しのよい屋外: 40〜60m くらい</li><li>巣箱・木・地面の起伏など、さえぎるものがある蜂場: 15〜20m くらい</li><li>金属の箱や建物の壁をへだてるとき: これより短くなります</li></ul>
-<p>確実に受信するため、センサと HPX-Core は 10m 以内に置くのがおすすめです。設置したら、HPX-Core の管理画面でセンサが届いているか確かめてください。</p>
-<p>HPX-Core が起動すると最大 10 秒間、センサからの信号を受信します。全部のセンサが見つかった時点で再びスリープ状態に戻るので、センサとHPX-Coreはできるだけ近くにおいて、早く確実に受信できるようにすると電池の持ちがよくなります。</p></div></div></details>
+<p>確実に受信するため、センサーと HPX-Core は 10m 以内に置くのがおすすめです。設置したら、HPX-Core の管理画面でセンサーが届いているか確かめてください。</p>
+<p>HPX-Core が起動すると最大 10 秒間、センサーからの信号を受信します。全部のセンサーが見つかった時点で再びスリープ状態に戻るので、センサーとHPX-Coreはできるだけ近くにおいて、早く確実に受信できるようにすると電池の持ちがよくなります。</p></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>電池はどれくらいもちますか？</span></summary><div class="a"><span class="amark">A</span><div><p>計算上の見込みです (実測ではありません)。</p>
 <div class="tbl"><table><thead><tr><th>機器</th><th>平均の電流 (見込み)</th></tr></thead><tbody><tr><td>HPX-TH</td><td>約 25µA</td></tr><tr><td>HPX-W</td><td>約 30〜60µA</td></tr><tr><td>HPX-F</td><td>約 50〜100µA</td></tr></tbody></table></div>
 <p>単三リチウム 2 本 (約 3,000〜3,500mAh) なら、計算上は数年もつことになりますが、現在実測中です。</p></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>CR123A と単三リチウム電池、どちらがよいですか？</span></summary><div class="a"><span class="amark">A</span><div><p>長くもたせたいなら単三リチウムです。</p>
 <ul><li>CR123A 1 本は 1,300〜1,500mAh くらいです。</li><li>単三リチウム電池は約 3,000mAh 〜3,500mAhなので、単純計算で2倍程度長く使えます。</li></ul></div></div></details>
-<details class="qa"><summary><span class="q">Q</span><span>アルカリ電池やマンガン電池、リチウムイオン電池は使えますか？</span></summary><div class="a"><span class="amark">A</span><div><p>使えなくはないですがおすすめしません。電池の持ちが悪く、交換頻度が多くなります。アルカリ電池やマンガン電池は徐々に電力が低下するため、センサ類に必要な電圧を維持することができず、すぐに機器が停止します。リチウムイオン電池は充電できるという利点がありますが、使い切りタイプのリチウム電池に比べて暑さ寒さに弱いため、HPXシステムではリチウム電池を採用しています。</p></div></div></details>
+<details class="qa"><summary><span class="q">Q</span><span>アルカリ電池やマンガン電池、リチウムイオン電池は使えますか？</span></summary><div class="a"><span class="amark">A</span><div><p>使えなくはないですがおすすめしません。電池の持ちが悪く、交換頻度が多くなります。アルカリ電池やマンガン電池は徐々に電力が低下するため、センサー類に必要な電圧を維持することができず、すぐに機器が停止します。リチウムイオン電池は充電できるという利点がありますが、使い切りタイプのリチウム電池に比べて暑さ寒さに弱いため、HPXシステムではリチウム電池を採用しています。</p></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>Inkbird やSwitchbotの温湿度計に単四リチウム電池を使うと、長もちしますか？</span></summary><div class="a"><span class="amark">A</span><div><p>暖かい時期で 1.2〜1.5 倍、冬は 2 倍以上もつ見込みです。ただしリチウム電池は残りの % が長い間ほぼ 100% のまま出るので、表示はあてになりません。決まった時期に替えてください。</p></div></div></details>
 </div></div></section>
 
 <section id="c6"><div class="reveal wrap narrow"><p class="eyebrow">Category 6</p><h2>ファームの書き込み・エラー</h2><div class="qas">
-<details class="qa"><summary><span class="q">Q</span><span>ファームウェアの書き込みはどうやったらできますか？</span></summary><div class="a"><span class="amark">A</span><div><p>パソコンにArduino IDEをインストールして、センサとパソコンをUSBケーブルでつなぐと書き込めます。</p></div></div></details>
+<details class="qa"><summary><span class="q">Q</span><span>ファームウェアの書き込みはどうやったらできますか？</span></summary><div class="a"><span class="amark">A</span><div><p>パソコンにArduino IDEをインストールして、センサーとパソコンをUSBケーブルでつなぐと書き込めます。</p></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>Arduino IDE に ESP32 のボードを入れるには？</span></summary><div class="a"><span class="amark">A</span><div><p>最初に一度だけ、「環境設定」にボードマネージャの URL を追加し、ボードマネージャで検索してインストールします。</p>
 <ol><li>Arduino IDE の「ファイル」→「基本設定 (環境設定)」を開き、「追加のボードマネージャの URL」に下の URL を書いて OK を押します。2 つ書くときは改行で分けます。</li><li>左の「ボードマネージャ」を開き、名前で検索して「インストール」を押します。</li><li>「ツール」→「ボード」で、使うボードを選びます。</li></ol>
 <p><b>HPX-Core (ESP32)</b></p>
@@ -251,15 +251,15 @@
 
 <section id="c8"><div class="reveal wrap narrow"><p class="eyebrow">Category 8</p><h2>HPX-note の使い方・データ</h2><div class="qas">
 <details class="qa"><summary><span class="q">Q</span><span>HPX-note を試してみたいです。</span></summary><div class="a"><span class="amark">A</span><div><p>デモ用アカウントで、見本のデータを見られます。ログインは要りません。</p></div></div></details>
-<details class="qa"><summary><span class="q">Q</span><span>センサなどなしで、HPX-noteだけでも使えますか？</span></summary><div class="a"><span class="amark">A</span><div><p>使えます。センサやHPX-Coreなどがなくても、HPX-noteだけで管理アプリとして使用できます。</p></div></div></details>
+<details class="qa"><summary><span class="q">Q</span><span>センサーなどなしで、HPX-noteだけでも使えますか？</span></summary><div class="a"><span class="amark">A</span><div><p>使えます。センサーやHPX-Coreなどがなくても、HPX-noteだけで管理アプリとして使用できます。</p></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>蜂場を地図に出すには？</span></summary><div class="a"><span class="amark">A</span><div><p>蜂場の情報に緯度・経度を入れると、地図に点が出ます。</p>
 <ul><li>「地図で選ぶ」ボタンで、地図を押して決めることもできます。</li><li>Google マップで場所を長押ししても、緯度・経度を調べられます。</li></ul></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>地図の点の色の意味は？</span></summary><div class="a"><span class="amark">A</span><div><p>次の意味です。両方当てはまるときは赤になります。</p>
-<ul><li>青: 正常</li><li>黄: タスクがある</li><li>赤 (「！」付き): センサに異常がある</li></ul></div></div></details>
+<ul><li>青: 正常</li><li>黄: タスクがある</li><li>赤 (「！」付き): センサーに異常がある</li></ul></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>天気予報はどこから出していますか？</span></summary><div class="a"><span class="amark">A</span><div><p>予報は Open-Meteo の情報です。天気のイラストを押すと、Yahooの雨雲レーダーのページが開きます。蜂場の情報入力欄で好きな天気予報サービスの URLに変更できます。</p></div></div></details>
-<details class="qa"><summary><span class="q">Q</span><span>センサを別の巣箱や別の HPX-Core に移したら、前のデータはどうなる？</span></summary><div class="a"><span class="amark">A</span><div><p>前のデータは消えません。</p>
-<ul><li>移す前のデータは、移す前の巣箱のグラフに残ります。</li><li>重量センサの校正値は、センサについて回ります。</li></ul></div></div></details>
-<details class="qa"><summary><span class="q">Q</span><span>センサのデータを CSV で取り出せますか？</span></summary><div class="a"><span class="amark">A</span><div><p>センサページから取り出せます。種類は 2 つあります。</p>
+<details class="qa"><summary><span class="q">Q</span><span>センサーを別の巣箱や別の HPX-Core に移したら、前のデータはどうなる？</span></summary><div class="a"><span class="amark">A</span><div><p>前のデータは消えません。</p>
+<ul><li>移す前のデータは、移す前の巣箱のグラフに残ります。</li><li>重量センサーの校正値は、センサーについて回ります。</li></ul></div></div></details>
+<details class="qa"><summary><span class="q">Q</span><span>センサーのデータを CSV で取り出せますか？</span></summary><div class="a"><span class="amark">A</span><div><p>センサーページから取り出せます。種類は 2 つあります。</p>
 <ul><li>「定時記録データ」: 保存の間隔ごとに 1 行です。データが欠損し時刻は空白行（日時だけ）が入ります。</li><li>「全データ」: 届いた記録すべてです。</li></ul></div></div></details>
 <details class="qa"><summary><span class="q">Q</span><span>電波の届かない蜂場でも使えますか？</span></summary><div class="a"><span class="amark">A</span><div><p>HPX-note をスマホのホーム画面に追加することで、アプリのように使えて、オフラインでも使えます。</p>
 <ul><li>電波のない所で書いた記録は、スマホの中にためておきます。</li><li>インターネットにつながったら、まとめて送ります。</li></ul></div></div></details>
