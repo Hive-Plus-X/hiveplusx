@@ -3,6 +3,7 @@
 //   設定ページ(account.php)のボタンから POST で呼ぶ。見えるのは、蜂場ページなどで見られるものと同じ(共有された蜂場の分も入る)。
 //   センサの記録は自分の HPX-Core の分だけ(ble.csv の全期間。重量は較正があれば kg も付ける)。
 //     定時記録データ (既定) … センサページの CSV と同じ形 (保存間隔の区切りごとに必ず1行、無い時刻は日時だけ)。sensor=all なら 1件1行の全データ
+//   電圧の記録 (2026-12-10): HPX-Core 本体の電池・12V バッテリー・パネル (reports-*.jsonl) は 電圧_<HPX-Core名>.csv、HPX-CAM の電池 (status.csv) は カメラ_<名前>.csv
 //   写真は「写真も入れる」にしたときだけ(蜂場の写真と、メモの写真)。
 //   CSV は UTF-8 (BOM付き)。ZIP はデータフォルダの tmp/ に作り、送ったら消す。
 declare(strict_types=1);
@@ -164,6 +165,22 @@ foreach ($hubs as $hubId => $hb) {
     $nSensorFiles++;
 }
 
+// ---- 電圧の記録 (2026-12-10 TARO): HPX-Core 本体の電池・12V バッテリー・パネル (状態の履歴 reports-*.jsonl)、HPX-CAM の電池 (status.csv) ----
+$voltFiles = [];
+foreach ($hubs as $hubId => $hb) {
+    if ($hb['o'] !== $UID || !($vc = core_volt_csv($hb['dir']))) continue;
+    $fn = '電圧_' . (preg_replace('#[\\\\/:*?"<>|]#u', '_', $hb['name']) ?: $hubId) . '.csv';
+    csv_add($zip, $fn, $vc[0], $vc[1]);
+    $voltFiles[] = $fn;
+}
+foreach (glob(cams_dir($UID) . '/*/cam.json') ?: [] as $cj) {
+    $cid = basename(dirname($cj));
+    if (!cam_id_ok($cid) || !($cc = cam_status_csv(dirname($cj)))) continue;
+    $fn = 'カメラ_' . (preg_replace('#[\\\\/:*?"<>|]#u', '_', cam_name(cam_load($UID, $cid), $cid)) ?: $cid) . '_' . substr($cid, -4) . '.csv';
+    csv_add($zip, $fn, $cc[0], $cc[1]);
+    $voltFiles[] = $fn;
+}
+
 // ---- 写真(選んだときだけ) ----
 if (!empty($_POST['photos'])) {
     foreach ($site['apiaries'] as $aid => $a) {
@@ -186,6 +203,8 @@ $zip->addFromString('はじめにお読みください.txt', "\xEF\xBB\xBF" . BR
     . "・センサ_<HPX-Core名>.csv は、自分の HPX-Core の全期間の記録です。重量 (kg) は較正を入れたセンサだけ出ます。センサ1台にかかる重さなので、巣箱の重さは重量センサ1台なら2倍 (巣箱全体の重さを送ってくる BroodMinder はそのまま)、2台なら合計にしてください。\r\n"
     . ($sensorAll ? "・センサの記録は「全データ」です。入れ直した時や「今すぐ記録」の分も含め、1件1行です。\r\n"
         : "・センサの記録は「定時記録データ」です。保存間隔の区切りごとに必ず1行で、記録が無い時刻は日時だけ書いて値は空です (" . implode('、', $stepNote) . ")。見出しの次の行は紐づけた巣箱・蜂場で、途中で付け替えたセンサは紐づけ先ごとに列を分けています。\r\n")
+    . "・電圧_<HPX-Core名>.csv は、HPX-Core 本体の電池 (電池版・LTE-M 版)、12V バッテリーとソーラーパネル (電圧チェック版・ソーラー版) の電圧の記録です。HPX-Core から届くたびに1行です。電圧を送らない HPX-Core の分はありません。\r\n"
+    . "・カメラ_<カメラ名>.csv は、HPX-CAM の電池電圧・電波・ケース内の温度の記録です。写真が届くたびに1行です (2026-12-01 からの記録)。\r\n"
     . (!empty($_POST['photos']) ? "・写真フォルダに、蜂場の写真とメモの写真が入っています。\r\n" : ''));
 $zip->close();
 foreach ($sensorTmp as $t) @unlink($t);

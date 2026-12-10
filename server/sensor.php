@@ -274,33 +274,7 @@ foreach (['pt', 'ph', 'pw'] as $k) {
     $v = (int)($_GET[$k] ?? $_POST[$k] ?? D_PERIOD_DEFAULT);
     $per[$k] = array_key_exists($v, D_PERIODS) ? $v : D_PERIOD_DEFAULT;
 }
-// 12V バッテリー・パネル電圧の記録 (HPX-Core 有線LAN＋電圧チェック版)。状態の履歴 reports-YYYY-MM.jsonl から読む
-// 返り値: ['vb' => [[epoch, V], ...], 'vpv' => [[epoch, V], ...], 'vbat' => [[epoch, V], ...]]
-//   vbat は HPX-Core 本体の電池電圧 (電池で動かす版。センサページの電池のグラフ用)
-function read_volts(string $dir, int $since): array
-{
-    $out = ['vb' => [], 'vpv' => [], 'vbat' => []];
-    $files = glob($dir . '/reports-*.jsonl') ?: [];
-    sort($files);
-    foreach ($files as $f) {
-        if (!preg_match('/reports-(\d{4})-(\d{2})\.jsonl$/', $f, $m)) continue;
-        if (strtotime("$m[1]-$m[2]-01 00:00:00 +1 month") < $since) continue;   // 期間より前の月は読まない
-        $fh = @fopen($f, 'r');
-        if (!$fh) continue;
-        while (($line = fgets($fh)) !== false) {
-            if (strpos($line, '"vb"') === false && strpos($line, '"vbat"') === false) continue;
-            $r = json_decode($line, true);
-            if (!is_array($r)) continue;
-            $e = strtotime((string)($r['rx'] ?? '')) ?: 0;
-            if ($e < $since) continue;
-            if (is_numeric($r['vb'] ?? null)) $out['vb'][] = [$e, (float)$r['vb']];
-            if (is_numeric($r['vpv'] ?? null)) $out['vpv'][] = [$e, (float)$r['vpv']];
-            if (is_numeric($r['vbat'] ?? null) && (float)$r['vbat'] > 0) $out['vbat'][] = [$e, (float)$r['vbat']];
-        }
-        fclose($fh);
-    }
-    return $out;
-}
+// 12V バッテリー・パネル電圧・HPX-Core 本体の電池の記録 read_volts() は hpx_sensor_csv.php (データ一括ダウンロードでも使う)
 
 // HPX-Core からの受信が途切れたところ (2026-12-08 TARO: 電池版がときどき「届いていません」になる件の切り分け用)
 //   状態の履歴 reports-*.jsonl の受信時刻の間があいたところを探し、前後の起動回数 (boot) と起きたきっかけ (wake) を並べる。
@@ -385,6 +359,32 @@ function self_url(array $change = [], string $anchor = ''): string
 // ====================================================================
 // データダウンロード(CSV、全期間)
 // ====================================================================
+
+// 電圧の記録の CSV (2026-12-10 TARO): volt=core … この HPX-Core の本体の電池・12V バッテリー・パネル、volt=cam:<ID> … HPX-CAM の電池など
+if (isset($_GET['volt']) && $hub) {
+    $vk = (string)$_GET['volt'];
+    $vc = null; $fnm = '';
+    if ($vk === 'core') {
+        $vc = core_volt_csv($hub['dir']);
+        $fnm = 'hpx_volt_' . (preg_replace('/[^A-Za-z0-9_-]/', '', $hub['name']) ?: $hubId);
+    } elseif (strncmp($vk, 'cam:', 4) === 0 && cam_id_ok(substr($vk, 4)) && is_file(cam_dir($UID, substr($vk, 4)) . '/cam.json')) {
+        $vc = cam_status_csv(cam_dir($UID, substr($vk, 4)));
+        $fnm = 'hpx_cam_' . substr($vk, 4);
+    }
+    if (!$vc) {
+        page_head(D_TITLE);
+        echo '<p>電圧の記録はまだありません。 <a href="' . h(self_url()) . '">戻る</a></p></body></html>';
+        exit;
+    }
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . $fnm . '_' . date('Ymd_Hi', $now) . '.csv"');
+    $out = fopen('php://output', 'wb');
+    fwrite($out, "\xEF\xBB\xBF");   // Excel で文字化けしないように(UTF-8 の印)
+    fputcsv($out, $vc[0]);
+    foreach ($vc[1] as $line) fputcsv($out, $line);
+    fclose($out);
+    exit;
+}
 
 if (isset($_GET['download']) && $hub) {
     // 日時ごとに1行。列は 温湿度計(温度・湿度)を台ごとに → 重量センサ(kg)を台ごとに → 電柵アラート(正常/異常) (hpx_sensor_csv.php)
@@ -1251,7 +1251,17 @@ $size = @filesize($dir . '/ble.csv');
 echo '<div class="card"><b>データダウンロード</b><br><span class="muted">' . h($hub['name']) . ' の全期間の記録を CSV で保存します'
     . ($size ? ' (約 ' . h(number_format(max(0.1, round($size / 1048576, 1)), 1)) . 'MB' . ($data['first'] ? '、' . h(date('Y-m-d', $data['first'])) . ' から' : '') . ')' : '')
     . '。</span><br>'
-    . dl_form($hubId, ble_guess_step($data)) . '</div>';
+    . dl_form($hubId, ble_guess_step($data));
+// 電圧の記録 (HPX-Core 本体の電池・12V バッテリー・パネル、HPX-CAM の電池) の CSV (2026-12-10 TARO)
+$voltLinks = [];
+$stv = is_array($hub['st'] ?? null) ? $hub['st'] : [];   // 電圧を送ってくる HPX-Core だけ (今の状態で見る。全記録は押したときに読む)
+if (is_numeric($stv['vbat'] ?? null) || is_numeric($stv['vb'] ?? null) || is_numeric($stv['vpv'] ?? null)) $voltLinks[] = '<a href="' . h('sensor.php?' . http_build_query(['hub' => $hubId, 'volt' => 'core'])) . '">' . h($hub['name']) . ' (HPX-Core) の電圧</a>';
+foreach (glob(cams_dir($UID) . '/*/status.csv') ?: [] as $sc) {
+    $cid = basename(dirname($sc));
+    if (cam_id_ok($cid) && is_file(dirname($sc) . '/cam.json')) $voltLinks[] = '<a href="' . h('sensor.php?' . http_build_query(['hub' => $hubId, 'volt' => 'cam:' . $cid])) . '">' . h(cam_name(cam_load($UID, $cid), $cid)) . ' (カメラ) の電池電圧</a>';
+}
+if ($voltLinks) echo '<p style="margin-top:10px"><b>電圧の記録 (CSV)</b><br><span class="muted">届いた時刻ごとに1行です。</span><br>' . implode('<br>', $voltLinks) . '</p>';
+echo '</div>';
 echo '<details><summary><b>データクリア</b></summary><div class="card danger">'
     . '<p>' . h($hub['name']) . ' の全記録を消します。<b>先に CSV をダウンロードしてください。</b><br>'
     . '<span class="muted">重量較正とセンサ登録設定は消えません。</span></p>'

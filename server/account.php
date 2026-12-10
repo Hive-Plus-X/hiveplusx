@@ -297,7 +297,7 @@ echo '<details class="stg" id="consent"><summary><h2>データの利用につい
           . '<p>' . consent_field() . '</p><button type="submit">同意する</button></form>')
     . '</div></details>';
 echo '<details class="stg" id="export"><summary><h2>データ一括ダウンロード</h2></summary><div class="card form">'
-    . '<p class="muted">蜂場・巣箱・メモ・タスク・作業記録・センサの記録を、Excel で開ける CSV にまとめて ZIP で保存します。手元への保管や、ほかのソフトへの移行に使えます。</p>'
+    . '<p class="muted">蜂場・巣箱・メモ・タスク・作業記録・センサの記録・HPX-Core とカメラの電圧の記録を、Excel で開ける CSV にまとめて ZIP で保存します。手元への保管や、ほかのソフトへの移行に使えます。</p>'
     . '<form method="post" action="export.php">' . csrf_field()
     . '<p>センサの記録: <label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><input type="radio" name="sensor" value="fixed" checked> 定時記録データ</label>'
     . '<label style="display:inline-flex;align-items:center;gap:4px"><input type="radio" name="sensor" value="all"> 全データ</label><br>'
