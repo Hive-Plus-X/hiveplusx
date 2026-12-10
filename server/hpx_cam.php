@@ -147,6 +147,62 @@ function cam_days(string $dir, string $prefix = ''): array
     return $out;
 }
 
+// ---- データ一括ダウンロードに HPX-CAM の写真を入れる (2026-12-10 TARO) ----
+//   写真は最大 $HPX_CAM_KEEP_DAYS (初期 365) 日分あり、10分おき・5〜19時なら1日約84枚 (SVGA で約5MB、QXGA で約30MB) になる。
+//   1年分では数 GB になり、さくらの時間・ディスクの制限で失敗するおそれがあるので、期間を選び、合計 CAM_EXPORT_MAX_BYTES までにする
+//   (新しい日から入れ、超えたらそれより古い日は入れない)。小さい版 (_t) は入れない。
+const CAM_EXPORT_PERIODS = [1 => '今日の分', 7 => '直近7日', 30 => '直近30日', 0 => 'すべて'];
+const CAM_EXPORT_DEFAULT = 7;
+const CAM_EXPORT_MAX_BYTES = 1024 * 1024 * 1024;   // 1回のダウンロードに入れるカメラの写真の上限 (1GB)
+
+// 期間 (日数、0 = すべて) のいちばん古い日 "YYYYMMDD"
+function cam_export_from(int $days, int $now): string
+{
+    return $days > 0 ? date('Ymd', $now - ($days - 1) * 86400) : '00000000';
+}
+
+// 入れる写真: [[カメラのフォルダ名 (ZIP の中), 日 YYYYMMDD, [写真のパス, ...]], ...] 新しい日から。自分のカメラだけ
+function cam_export_days(string $uid, int $days, int $now): array
+{
+    $from = cam_export_from($days, $now);
+    $out = [];
+    foreach (glob(cams_dir($uid) . '/*/cam.json') ?: [] as $cj) {
+        $dir = dirname($cj);
+        $id = basename($dir);
+        if (!cam_id_ok($id)) continue;
+        $folder = (preg_replace('#[\\\\/:*?"<>|\s]+#u', '_', cam_name(json_load($cj), $id)) ?: $id) . '_' . substr($id, -4);
+        foreach (cam_days($dir) as $d) {
+            if ($d < $from) continue;
+            $files = array_values(array_filter(glob($dir . '/' . $d . '/*.jpg') ?: [], fn($f) => !str_ends_with($f, '_t.jpg')));
+            if ($files) $out[] = [$folder, $d, $files];
+        }
+    }
+    usort($out, fn($a, $b) => strcmp($b[1], $a[1]));
+    return $out;
+}
+
+// マイアカウントに出す目安: 期間 => [枚数, バイト数] (すべて は、直近30日の1日あたりから見積もる)。カメラが無ければ []
+function cam_export_estimate(string $uid, int $now): array
+{
+    $nDays = 0;
+    foreach (glob(cams_dir($uid) . '/*/cam.json') ?: [] as $cj) $nDays += count(cam_days(dirname($cj)));
+    if ($nDays === 0) return [];
+    $est = [];
+    $perDay = [0, 0];   // 直近30日の 1日あたり [枚数, バイト]
+    $d30 = 0;
+    foreach (cam_export_days($uid, 30, $now) as [, $d, $files]) {
+        $b = 0;
+        foreach ($files as $f) $b += (int)@filesize($f);
+        foreach ([1, 7, 30] as $k) {
+            if ($d >= cam_export_from($k, $now)) { $est[$k][0] = ($est[$k][0] ?? 0) + count($files); $est[$k][1] = ($est[$k][1] ?? 0) + $b; }
+        }
+        $perDay[0] += count($files); $perDay[1] += $b; $d30++;
+    }
+    foreach ([1, 7, 30] as $k) $est[$k] ??= [0, 0];
+    $est[0] = $d30 > 0 ? [(int)round($perDay[0] / $d30 * $nDays), (int)round($perDay[1] / $d30 * $nDays)] : [0, 0];
+    return $est;
+}
+
 // その日の、12時にいちばん近い写真 ("HHMMSS")。無ければ ''
 function cam_noon(string $dir, string $ymd): string
 {
