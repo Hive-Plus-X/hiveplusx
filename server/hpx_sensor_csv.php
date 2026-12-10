@@ -13,6 +13,74 @@ declare(strict_types=1);
 
 const BLE_STEPS = [900 => '15分', 1800 => '30分', 3600 => '1時間'];   // HPX-Core の保存間隔 (v1.17 から 15/30/60分)
 
+// 12V バッテリー・パネル電圧の記録 (HPX-Core 有線LAN＋電圧チェック版)。状態の履歴 reports-YYYY-MM.jsonl から読む
+// 返り値: ['vb' => [[epoch, V], ...], 'vpv' => [[epoch, V], ...], 'vbat' => [[epoch, V], ...]]
+//   vbat は HPX-Core 本体の電池電圧 (電池で動かす版。センサページの電池のグラフ用)
+function read_volts(string $dir, int $since): array
+{
+    $out = ['vb' => [], 'vpv' => [], 'vbat' => []];
+    $files = glob($dir . '/reports-*.jsonl') ?: [];
+    sort($files);
+    foreach ($files as $f) {
+        if (!preg_match('/reports-(\d{4})-(\d{2})\.jsonl$/', $f, $m)) continue;
+        if (strtotime("$m[1]-$m[2]-01 00:00:00 +1 month") < $since) continue;   // 期間より前の月は読まない
+        $fh = @fopen($f, 'r');
+        if (!$fh) continue;
+        while (($line = fgets($fh)) !== false) {
+            if (strpos($line, '"vb"') === false && strpos($line, '"vbat"') === false) continue;
+            $r = json_decode($line, true);
+            if (!is_array($r)) continue;
+            $e = strtotime((string)($r['rx'] ?? '')) ?: 0;
+            if ($e < $since) continue;
+            if (is_numeric($r['vb'] ?? null)) $out['vb'][] = [$e, (float)$r['vb']];
+            if (is_numeric($r['vpv'] ?? null)) $out['vpv'][] = [$e, (float)$r['vpv']];
+            if (is_numeric($r['vbat'] ?? null) && (float)$r['vbat'] > 0) $out['vbat'][] = [$e, (float)$r['vbat']];
+        }
+        fclose($fh);
+    }
+    return $out;
+}
+
+// HPX-Core の電圧の記録を CSV の形にする (2026-12-10 TARO: データのダウンロードに Core の電圧も)
+//   状態の履歴 reports-*.jsonl から、届いた時刻ごとに1行。記録のある電圧の列だけ出す (電池版・LTE-M 版は本体の電池、
+//   有線LAN＋電圧チェック版は 12V バッテリーとパネル、LTE-M＆ソーラー版は本体の電池 (18650) とパネル)。
+//   値はそのまま (グラフのように範囲外を外すことはしない)。記録が無ければ null
+function core_volt_csv(string $dir): ?array
+{
+    $v = read_volts($dir, 0);
+    $cols = ['vbat' => '本体の電池 (V)', 'vb' => 'バッテリー (V)', 'vpv' => 'パネル (V)'];
+    $cols = array_filter($cols, fn($k) => $v[$k] !== [], ARRAY_FILTER_USE_KEY);
+    if (!$cols) return null;
+    $rows = [];
+    foreach (array_keys($cols) as $k) foreach ($v[$k] as [$e, $x]) $rows[$e][$k] = $x;
+    ksort($rows);
+    $out = [];
+    foreach ($rows as $e => $r) {
+        $l = [date('Y-m-d H:i:s', (int)$e)];
+        foreach (array_keys($cols) as $k) $l[] = isset($r[$k]) ? number_format($r[$k], 2, '.', '') : '';
+        $out[] = $l;
+    }
+    return [array_merge(['日時'], array_values($cols)), $out];
+}
+
+// HPX-CAM の電池電圧などの記録を CSV の形にする (cams/<ID>/status.csv = 時刻epoch,電池V,電波dBm,ケース℃、2026-12-01 から)
+//   写真が届くたびに1行。記録が無ければ null
+function cam_status_csv(string $camDir): ?array
+{
+    $fh = @fopen($camDir . '/status.csv', 'rb');
+    if (!$fh) return null;
+    $out = [];
+    while (($ln = fgets($fh)) !== false) {
+        $r = explode(',', trim($ln));
+        $e = (int)($r[0] ?? 0);
+        if ($e <= 0) continue;
+        $num = fn($x) => is_numeric($x ?? '') ? (string)$x : '';
+        $out[] = [date('Y-m-d H:i:s', $e), $num($r[1] ?? ''), $num($r[2] ?? ''), $num($r[3] ?? '')];
+    }
+    fclose($fh);
+    return $out ? [['日時', '電池 (V)', '電波 (dBm)', 'ケース内の温度 (℃)'], $out] : null;
+}
+
 // ble.csv から $since 以降の記録を、種類ごと・センサーごとに古い順で返す
 //   th: mac => [[epoch, 温度, 湿度, 電池%, 電池V, HPX-TH本体温度], ...]
 //       温度は HPX-TH ならサーミスターの温度 (無いときは SHT40)。本体温度 (SHT40) はサーミスターがあるときだけ。電池V は HPX-TH だけ

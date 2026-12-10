@@ -297,11 +297,14 @@ echo '<details class="stg" id="consent"><summary><h2>データの利用につい
           . '<p>' . consent_field() . '</p><button type="submit">同意する</button></form>')
     . '</div></details>';
 echo '<details class="stg" id="export"><summary><h2>データ一括ダウンロード</h2></summary><div class="card form">'
-    . '<p class="muted">蜂場・巣箱・メモ・タスク・作業記録・センサの記録を、Excel で開ける CSV にまとめて ZIP で保存します。手元への保管や、ほかのソフトへの移行に使えます。</p>'
+    . '<p class="muted">蜂場・巣箱・メモ・タスク・作業記録・センサの記録・HPX-Core とカメラの電圧の記録を、CSV (ZIP) か Excel ファイルで保存します。手元への保管や、ほかのソフトへの移行に使えます。</p>'
     . '<form method="post" action="export.php">' . csrf_field()
     . '<p>センサの記録: <label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><input type="radio" name="sensor" value="fixed" checked> 定時記録データ</label>'
     . '<label style="display:inline-flex;align-items:center;gap:4px"><input type="radio" name="sensor" value="all"> 全データ</label><br>'
     . '<span class="muted">※センサ設定ページのデータダウンロードはセンサごとのデータをダウンロードしますが、ここではすべてのセンサのデータがダウンロードされます。</span></p>'
+    . '<p>ファイルの形: <label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><input type="radio" name="format" value="csv" checked> CSV (ZIP)</label>'
+    . '<label style="display:inline-flex;align-items:center;gap:4px"><input type="radio" name="format" value="xlsx"> Excel</label><br>'
+    . '<span class="muted">※Excel は1つのファイルにまとめ、CSV 1つ分を1枚のシートにします。写真も入れるときは、Excel ファイルと写真を ZIP にまとめます。</span></p>'
     . '<p><label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" name="photos" value="1"> 写真も入れる (蜂場とメモの写真。ファイルが大きくなります)</label></p>'
     . '<p><button type="submit">データ一括ダウンロード</button></p></form></div></details>';
 

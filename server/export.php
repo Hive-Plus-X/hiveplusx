@@ -3,11 +3,15 @@
 //   設定ページ(account.php)のボタンから POST で呼ぶ。見えるのは、蜂場ページなどで見られるものと同じ(共有された蜂場の分も入る)。
 //   センサの記録は自分の HPX-Core の分だけ(ble.csv の全期間。重量は較正があれば kg も付ける)。
 //     定時記録データ (既定) … センサページの CSV と同じ形 (保存間隔の区切りごとに必ず1行、無い時刻は日時だけ)。sensor=all なら 1件1行の全データ
+//   電圧の記録 (2026-12-10): HPX-Core 本体の電池・12V バッテリー・パネル (reports-*.jsonl) は 電圧_<HPX-Core名>.csv、HPX-CAM の電池 (status.csv) は カメラ_<名前>.csv
 //   写真は「写真も入れる」にしたときだけ(蜂場の写真と、メモの写真)。
-//   CSV は UTF-8 (BOM付き)。ZIP はデータフォルダの tmp/ に作り、送ったら消す。
+//   形式 (2026-12-10 TARO): format=csv … CSV を ZIP にまとめる (既定)。format=xlsx … 1つの Excel ファイル (.xlsx) で、CSV 1つが1枚のシート
+//     (hpx_xlsx.php)。写真も選んだときは、xlsx と写真フォルダを ZIP に入れる。
+//   CSV は UTF-8 (BOM付き)。ZIP・xlsx はデータフォルダの tmp/ に作り、送ったら消す。
 declare(strict_types=1);
 require __DIR__ . '/hpx_site.php';
 require_once __DIR__ . '/hpx_sensor_csv.php';   // 定時記録データ (read_ble・ble_wide_csv)
+require_once __DIR__ . '/hpx_xlsx.php';         // Excel (.xlsx) にする
 
 if (!is_post()) redirect('account.php#export');
 @set_time_limit(300);
@@ -24,16 +28,20 @@ $zipPath = $tmpDir . '/export_' . bin2hex(random_bytes(6)) . '.zip';
 $zip = new ZipArchive();
 if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) redirect('account.php#export', 'ダウンロードの準備ができませんでした。');
 
-// CSV を1つ作って ZIP に入れる
-function csv_add(ZipArchive $zip, string $name, array $head, array $rows): void
+$xlsx = ($_POST['format'] ?? '') === 'xlsx';
+$csvList = [];   // 作った CSV [[ファイル名, 一時ファイル], ...]。最後に ZIP に入れるか、Excel のシートにする
+
+// CSV を1つ作って一時ファイルに書き、$csvList に足す
+function csv_add(string $name, array $head, array $rows): void
 {
-    $fh = fopen('php://temp', 'w+b');
+    global $csvList, $tmpDir;
+    $tmp = $tmpDir . '/export_' . bin2hex(random_bytes(6)) . '.csv';
+    $fh = fopen($tmp, 'wb');
     fwrite($fh, "\xEF\xBB\xBF");   // Excel で文字化けしないように(UTF-8 の印)
     fputcsv($fh, $head);
     foreach ($rows as $r) fputcsv($fh, array_map(fn($v) => is_array($v) ? implode('・', array_map('strval', $v)) : (string)$v, $r));
-    rewind($fh);
-    $zip->addFromString($name, (string)stream_get_contents($fh));
     fclose($fh);
+    $csvList[] = [$name, $tmp];
 }
 $dt = fn($ep) => !empty($ep) ? date('Y-m-d H:i', (int)$ep) : '';
 $who = fn($uid) => (string)$uid !== '' ? user_name((string)$uid) : '';
@@ -50,7 +58,7 @@ foreach ($site['apiaries'] as $aid => $a) {
         $a['owner'] ?? '', $a['note'] ?? '', array_map($sname, (array)($a['hubs'] ?? [])), array_map($sname, (array)($a['fences'] ?? [])),
         array_map($sname, (array)($a['ths'] ?? [])), $dt($a['created'] ?? 0), $dt($a['updated'] ?? 0)], $team ? [$who($a['_o'])] : [], [(string)$aid]);
 }
-csv_add($zip, '蜂場.csv', array_merge(['蜂場', '所在地住所', '緯度・経度', '巣箱数 (手入力)', '登録した巣箱', '地主・連絡先', '説明・備考', 'HPX-Core', '電柵',
+csv_add('蜂場.csv', array_merge(['蜂場', '所在地住所', '緯度・経度', '巣箱数 (手入力)', '登録した巣箱', '地主・連絡先', '説明・備考', 'HPX-Core', '電柵',
     '温湿度 (蜂場)', '作成', '更新'], $team ? ['持ち主'] : [], ['蜂場ID']), $rows);
 
 // ---- 巣箱 ----
@@ -62,7 +70,7 @@ foreach ($site['hives'] as $hid => $x) {
         $al['w_up'] ?? '', $al['w_dn'] ?? '', $al['base'] ?? '', $al['t_hi'] ?? '', $al['t_lo'] ?? '',
         $dt($x['created'] ?? 0), $dt($x['updated'] ?? 0), (string)$hid];
 }
-csv_add($zip, '巣箱.csv', ['蜂場', '巣箱', '状態', '群を入れた日', '女王', '巣箱 (種類・段数など)', '備考', 'センサ',
+csv_add('巣箱.csv', ['蜂場', '巣箱', '状態', '群を入れた日', '女王', '巣箱 (種類・段数など)', '備考', 'センサ',
     '警報 重量 上限 (+kg)', '警報 重量 下限 (-kg)', '警報 重量 基準日', '警報 温度 上限 (℃)', '警報 温度 下限 (℃)', '作成', '更新', '巣箱ID'], $rows);
 
 // ---- メモ ----
@@ -83,7 +91,7 @@ foreach ($ms as $m) {
     array_push($r, (array)($m['tags'] ?? []), $m['text'] ?? '', count((array)($m['photos'] ?? [])), $who($m['by'] ?? ''), $dt($m['created'] ?? 0), $dt($m['updated'] ?? 0), (string)($m['id'] ?? ''));
     $rows[] = $r;
 }
-csv_add($zip, 'メモ.csv', array_merge(['日付', '時刻', '蜂場', '巣箱', '内容'], array_map(fn($it) => $it[0], array_values(M_INSPECT)),
+csv_add('メモ.csv', array_merge(['日付', '時刻', '蜂場', '巣箱', '内容'], array_map(fn($it) => $it[0], array_values(M_INSPECT)),
     ['ダニ調査 方法', 'ダニ調査 検査ミツバチ数', 'ダニ調査 ダニ数', 'ダニ寄生率 (%)', '開花 植物', '開花 咲き具合', '開花 ミツバチの訪花', 'タグ', 'メモ', '写真の枚数', '記入者', '作成', '更新', 'メモID']), $rows);
 
 // ---- タスク ----
@@ -93,7 +101,7 @@ foreach (todo_sort($works['todos']) as $t) {
         !empty($t['done']) ? '完了' : '未完了', $dt($t['done_at'] ?? 0), !empty($t['notify']) ? '知らせる' : '', implode('・', array_map('user_name', todo_assignees($t))), $who($t['by'] ?? ''),
         $dt($t['created'] ?? 0), (string)($t['id'] ?? '')];
 }
-csv_add($zip, 'タスク.csv', ['期限', '蜂場', '巣箱', 'タグ', 'やること', 'メモ', '状態', '完了日時', 'メール', '担当者', '記入者', '作成', 'タスクID'], $rows);
+csv_add('タスク.csv', ['期限', '蜂場', '巣箱', 'タグ', 'やること', 'メモ', '状態', '完了日時', 'メール', '担当者', '記入者', '作成', 'タスクID'], $rows);
 
 // ---- 作業記録 ----
 $rows = [];
@@ -103,14 +111,13 @@ foreach ($ls as $l) {
     $rows[] = [$l['date'] ?? '', $aname((string)($l['apiary'] ?? '')), $hname((string)($l['hive'] ?? '')), $l['type'] ?? '', $l['start'] ?? '', $l['end'] ?? '',
         (int)($l['minutes'] ?? 0), (int)($l['people'] ?? 1), (int)($l['minutes'] ?? 0) * (int)($l['people'] ?? 1), implode('・', array_map('user_name', log_workers($l))), isset($l['honey_kg']) ? (string)$l['honey_kg'] : '', $l['note'] ?? '', $who($l['by'] ?? ''), (string)($l['id'] ?? '')];
 }
-csv_add($zip, '作業記録.csv', ['日付', '蜂場', '巣箱', '作業', '開始', '終了', '時間 (分)', '人数', 'のべ時間 (分)', '担当者', '採蜜量 (kg)', 'メモ', '記入者', '作業記録ID'], $rows);
+csv_add('作業記録.csv', ['日付', '蜂場', '巣箱', '作業', '開始', '終了', '時間 (分)', '人数', 'のべ時間 (分)', '担当者', '採蜜量 (kg)', 'メモ', '記入者', '作業記録ID'], $rows);
 
 // ---- センサの記録(自分の HPX-Core ごとに、ble.csv の全期間。見出しを日本語にし、重量は kg も付ける) ----
 $label = ['time' => '日時', 'epoch' => 'epoch', 'seq' => 'seq', 'temp_c' => '温度 (℃)', 'humidity_pct' => '湿度 (%)', 'battery_pct' => '電池 (%)', 'rssi_dbm' => '電波 (dBm)',
     'ts_known' => '時刻確定', 'sensor' => 'センサ名', 'mac' => 'MAC', 'kind' => '種類', 'raw' => '重量 (生の値)', 'spread' => '重量のばらつき', 'batt_v' => '電池 (V)',
     'fence_state' => '電柵', 'fence_events' => '電柵 検出の通算回数', 'fence_ago' => '電柵 検出からの秒数', 'temp2_c' => 'サーミスター温度 (℃)'];
 $nSensorFiles = 0;
-$sensorTmp = [];
 $sensorAll = ($_POST['sensor'] ?? '') === 'all';
 $stepNote = [];   // 定時記録データの間隔 (はじめにお読みください 用)
 foreach ($hubs as $hubId => $hb) {
@@ -123,7 +130,7 @@ foreach ($hubs as $hubId => $hb) {
         $st = json_decode((string)@file_get_contents($hb['dir'] . '/state.json'), true);
         [$head, $lines] = ble_wide_csv($bd, is_array($st['sensors'] ?? null) ? $st['sensors'] : [], cal_load((string)$hubId), $step,
             is_file($hb['dir'] . '/.retired') ? 0 : $now - 300, ble_link_names($UID, (string)$hubId, ble_macs($bd)));
-        csv_add($zip, 'センサ_' . $hbName . '.csv', $head, $lines);
+        csv_add('センサ_' . $hbName . '.csv', $head, $lines);
         $stepNote[] = $hb['name'] . ' ' . BLE_STEPS[$step] . 'おき';
         $nSensorFiles++;
         continue;
@@ -159,9 +166,24 @@ foreach ($hubs as $hubId => $hb) {
     }
     fclose($in);
     fclose($out);
-    $zip->addFile($tmp, 'センサ_' . $hbName . '.csv');
-    $sensorTmp[] = $tmp;
+    $csvList[] = ['センサ_' . $hbName . '.csv', $tmp];
     $nSensorFiles++;
+}
+
+// ---- 電圧の記録 (2026-12-10 TARO): HPX-Core 本体の電池・12V バッテリー・パネル (状態の履歴 reports-*.jsonl)、HPX-CAM の電池 (status.csv) ----
+$voltFiles = [];
+foreach ($hubs as $hubId => $hb) {
+    if ($hb['o'] !== $UID || !($vc = core_volt_csv($hb['dir']))) continue;
+    $fn = '電圧_' . (preg_replace('#[\\\\/:*?"<>|]#u', '_', $hb['name']) ?: $hubId) . '.csv';
+    csv_add($fn, $vc[0], $vc[1]);
+    $voltFiles[] = $fn;
+}
+foreach (glob(cams_dir($UID) . '/*/cam.json') ?: [] as $cj) {
+    $cid = basename(dirname($cj));
+    if (!cam_id_ok($cid) || !($cc = cam_status_csv(dirname($cj)))) continue;
+    $fn = 'カメラ_' . (preg_replace('#[\\\\/:*?"<>|]#u', '_', cam_name(cam_load($UID, $cid), $cid)) ?: $cid) . '_' . substr($cid, -4) . '.csv';
+    csv_add($fn, $cc[0], $cc[1]);
+    $voltFiles[] = $fn;
 }
 
 // ---- 写真(選んだときだけ) ----
@@ -179,21 +201,42 @@ if (!empty($_POST['photos'])) {
     }
 }
 
-$zip->addFromString('はじめにお読みください.txt', "\xEF\xBB\xBF" . BRAND_NAME . " データ一括ダウンロード\r\n"
+$readme = BRAND_NAME . " データ一括ダウンロード\r\n"
     . '作成: ' . date('Y-m-d H:i', $now) . ' / ' . (string)($ME['email'] ?? '') . "\r\n\r\n"
-    . "・CSV は Excel でそのまま開けます (UTF-8)。\r\n"
+    . ($xlsx ? "・Excel ファイル (.xlsx) です。下の「〇〇.csv」は、同じ名前のシートです。1枚に入りきらない記録は「名前 (2)」のシートに続きます。\r\n"
+        : "・CSV は Excel でそのまま開けます (UTF-8)。\r\n")
     . "・蜂場・巣箱・メモ・タスク・作業記録は、蜂場ページなどで見られるもの (チームで共有された蜂場の分も含む) です。\r\n"
     . "・センサ_<HPX-Core名>.csv は、自分の HPX-Core の全期間の記録です。重量 (kg) は較正を入れたセンサだけ出ます。センサ1台にかかる重さなので、巣箱の重さは重量センサ1台なら2倍 (巣箱全体の重さを送ってくる BroodMinder はそのまま)、2台なら合計にしてください。\r\n"
     . ($sensorAll ? "・センサの記録は「全データ」です。入れ直した時や「今すぐ記録」の分も含め、1件1行です。\r\n"
         : "・センサの記録は「定時記録データ」です。保存間隔の区切りごとに必ず1行で、記録が無い時刻は日時だけ書いて値は空です (" . implode('、', $stepNote) . ")。見出しの次の行は紐づけた巣箱・蜂場で、途中で付け替えたセンサは紐づけ先ごとに列を分けています。\r\n")
-    . (!empty($_POST['photos']) ? "・写真フォルダに、蜂場の写真とメモの写真が入っています。\r\n" : ''));
+    . "・電圧_<HPX-Core名>.csv は、HPX-Core 本体の電池 (電池版・LTE-M 版)、12V バッテリーとソーラーパネル (電圧チェック版・ソーラー版) の電圧の記録です。HPX-Core から届くたびに1行です。電圧を送らない HPX-Core の分はありません。\r\n"
+    . "・カメラ_<カメラ名>.csv は、HPX-CAM の電池電圧・電波・ケース内の温度の記録です。写真が届くたびに1行です (2026-12-01 からの記録)。\r\n"
+    . (!empty($_POST['photos']) ? "・写真フォルダに、蜂場の写真とメモの写真が入っています。\r\n" : '');
+$base = 'hpx_data_' . date('Ymd_Hi', $now);
+$xlsxPath = '';
+if ($xlsx) {
+    // Excel: 最初のシートに「はじめにお読みください」、そのあと CSV を1つずつシートに
+    $xlsxPath = $tmpDir . '/export_' . bin2hex(random_bytes(6)) . '.xlsx';
+    $ok = xlsx_from_csvs($xlsxPath, $csvList, 'はじめにお読みください', explode("\r\n", rtrim($readme)), $tmpDir);
+    foreach ($csvList as [, $t]) @unlink($t);
+    if (!$ok) { $zip->close(); @unlink($zipPath); @unlink($xlsxPath); redirect('account.php#export', 'Excel ファイルを作れませんでした。'); }
+    if ($zip->numFiles > 0) $zip->addFile($xlsxPath, $base . '.xlsx');   // 写真があるときだけ ZIP に入れる
+} else {
+    foreach ($csvList as [$nm, $t]) $zip->addFile($t, $nm);
+    $zip->addFromString('はじめにお読みください.txt', "\xEF\xBB\xBF" . $readme);
+}
+$nInZip = $zip->numFiles;
 $zip->close();
-foreach ($sensorTmp as $t) @unlink($t);
+foreach ($csvList as [, $t]) @unlink($t);
 
-header('Content-Type: application/zip');
+// Excel で写真が無いときは xlsx をそのまま送る。それ以外は ZIP
+$single = $xlsx && $nInZip === 0;
+$send = $single ? $xlsxPath : $zipPath;
+header('Content-Type: ' . ($single ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/zip'));
 dl_mark_user($UID);   // ダウンロードした日 (お知らせ用、hpx_dl_remind.php)
-header('Content-Disposition: attachment; filename="hpx_data_' . date('Ymd_Hi', $now) . '.zip"');
-header('Content-Length: ' . filesize($zipPath));
+header('Content-Disposition: attachment; filename="' . $base . ($single ? '.xlsx' : '.zip') . '"');
+header('Content-Length: ' . filesize($send));
 header('Cache-Control: no-store');
-readfile($zipPath);
+readfile($send);
 @unlink($zipPath);
+if ($xlsxPath !== '') @unlink($xlsxPath);

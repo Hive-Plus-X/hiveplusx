@@ -8,6 +8,7 @@
 //     <表示名>_<アカウントID>/hubs/<HPX-CoreのID>/ … センサの記録 (ble.csv)、HPX-Core の状態 (state.json)、較正 (weight_cal.json・th_cal.json)
 //   写真は「写真も入れる」にしたときだけ (site/photos/・site/memo_photos/)。
 //     <表示名>_<アカウントID>/cams/<カメラID>/cam.json … HPX-CAM の設定と大きな変化の記録 (いつも入れる)
+//     <表示名>_<アカウントID>/cams/<カメラID>/status.csv … HPX-CAM の電池電圧・電波・ケース内の温度の記録 (いつも入れる、2026-12-10)
 //     <表示名>_<アカウントID>/cams/<カメラID>/YYYYMMDD/HHMMSS.jpg … HPX-CAM の写真 (「前回から」か「すべて」のとき。小さい版 _t は入れない)
 //     <表示名>_<アカウントID>/cams_removed/… … アカウントから外したカメラ (形は cams/ と同じ)
 //     <表示名>_<アカウントID>/ai/ai_learn.json・ai_rules.json … AIメモ・記録で本人が直した例と、覚えた決まり
@@ -77,6 +78,7 @@ foreach ($users as $uid => $u) {
         $cd = dirname($cj);
         $as = $folder . (basename(dirname($cd)) === 'cams_removed' ? '/cams_removed/' : '/cams/') . basename($cd);
         $zip->addFile($cj, $as . '/cam.json');
+        if (is_file($cd . '/status.csv')) $zip->addFile($cd . '/status.csv', $as . '/status.csv');   // 電池電圧・電波・ケース内の温度の記録 (2026-12-10)
         foreach (glob($cd . '/[0-9]*', GLOB_ONLYDIR) ?: [] as $dd) {
             $day = basename($dd);
             if (!preg_match('/^\d{8}$/', $day) || $day < $camFrom) continue;
@@ -116,6 +118,8 @@ $zip->addFromString('はじめにお読みください.txt', "\xEF\xBB\xBF" . BR
     . "・cams/<カメラID>/cam.json … HPX-CAM の設定 (置いた蜂場・巣箱) と大きな変化の記録です。\r\n"
     . ($camFiles > 0 ? "・cams/<カメラID>/YYYYMMDD/HHMMSS.jpg … HPX-CAM の写真 " . $camFiles . " 枚 (" . min(array_keys($camDays)) . " 〜 " . max(array_keys($camDays)) . ") です。\r\n"
         : "・HPX-CAM の写真は入れていません" . ($camMode !== 'none' ? " (選んだ期間に写真がありません)" : '') . "。\r\n")
+    . "・cams/<カメラID>/status.csv … HPX-CAM の電池電圧などの記録です (写真が届いた時刻epoch,電池V,電波dBm,ケース内の温度℃、2026-12-01 から)。\r\n"
+    . "・hubs/<HPX-CoreのID>/reports-YYYY-MM.jsonl … HPX-Core の状態の履歴です。本体の電池電圧 (vbat)、12V バッテリー (vb)・パネル (vpv) の電圧もここにあります。\r\n"
     . "・cams_removed/ … アカウントから外したカメラの設定と写真です (形は cams/ と同じ)。\r\n"
     . "・ai/ai_learn.json … AIメモ・記録で、AI の読み取りと本人が直した結果の組です。ai/ai_rules.json は直した例からまとめた決まりです。\r\n"
     . "・site/links.json … センサ・カメラ・HPX-Core と巣箱・蜂場のつながりの履歴です (付け替えた日時が分かります)。\r\n"
