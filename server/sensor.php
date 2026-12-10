@@ -52,6 +52,8 @@ function page_head(string $title, bool $refresh = false): void
         . '.tabs a,.per a{display:inline-block;padding:6px 12px;margin:0 6px 6px 0;border:1px solid #bbc;border-radius:16px;background:#fff;color:#234;text-decoration:none}'
         . '.tabs a.on,.per a.on{background:#234;color:#fff;border-color:#234}.per a{padding:3px 10px;font-size:.9em}'
         . 'dl.info{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}dl.info dt{color:#555}dl.info dd{margin:0}.cmemo{white-space:normal;overflow-wrap:anywhere}details.cmemoed{margin-top:2px}details.cmemoed summary{cursor:pointer;color:#1E6FD9;font-size:.9em}'
+        // スマホ (幅600px以下) では項目名の列をせまく固定し、長い名前は折り返す (2026-12-10 TARO 案B)。説明の幅を広くする
+        . '@media(max-width:600px){dl.info{grid-template-columns:5.2em 1fr;gap:8px 10px}dl.info dt{font-size:.85em;line-height:1.35;overflow-wrap:anywhere;padding-top:2px}}'
         . '.danger{border-color:#e0b4b4;background:#fff7f7}'
         . 'a.admbtn{display:inline-block;padding:6px 14px;margin:0 6px 4px 0;border-radius:6px;background:#234;color:#fff;text-decoration:none}'
         . 'a.admbtn.sub{background:#fff;color:#234;border:1px solid #234}'
