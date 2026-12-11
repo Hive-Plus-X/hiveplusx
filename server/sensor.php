@@ -20,13 +20,6 @@ const CORE_MEMO_MAX = 1000;   // HPX-Core のメモの文字数の上限
 const D_MAX_POINTS = 1200;           // グラフ1本あたりの点の数の上限(多いときは時間で区切って平均する)
 const D_TH_MISSING_S = 3600;         // 温湿度計の記録がこの秒数来なければ「受信できていません」
 const D_TH_LOW_V = 2.7;              // HPX-TH の電池電圧(V)がこれ未満なら「交換」(CR123A は終わり近くで急に下がる)
-const D_TH_LOW_PCT = 20;             // 温湿度計 (SwitchBot・BroodMinder) の電池%がこれ以下なら「交換」
-const D_INK_LOW_PCT = 0;             // Inkbird の電池%がこれ以下なら「交換」(2026-12-11 TARO: Inkbird の%は本体が送る値で低めに出る。0% になってから4日ほど動いた例あり)
-// 電池%で「交換」を出す目安 (Inkbird だけ 0%、ほかは 20%)。$mac は温湿度計
-function th_low_pct(string $dir, string $mac): int
-{
-    return th_model_or_shape($dir, $mac, true) === 'inkbird' ? D_INK_LOW_PCT : D_TH_LOW_PCT;
-}
 const D_W_MISSING_S = 5400;          // 重量の記録がこの秒数来なければ「受信できていません」(ノードは30分ごとに測る)
 const D_W_LOW_BV = 2.8;              // 重量センサの電池電圧(V)がこれ未満なら「そろそろ交換」(2.7V未満で測定を止める)
 const D_CORE_AA_LOW_V = 3.9;          // 電池版 HPX-Core (単三リチウム3本) の本体電池がこれ未満なら「交換」(2026-12-09 TARO: 自動更新が止まる電圧と同じ。グラフに赤の破線)
@@ -487,7 +480,7 @@ if (isset($_GET['batt']) && $hub) {
             $limit = $kind === 'w' ? (float)$GLOBALS['HPX_W_BATT_V'] : ($kind === 'th' ? (float)$GLOBALS['HPX_TH_BATT_V'] : ($kind === 'fa' ? (float)$GLOBALS['HPX_ALERT_BATT_V'] : null));
         } elseif ($pc) {
             $pts = $pc; $unit = '%';
-            $limit = $kind === 'th' ? (float)th_low_pct($hub['dir'], $key) : null;   // 温湿度計は 20% (Inkbird は 0%) 以下で「交換」(表と同じ)
+            $limit = $kind === 'th' ? 20.0 : null;   // 温湿度計は 20% 以下で「交換」(表と同じ)
             $inkPct = $kind === 'th' && th_model_or_shape($hub['dir'], $key, true) === 'inkbird';
         }
     } else {
@@ -533,7 +526,7 @@ if (isset($_GET['batt']) && $hub) {
     echo '<p class="muted" style="margin:4px 0">' . ($unit === 'V'
             ? '電池は使うにつれて少しずつ電圧が下がり、終わり近くで急に下がります。寒い日や夜は一時的に下がることもあります。'
             : '残り (%) は機器が電圧から計算した目安です。寒い日や夜は一時的に下がることもあります。'
-                . (!empty($inkPct) ? 'Inkbird の残り (%) は Inkbird 本体が送ってくる数字をそのまま出しています。Inkbird のアプリの電池マークより低めに出ることがあり、0% になってからも数日は動いた例があります。0% になったら早めに交換してください。' : ''))
+                . (!empty($inkPct) ? 'Inkbirdは０％表示になってから数日動きます。' : ''))
         . ($limit !== null ? ($key === 'core' && $limit === D_CORE_SOLAR_LOW_V
             ? '赤い点線は「低い」を出す目安 (' . h($fmt($limit)) . ') です。HPX-Solar の電池は日が当たれば充電されて上がります。下がり続けるときはパネルの向きや汚れを見てください。'
             : '赤い点線は「交換」を出す目安 (' . h($fmt($limit)) . ') です。'
@@ -992,7 +985,7 @@ if (!$byKind['th']) {
             . '<span class="mo"><br>' . $humT . '</span>'
             . ($last && ($last[5] ?? null) !== null ? '<br><small class="muted">本体<span class="pc">温度</span> ' . h(number_format($last[5], 1)) . ' ℃</small>' : '') . '</td>'
             . '<td class="n pc">' . $humT . '</td>'
-            . '<td class="n">' . $battBtn((string)$mac, $last && $last[3] !== null ? h((int)$last[3] . ' %') . ($last[3] <= th_low_pct($hub['dir'], (string)$mac) ? ' <span class="warn">交換</span>' : '')
+            . '<td class="n">' . $battBtn((string)$mac, $last && $last[3] !== null ? h((int)$last[3] . ' %') . ($last[3] <= 20 ? ' <span class="warn">交換</span>' : '')
                 : ($last && ($last[4] ?? null) !== null ? h(number_format($last[4], 2) . ' V') . ($last[4] < (float)$GLOBALS['HPX_TH_BATT_V'] ? ' <span class="warn">交換</span>' : '') : '-'))
             . $agoMo($le, $now, $thBad) . '</td>'
             . '<td class="pc">' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-')
