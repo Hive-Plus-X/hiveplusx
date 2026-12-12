@@ -200,7 +200,7 @@ if (($c['errd'] ?? '') === $todayD && (int)($c['errn'] ?? 0) > 0)
         . h($errLbl[(string)($c['err'] ?? '')] ?? (string)($c['err'] ?? '')) . ')</span>';
 if (($c['rtd'] ?? '') === $todayD && (int)($c['rtn'] ?? 0) > 0)
     $st .= ' ・ 今日 撮り直して撮れた ' . (int)$c['rtn'] . '回';
-echo '<p class="muted" style="margin:0 0 .4em">' . $st . '</p>';
+// 状態の説明は、カレンダー (1日の写真) の下に出す (2026-12-12 TARO 要望)
 
 // 最近の大きな変化 (hpx_cam_watch.php の記録。知らせたものだけ、3日以内)
 // 「確認済み」を押した時刻 (wack) までの記録は出さない
@@ -313,7 +313,6 @@ if ($dp !== '' && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $dp, $mm) && checkda
         . ($days ? '<a class="b" href="' . h($self(['d' => date('Y-m-d', strtotime(end($days)))])) . '">いちばん新しい日</a>' : '')
         . '<form method="get" action="camera.php"><input type="hidden" name="c" value="' . h($cid) . '">' . $keepField . '<input type="date" name="d" value="' . h(date('Y-m-d', $now)) . '" aria-label="日付"><button>日付へ移動</button></form>'
         . '</div>';
-    echo '<p class="muted" style="margin:0 0 .3em">各日の12時ごろの写真です。押すと、その日の写真をスライドバーやパラパラ再生で見られます。</p>';
     echo '<table class="ccal"><tr>';
     foreach ($WD as $i => $w) echo '<th class="w' . $i . '">' . $w . '</th>';
     echo '</tr><tr>';
@@ -334,10 +333,12 @@ if ($dp !== '' && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $dp, $mm) && checkda
     }
     for ($i = ($wd0 + $nd) % 7; $i > 0 && $i < 7; $i++) echo '<td></td>';
     echo '</tr></table>';
+    echo '<p class="muted" style="margin:.4em 0 .3em">各日の12時ごろの写真です。押すと、その日の写真をスライドバーやパラパラ再生で見られます。</p>';
     $inMonth = array_filter($days, fn($dd) => str_starts_with($dd, sprintf('%04d%02d', $y, $mo)));
     if ($inMonth) echo '<p style="margin:.5em 0"><a href="' . h('camera.php?' . http_build_query(['c' => $cid, 'zip' => $cid, 'm' => sprintf('%04d-%02d', $y, $mo)])) . '">⬇ この月の写真をまとめて保存 (ZIP)</a>'
         . ' <span class="muted">' . h(dlr_cam_note()) . '残したい写真は手元に保存してください。</span></p>';
 }
+echo '<p class="muted" style="margin:.8em 0 .4em">' . $st . '</p>';
 
 // ---- カメラの設定 (持ち主だけ) ----
 if ($cam['own']) {
