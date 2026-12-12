@@ -8,6 +8,7 @@
 //     sz = 写真の大きさ (0=SVGA 1=XGA 2=UXGA 3=QXGA)。カメラのページで選んだときだけ付ける。無ければカメラの管理画面の設定のまま
 //   撮れなかったとき (HPX-CAM v1.12 から): 本文なしで &err=<理由> (init = カメラを始められない、shot = 撮り直しても撮れない)。
 //     cam.json に err・errt・errn (その日の回数)・errd を残し、カメラのページに出す。返事は同じ (時計・撮影の間隔)
+//   自動更新の確認 (HPX-CAM v1.14 から): &otar・otat・otasb・otae・otakb・otanext か &otaoff (HPX-Core と同じ名前)。cam.json の ota に残し、カメラのページに出す
 //   撮り直して撮れた写真には &rt=1 が付く。cam.json に rtn (その日の回数)・rtd を残す
 //   同じカメラ・同じ撮影時刻の写真がもうあれば、保存せずに ok を返す (送り直しで二重にならない)
 declare(strict_types=1);
@@ -67,6 +68,7 @@ if ($err !== '') {
         $x['errn'] = (($x['errd'] ?? '') === $today ? (int)($x['errn'] ?? 0) : 0) + 1;
         $x['errd'] = $today;
         if (isset($_GET['bv']) && is_numeric($_GET['bv'])) $x['bv'] = round((float)$_GET['bv'], 2);
+        $x = cam_ota_apply($x, $now);   // HPX-CAM v1.14: 自動更新の確認の結果
         if (isset($_GET['fw']) && ctype_digit((string)$_GET['fw']) && (int)$_GET['fw'] > 0 && (int)$_GET['fw'] < 100000) $x['fw'] = (int)$_GET['fw'];
         $c = $x;
         return $x;
@@ -130,6 +132,7 @@ cam_update($uid, $id, function (array $x) use (&$c, &$hotMsg, &$battMsg, $now, $
     }
     if (isset($_GET['rssi']) && is_numeric($_GET['rssi'])) $x['rssi'] = (int)$_GET['rssi']; else unset($x['rssi']);
     // ファームのビルド番号 (HPX-CAM v1.06 から。106 → カメラのページで「v1.06」)。送ってこない古い版は消す
+    $x = cam_ota_apply($x, $now);   // HPX-CAM v1.14: 自動更新の確認の結果 (fw を入れ替える前に、前の版を覚える)
     if (isset($_GET['fw']) && ctype_digit((string)$_GET['fw']) && (int)$_GET['fw'] > 0 && (int)$_GET['fw'] < 100000) $x['fw'] = (int)$_GET['fw']; else unset($x['fw']);
     // ケースの温度 (HPX-CAM v1.05 から)。設定の温度以上になったら1回だけお知らせし、CAM_HOT_BACK ℃ 下がったら「戻りました」
     if ($tc !== null) {

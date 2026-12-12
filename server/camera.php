@@ -192,6 +192,9 @@ $st = '最後に届いた写真 ' . ($last ? h(date('n/j H:i', $last)) . ' (' . 
     . (isset($c['w']) ? ' ・ ' . (int)$c['w'] . '×' . (int)$c['h'] : '')
     . (isset($c['fw']) ? ' ・ ファーム v' . intdiv((int)$c['fw'], 100) . '.' . sprintf('%02d', (int)$c['fw'] % 100) : '')
     . ' ・ ' . $iv . '分ごと ' . $h0 . '〜' . $h1 . '時';
+// ファームの自動更新 (2026-12-12 TARO「HPX-CAM の自動更新ができていないみたい」)。HPX-CAM v1.14 から確認の結果が届く
+$otaH = cam_ota_html($c);
+if ($otaH !== '') $st .= '<br><span style="font-size:.9em">' . $otaH . '</span>';
 // 撮れなかった・撮り直した (HPX-CAM v1.12 から。今日の分だけ)
 $todayD = date('Ymd', $now);
 $errLbl = ['init' => 'カメラを始められない', 'shot' => '撮り直しても撮れない'];
