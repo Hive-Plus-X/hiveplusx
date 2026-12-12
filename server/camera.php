@@ -293,6 +293,7 @@ if ($dp !== '' && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $dp, $mm) && checkda
             . 'if(e.key==="ArrowLeft"){e.preventDefault();stop();show(i-1);}else if(e.key==="ArrowRight"){e.preventDefault();stop();show(i+1);}else if(e.key===" "){e.preventDefault();pl.onclick();}});'
             . 'show(i);})();</script>';
     }
+    echo '<p class="muted" style="margin:.8em 0 .4em">' . $st . '</p>';
 } else {
     // ================= 月の一覧 (日ごとの12時の写真) =================
     $mp = (string)($_GET['m'] ?? '');
@@ -334,11 +335,11 @@ if ($dp !== '' && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $dp, $mm) && checkda
     for ($i = ($wd0 + $nd) % 7; $i > 0 && $i < 7; $i++) echo '<td></td>';
     echo '</tr></table>';
     echo '<p class="muted" style="margin:.4em 0 .3em">各日の12時ごろの写真です。押すと、その日の写真をスライドバーやパラパラ再生で見られます。</p>';
+    echo '<p class="muted" style="margin:.8em 0 .4em">' . $st . '</p>';
     $inMonth = array_filter($days, fn($dd) => str_starts_with($dd, sprintf('%04d%02d', $y, $mo)));
     if ($inMonth) echo '<p style="margin:.5em 0"><a href="' . h('camera.php?' . http_build_query(['c' => $cid, 'zip' => $cid, 'm' => sprintf('%04d-%02d', $y, $mo)])) . '">⬇ この月の写真をまとめて保存 (ZIP)</a>'
         . ' <span class="muted">' . h(dlr_cam_note()) . '残したい写真は手元に保存してください。</span></p>';
 }
-echo '<p class="muted" style="margin:.8em 0 .4em">' . $st . '</p>';
 
 // ---- カメラの設定 (持ち主だけ) ----
 if ($cam['own']) {
