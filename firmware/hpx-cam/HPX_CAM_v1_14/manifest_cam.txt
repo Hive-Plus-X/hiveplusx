@@ -1,0 +1,2 @@
+114
+https://hiveplusx.com/hpx/firmware/HPX_CAM_v1_14.ino.bin

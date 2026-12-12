@@ -388,3 +388,74 @@ function demo_cam_fill_one(string $camId, string $camName, array $srcs): void
     flock($lock, LOCK_UN);
     fclose($lock);
 }
+
+// --- ファームの自動更新の確認 (HPX-CAM v1.14 から。HPX-Core v1.55〜 と同じ名前で写真といっしょに届く) ---
+// otar = 0 まだ / 1 最新 / 2 更新を始めた / -1 マニフェストを読めない / -2 ダウンロード・書き込みの失敗
+// otat = 確認した時刻、otasb = サーバーの版、otae = 失敗の番号、otakb = 受け取れた KB、otanext = 次の確認の時刻
+// otaoff = 確認しない理由 (1 チェックがオフ / 2 送信先が https でない / 3 HPX-Core 中継)
+const CAM_OTA_MIN_VBAT = 4.0;   // HPX-CAM のファームの OTA_MIN_VBAT と同じ (これより電池が低いと自動更新しない)
+function cam_ota_from_get(): ?array
+{
+    $g = fn(string $k) => (isset($_GET[$k]) && is_numeric($_GET[$k])) ? (int)$_GET[$k] : null;
+    if ($g('otaoff') !== null) return ['off' => max(1, min(3, (int)$g('otaoff')))];
+    if ($g('otar') === null) return null;
+    return [
+        'r' => max(-2, min(2, (int)$g('otar'))),
+        't' => (int)($g('otat') ?? 0),
+        'sb' => (int)($g('otasb') ?? 0),
+        'e' => (int)($g('otae') ?? 0),
+        'next' => (int)($g('otanext') ?? 0),
+        'kb' => $g('otakb') !== null ? max(0, min(65535, (int)$g('otakb'))) : null,
+    ];
+}
+
+// 届いた fw・ota を cam.json に入れる (版が変わったら前の版と時刻も)。送ってこない古い版は消す
+function cam_ota_apply(array $x, int $now): array
+{
+    $fw = (isset($_GET['fw']) && ctype_digit((string)$_GET['fw']) && (int)$_GET['fw'] > 0 && (int)$_GET['fw'] < 100000) ? (int)$_GET['fw'] : 0;
+    if ($fw > 0 && isset($x['fw']) && (int)$x['fw'] > 0 && (int)$x['fw'] !== $fw) { $x['fw_prev'] = (int)$x['fw']; $x['fw_at'] = $now; }
+    $o = cam_ota_from_get();
+    if ($o !== null) $x['ota'] = $o; else unset($x['ota']);
+    return $x;
+}
+
+function cam_fw_text(int $b): string { return 'v' . intdiv($b, 100) . '.' . sprintf('%02d', $b % 100); }
+
+// カメラのページに出す「自動更新」の行 (HTML)。出すものが無ければ ''
+function cam_ota_html(array $c): string
+{
+    $cur = (int)($c['fw'] ?? 0);
+    if ($cur <= 0) return '';
+    $srv = 0;
+    $mf = @file(__DIR__ . '/firmware/manifest_cam.txt', FILE_IGNORE_NEW_LINES);
+    if (is_array($mf) && isset($mf[0])) $srv = (int)trim(preg_replace('/^\xEF\xBB\xBF/', '', $mf[0]));
+    $parts = [];
+    if ($srv > 0) $parts[] = 'サーバーの最新 ' . cam_fw_text($srv) . ($cur < $srv ? ' <span class="ng">まだ更新されていません</span>' : '');
+    if (!empty($c['fw_prev']) && !empty($c['fw_at'])) $parts[] = h(date('n/j H:i', (int)$c['fw_at'])) . ' に ' . cam_fw_text((int)$c['fw_prev']) . ' から変わりました';
+    $o = $c['ota'] ?? null;
+    if (is_array($o)) {
+        if (isset($o['off'])) {
+            $t = [1 => 'しない (カメラの動作設定で「ファームウェアを自動更新する」がオフ)', 2 => 'しない (送信先のURLが https:// でない)',
+                  3 => 'しない (HPX-Core 中継のときは、カメラの管理画面から手で入れます)'][(int)$o['off']] ?? 'しない';
+        } else {
+            $ot = (int)($o['t'] ?? 0) > 0 ? date('n/j H:i', (int)$o['t']) . ' ' : '';
+            $sb = (int)($o['sb'] ?? 0); $er = (int)($o['e'] ?? 0);
+            switch ((int)($o['r'] ?? 0)) {
+                case 1: $t = h($ot) . '最新です'; break;
+                case 2: $t = h($ot) . cam_fw_text($sb) . ($sb <= $cur ? ' に更新しました' : ' に更新しようとしました <span class="ng">(終わる前に止まった可能性があります)</span>'); break;
+                case -1: $t = h($ot) . '<span class="ng">マニフェスト (firmware/manifest_cam.txt) を読めませんでした (番号 ' . $er . ')</span>'; break;
+                case -2: $t = h($ot) . '<span class="ng">' . cam_fw_text($sb) . ' のダウンロード・書き込みに失敗しました (番号 ' . $er
+                    . (isset($o['kb']) && $o['kb'] !== null ? '、受け取れたのは約 ' . (int)$o['kb'] . ' KB' : '') . ')</span>'; break;
+                default: $t = 'まだ確認していません';
+            }
+            $nx = (int)($o['next'] ?? 0);
+            if ($nx > 0 && (int)($o['r'] ?? 0) !== 1) $t .= ' ・ 次の確認 ' . h(date('n/j H:i', $nx)) . ' ごろより後の撮影のとき';
+            if (isset($c['bv']) && (float)$c['bv'] > 1 && (float)$c['bv'] < CAM_OTA_MIN_VBAT)
+                $t .= ' ・ <span class="ng">電池が ' . number_format(CAM_OTA_MIN_VBAT, 1) . 'V より低いので、自動更新しません</span>';
+        }
+        $parts[] = '自動更新の確認: ' . $t;
+    } elseif ($cur < 114) {
+        $parts[] = 'カメラを v1.14 以降にすると、ここに自動更新の確認の結果が出ます';
+    }
+    return $parts ? 'ファームの更新: ' . implode(' ・ ', $parts) : '';
+}
