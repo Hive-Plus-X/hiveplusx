@@ -52,6 +52,8 @@ function page_head(string $title, bool $refresh = false): void
         . '.tabs a,.per a{display:inline-block;padding:6px 12px;margin:0 6px 6px 0;border:1px solid #bbc;border-radius:16px;background:#fff;color:#234;text-decoration:none}'
         . '.tabs a.on,.per a.on{background:#234;color:#fff;border-color:#234}.per a{padding:3px 10px;font-size:.9em}'
         . 'dl.info{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}dl.info dt{color:#555}dl.info dd{margin:0}.cmemo{white-space:normal;overflow-wrap:anywhere}details.cmemoed{margin-top:2px}details.cmemoed summary{cursor:pointer;color:#1E6FD9;font-size:.9em}'
+        // 情報ボックスの「詳細」: 押したときだけ説明を開く (2026-12-12 TARO)
+        . 'button.more{font:inherit;font-size:.85em;color:#1E6FD9;background:none;border:0;padding:0 2px;margin-left:6px;cursor:pointer;text-decoration:underline}.morebox{margin-top:4px;padding:6px 8px;background:#f6f8fa;border-radius:6px;font-size:.9em}'
         // スマホ (幅600px以下) では項目名の列をせまく固定し、長い名前は折り返す (2026-12-10 TARO 案B)。説明の幅を広くする
         . '@media(max-width:600px){dl.info{grid-template-columns:5.2em 1fr;gap:8px 10px}dl.info dt{font-size:.85em;line-height:1.35;overflow-wrap:anywhere;padding-top:2px}}'
         . '.danger{border-color:#e0b4b4;background:#fff7f7}'
@@ -780,6 +782,10 @@ $perLinks = function (string $key, string $anchor) use ($per): string {
 $battBtn = fn(string $key, string $html): string => $html === '-' ? $html
     : '<button type="button" class="bbtn" data-batt="' . h($key) . '" title="' . ($key === 'vb' ? '押すとバッテリー電圧の変化のグラフが出ます' : ($key === 'vpv' ? '押すとソーラーパネル電圧の変化のグラフが出ます' : '押すと電池電圧の変化のグラフが出ます')) . '">' . $html . '</button>';
 
+// 「詳細」ボタンと、押したときだけ出る説明 (2026-12-12 TARO: 情報ボックスが縦に長くなったので)
+$moreBtn = fn(string $body): string => $body === '' ? ''
+    : '<button type="button" class="more" onclick="var b=this.nextElementSibling;b.hidden=!b.hidden;this.textContent=b.hidden?\'詳細\':\'閉じる\'">詳細</button>'
+    . '<div class="morebox" hidden>' . $body . '</div>';
 // ---- 機器の情報 ----
 // 設置場所: 蜂場管理ページ(apiary.php)でこのハブを紐づけた蜂場
 $place = ''; $placeId = '';
@@ -826,8 +832,8 @@ if (isset($st['vb']) && is_numeric($st['vb'])) {
     foreach (read_volts($dir, $dawnFrom)['vb'] as [$e, $v]) if ($e < $dawnFrom + 3 * 3600 && $v >= 5) $dawn = $dawn === null ? $v : min($dawn, $v);
     $vbRow = '<dt>バッテリー電圧</dt><dd>' . ($vbNow < 5 ? $battBtn('vb', '<span class="ng">' . h(number_format($vbNow, 2)) . ' V</span>') . ' <span class="ng">(測れていません。線を確かめてください)</span>'
             : $battBtn('vb', h(number_format($vbNow, 2)) . ' V') . ($vbNow < $warnV ? ' <span class="ng">低い</span>' : ''))
-        . ($dawn !== null ? '<br><small>今朝 (' . h(date('n/j', $dawnFrom)) . ' 3〜6時) の電圧 ' . h(number_format($dawn, 2)) . ' V → 残量の目安 約 ' . lead_pct($dawn) . '%</small>' : '')
-        . '<br><small class="muted">昼は充電中なので電圧が高く出ます。残量の目安は、充電していない夜明け前の電圧から算出しています (鉛バッテリーの場合)。</small></dd>'
+        . $moreBtn(($dawn !== null ? '今朝 (' . h(date('n/j', $dawnFrom)) . ' 3〜6時) の電圧 ' . h(number_format($dawn, 2)) . ' V → 残量の目安 約 ' . lead_pct($dawn) . '%<br>' : '')
+            . '<span class="muted">昼は充電中なので電圧が高く出ます。残量の目安は、充電していない夜明け前の電圧から算出しています (鉛バッテリーの場合)。</span>') . '</dd>'
         . ($vpvNow !== null ? '<dt>パネル電圧</dt><dd>' . $battBtn('vpv', h(number_format($vpvNow, 2)) . ' V')
             . ($vpvNow < 1 ? ' <span class="muted">（発電していないか、チャージャーコントローラーが非対応機種です）</span>' : ' <span class="muted">(日が当たっています)</span>') . '</dd>' : '');
 } elseif (isset($st['vpv']) && is_numeric($st['vpv'])) {
@@ -841,25 +847,25 @@ $isLte = ($st['net'] ?? '') === 'lte';
 $keepRow = '';
 if (isset($st['keep_h']) && is_numeric($st['keep_h'])) {
     $kh = (int)$st['keep_h'];
-    $keepRow = '<dt>本体にためておける記録</dt><dd>約 ' . ($kh >= 48 ? h(rtrim(rtrim(number_format($kh / 24, 1), '0'), '.')) . ' 日' : $kh . ' 時間')
-        . ' <small class="muted">(通信が途切れたとき。センサの台数と保存間隔で変わります'
-        . (isset($st['ble_max']) && (int)$st['ble_max'] > 0 ? '。センサは ' . (int)$st['ble_max'] . ' 台まで登録できます' : '') . ')</small>'
+    $keepRow = '<dt>未送信データの保持期間</dt><dd>約 ' . ($kh >= 48 ? h(rtrim(rtrim(number_format($kh / 24, 1), '0'), '.')) . ' 日' : $kh . ' 時間')
+        . $moreBtn('通信が途切れたときに、HPX-Core 本体にためておける記録の長さです。センサの台数と保存間隔で変わります'
+            . (isset($st['ble_max']) && (int)$st['ble_max'] > 0 ? '。センサは ' . (int)$st['ble_max'] . ' 台まで登録できます' : '') . '。')
         . ($kh < 24 ? '<br><span class="ng">1日分もためておけません。保存間隔を長くするか、センサを2台の HPX-Core に分けてください。</span>' : '')
         . '</dd>';
 }
-$fw = trim((string)($st['fw'] ?? '') . ((int)($st['build'] ?? 0) ? ' (build ' . (int)$st['build'] . ')' : ''));
+$fw = trim((string)($st['fw'] ?? ''));   // 版の名前だけ出す (build 番号などは「詳細」の中。2026-12-12 TARO)
 // ファームの自動更新 (2026-12-09 TARO「自動更新がうまくいっていない感じ」)。サーバーに置いた最新の版と、HPX-Core v1.55 から届く確認の結果
-$fwExtra = '';
+$fwExtra = ''; $fwWarn = '';
 if (!empty($st['fw_prev']) && !empty($st['fw_at'])) {
-    $fwExtra .= '<br><small class="muted">' . h(date('Y-m-d H:i', (int)$st['fw_at'])) . ' に ' . h((string)$st['fw_prev']) . ' から変わりました</small>';
+    $fwExtra .= '<div>' . h(date('Y-m-d H:i', (int)$st['fw_at'])) . ' に ' . h((string)$st['fw_prev']) . ' から変わりました</div>';
 }
 $srvBuild = 0;
 $mf = @file(__DIR__ . '/firmware/manifest.txt', FILE_IGNORE_NEW_LINES);
 if (is_array($mf) && isset($mf[0])) $srvBuild = (int)trim(preg_replace('/^\xEF\xBB\xBF/', '', $mf[0]));
 $curBuild = (int)($st['build'] ?? 0);
 if ($srvBuild > 0 && $curBuild > 0) {
-    $fwExtra .= '<br><small class="muted">サーバーに置いてある最新: build ' . $srvBuild . '</small>'
-        . ($curBuild < $srvBuild ? ' <span class="ng">まだ更新されていません</span>' : '');
+    $fwExtra .= '<div>サーバーに置いてある最新: build ' . $srvBuild . '</div>';
+    if ($curBuild < $srvBuild) $fwWarn = ' <span class="ng">まだ更新されていません</span>';   // 大事なので「詳細」の外に出す
 }
 $otaRow = '';
 $ota = $st['ota'] ?? null;
@@ -882,9 +888,9 @@ if (is_array($ota)) {
         $nx = (int)($ota['next'] ?? 0);
         if ($nx > 0) $otaTxt .= '<br><small class="muted">次の確認: ' . h(date('Y-m-d H:i', $nx)) . ' ごろより後の、記録・送信のとき</small>';
     }
-    $otaRow = '<dt>自動更新の確認</dt><dd>' . $otaTxt . '</dd>';
+    $otaRow = '<div>自動更新の確認: ' . $otaTxt . '</div>';
 } elseif ($curBuild > 0 && $curBuild < 155) {
-    $otaRow = '<dt>自動更新の確認</dt><dd><span class="muted">HPX-Core を v1.55 以降にすると、ここに確認の結果が出ます。</span></dd>';
+    $otaRow = '<div class="muted">自動更新の確認: HPX-Core を v1.55 以降にすると、ここに確認の結果が出ます。</div>';
 }
 // HPX-Core の管理画面 (HPX-Core v1.21 から ip・host が届く)。家の中のネットワークのアドレスなので、同じネットワークにつながっている端末からしか開けない
 $admIp = (string)($st['ip'] ?? '');
@@ -892,19 +898,18 @@ $admHost = (string)($st['host'] ?? '');
 $admLanAp = (string)($st['lanap'] ?? '');
 if ($admIp !== '' || $admHost !== '') {
     $adm = ($admIp !== '' ? '<a class="admbtn" href="' . h('http://' . $admIp . '/') . '" target="_blank" rel="noopener">管理画面を開く</a>' : '')
-        . '<br><small class="muted">'
+        . $moreBtn(''
         . '管理画面URL: ' . implode('　', array_filter([$admIp !== '' ? 'http://' . h($admIp) . '/' : '', $admHost !== '' ? 'http://' . h($admHost) . '.local/' : ''])) . '<br>'
         . 'スマートフォンやPCを、HPX-Core と同じネットワーク につないでアクセスしてください。<br>'
         . (($st['net'] ?? '') === 'lan' && $admLanAp !== ''
             ? 'このHPX-Coreは有線LANなので、HPX-Core が出している Wi-Fi「' . h($admLanAp) . '」につないで http://192.168.4.1/ を開く方法もあります。<br>'
             : '')
-        . 'ディープスリープ モード設定の場合は、HPX-Core の電源を入れなおして、10分以内にアクセスしてください。'
-        . '</small>';
+        . 'ディープスリープ モード設定の場合は、HPX-Core の電源を入れなおして、10分以内にアクセスしてください。');
 } elseif ($isLte) {
     // LTE-M の IP アドレスは携帯の回線の中のものなので、管理画面には使えない
-    $adm = '<small class="muted">LTE-M でつないでいるので、外からは開けません。'
+    $adm = '<span class="muted">外からは開けません</span>' . $moreBtn('LTE-M でつないでいるので、外からは開けません。'
         . ($admLanAp !== '' ? '蜂場で、HPX-Core が出している Wi-Fi「' . h($admLanAp) . '」につないで http://192.168.4.1/ を開いてください。' : '')
-        . 'ディープスリープ (電池) で動かしているときは、HPX-Core の RESET ボタンを押してから約10分間だけ開けます。</small>';
+        . 'ディープスリープ (電池) で動かしているときは、HPX-Core の RESET ボタンを押してから約10分間だけ開けます。');
 } else {
     $adm = '<span class="muted">HPX-Core のファームウェアを v1.21 以降にすると、ここに管理画面を開くボタンが出ます。</span>';
 }
@@ -919,21 +924,20 @@ $memoDd = ($cmemoTxt !== '' ? '<div class="cmemo">' . nl2br(h($cmemoTxt)) . '</d
     . '<form method="post"><input type="hidden" name="csrf" value="' . h($csrf) . '"><input type="hidden" name="hub" value="' . h($hubId) . '"><input type="hidden" name="action" value="core_memo">'
     . '<textarea name="memo" rows="4" maxlength="' . CORE_MEMO_MAX . '" style="width:100%;box-sizing:border-box;font:inherit" placeholder="例: 2026年12月 電池交換。巣箱の裏の杭に取り付け。">' . h($memoErr ? (string)($_POST['memo'] ?? '') : $cmemoTxt) . '</textarea>'
     . '<br><button type="submit">保存</button> <small class="muted">' . CORE_MEMO_MAX . ' 文字まで。全部消して保存するとメモがなくなります。</small></form></details>';
+// 並び順 (2026-12-12 TARO): 設置場所・メモ・ファームウェア・最終受信日時・電圧・通信・未送信データの保持期間・管理画面
+$rssiN = isset($st['rssi']) && is_numeric($st['rssi']) ? (int)$st['rssi'] : null;
 echo '<div class="card"><dl class="info">'
-    . '<dt>メモ</dt><dd>' . $memoDd . '</dd>'
     . '<dt>設置場所</dt><dd>' . ($place !== '' ? '<a href="hive.php?' . h(http_build_query(['a' => $placeId])) . '">' . h($place) . '</a>'
-        : '<span class="muted">未設定 (<a href="apiary.php">蜂場ページ</a>でこの機器を蜂場に紐づけます)</span>') . '</dd>'
+        : '<span class="muted">未設定</span>') . '</dd>'
+    . '<dt>メモ</dt><dd>' . $memoDd . '</dd>'
+    . '<dt>ファームウェア</dt><dd>' . h($fw !== '' ? $fw : '-') . $fwWarn . $moreBtn($fwExtra . $otaRow) . '</dd>'
     . '<dt>最終受信日時</dt><dd>' . h($lastRx ? date('Y-m-d H:i', $lastRx) . ' (' . ago_text($lastRx, $now) . ')' : '-') . ' '
         . ($rxOk ? '<span class="ok">受信中</span>' : '<span class="ng">届いていません</span>') . '</dd>'
-    . '<dt>ファームウェア</dt><dd>' . h($fw !== '' ? $fw : '-') . $fwExtra . '</dd>'
-    . $otaRow
-    . $keepRow
     . ($vbat !== '' ? '<dt>電池電圧</dt><dd>' . $battBtn('core', h($vbat)) . $vbatWarn . '</dd>' : '')   // HPX-Core が電池電圧を送るときだけ出す
     . $vbRow
-    . ((($st['net'] ?? '') === 'lan')
-        ? '<dt>通信</dt><dd>有線LAN</dd>'
-        : ($isLte ? '<dt>通信</dt><dd>LTE-M' . lte_rssi_text(isset($st['rssi']) && is_numeric($st['rssi']) ? (int)$st['rssi'] : null) . '</dd>'
-        : '<dt>Wi-Fiの電波</dt><dd>' . rssi_text(isset($st['rssi']) && is_numeric($st['rssi']) ? (int)$st['rssi'] : null) . '</dd>'))
+    . '<dt>通信</dt><dd>' . ((($st['net'] ?? '') === 'lan') ? '有線LAN'
+        : ($isLte ? 'LTE-M' . lte_rssi_text($rssiN) : 'Wi-Fi' . ($rssiN !== null && $rssiN !== 0 ? '　' . rssi_text($rssiN) : ''))) . '</dd>'
+    . $keepRow
     . '<dt>管理画面</dt><dd>' . $adm . '</dd>'
     . '</dl></div>';
 
