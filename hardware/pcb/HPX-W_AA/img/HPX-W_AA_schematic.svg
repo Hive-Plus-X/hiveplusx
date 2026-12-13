@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="380" viewBox="0 0 900 380" font-family="'Hiragino Kaku Gothic ProN','Meiryo','Yu Gothic','IPAPGothic',sans-serif" font-size="14">
+<rect width="900" height="380" fill="#fff"/>
+<style>.b{fill:#f4f7f2;stroke:#1f3d2b;stroke-width:2}.w{stroke:#222;stroke-width:2;fill:none}.r{stroke:#c62828;stroke-width:2.5;fill:none}.k{stroke:#222;stroke-width:2.5;fill:none}.y{stroke:#d4a000;stroke-width:2.5;fill:none}.u{stroke:#1565c0;stroke-width:2.5;fill:none}.t{font-weight:bold;font-size:15px}</style>
+<!-- load cell -->
+<rect class="b" x="20" y="90" width="120" height="130" rx="6"/><text class="t" x="80" y="80" text-anchor="middle">ロードセル SC601</text>
+<text x="80" y="160" text-anchor="middle" font-size="12">基板の穴 J6</text>
+<g font-size="13"><text x="132" y="113" text-anchor="end">E+</text><text x="132" y="143" text-anchor="end">E−</text><text x="132" y="173" text-anchor="end">A−</text><text x="132" y="203" text-anchor="end">A+</text></g>
+<!-- HX711 -->
+<rect class="b" x="230" y="80" width="190" height="200" rx="6"/><text class="t" x="325" y="70" text-anchor="middle">HX711 モジュール (J5・J3)</text>
+<g font-size="13"><text x="240" y="113">E+</text><text x="240" y="143">E−</text><text x="240" y="173">A−</text><text x="240" y="203">A+</text><text x="240" y="233" fill="#888">B− (なし)</text><text x="240" y="263" fill="#888">B+ (なし)</text>
+<text x="410" y="113" text-anchor="end">GND</text><text x="410" y="143" text-anchor="end">DT</text><text x="410" y="173" text-anchor="end">SCK</text><text x="410" y="203" text-anchor="end">VCC</text></g>
+<path class="w" d="M140 108H230M140 138H230M140 168H230M140 198H230"/>
+<!-- XIAO -->
+<rect class="b" x="560" y="80" width="170" height="200" rx="6"/><text class="t" x="645" y="70" text-anchor="middle">XIAO nRF52840 (J1・J2)</text>
+<g font-size="13"><text x="570" y="143">D0</text><text x="570" y="173">D1</text><text x="720" y="113" text-anchor="end">3V3</text><text x="720" y="233" text-anchor="end">GND</text></g>
+<path class="y" d="M420 138H560"/><text x="490" y="132" text-anchor="middle" font-size="12">DT</text>
+<path class="u" d="M420 168H560"/><text x="490" y="162" text-anchor="middle" font-size="12">SCK</text>
+<!-- 3V3 / GND -->
+<path class="r" d="M730 108H790V300M790 300V330H470V198H420"/>
+<path class="k" d="M420 108H450V40H860V300M730 228H760V40"/>
+<text x="795" y="100" fill="#c62828" font-weight="bold">＋3V3</text><text x="865" y="36" font-weight="bold" text-anchor="end">GND</text>
+<g class="w"><path class="w" d="M790 150H818M818 140V160M826 140V160M826 150H860"/><path class="w" d="M790 210H818M818 200V220M826 200V220M826 210H860"/>
+<path class="w" d="M790 280H812M812 268V292M820 274V286M828 268V292M836 274V286M836 280H860"/></g>
+<g font-size="12"><text x="822" y="134" text-anchor="middle">C1 100µF</text><text x="822" y="194" text-anchor="middle">C2 0.1µF</text><text x="826" y="350" text-anchor="middle">単三リチウム×2 (J4)</text>
+<text x="812" y="308" text-anchor="middle">＋</text><text x="836" y="308" text-anchor="middle">−</text></g>
+<text x="20" y="370" font-size="12" fill="#555">GND は表と裏のベタ (銅の面) でつながっています。B−・B+ は使いません (モジュールを支えるためにだけ、はんだ付けします)。</text>
+</svg>
