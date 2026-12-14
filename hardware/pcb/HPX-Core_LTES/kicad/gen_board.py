@@ -41,16 +41,17 @@ PARTS = [
      {"1": "", "2": "IO16_RX", "3": "IO17_TX"}, None),
     ("J4", "Connector_PinSocket_2.54mm", "PinSocket_1x03_P2.54mm_Vertical", "CatM-R", g("V16"), 0,
      {"1": "CATM_5V", "2": "", "3": "GND"}, None),
-    # 外からの線: DFR0559 の 5V・GND・BAT IN＋（右の辺）
-    ("J5", "Connector_PinHeader_2.54mm", "PinHeader_1x03_P2.54mm_Vertical", "DFR0559", (56.6, 9.5), 0,
-     {"1": "+5V", "2": "GND", "3": "BAT_P"}, None),
-    # 外からの線: ケースの壁の USB-C キットの VBUS・CC1・CC2（下の辺）
-    ("J6", "Connector_PinHeader_2.54mm", "PinHeader_1x03_P2.54mm_Vertical", "USB-C", (9.0, 76.5), 90,
-     {"1": "VBUS_PANEL", "2": "CC1", "3": "CC2"}, None),
+    # 外からの線は ねじ止めの端子台（5.0mm 間隔 3P、KF301-5.0-3P）。はんだ付けせずに線を差してねじで留める（TARO 2026-12-14）
+    # J5: DFR0559 の 5V・GND・BAT IN＋（右の辺、線の入口は右向き。下から 5V・GND・BAT+）
+    ("J5", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_MKDS-1,5-3_1x03_P5.00mm_Horizontal", "KF301-5.0-3P", (54.6, 22.0), 90,
+     {"1": "+5V", "2": "GND", "3": "BAT_P"}, "C474882"),
+    # J6: ケースの壁の USB-C キットの VBUS・CC1・CC2（下の辺、線の入口は下向き）
+    ("J6", "TerminalBlock_Phoenix", "TerminalBlock_Phoenix_MKDS-1,5-3_1x03_P5.00mm_Horizontal", "KF301-5.0-3P", (9.5, 74.5), 0,
+     {"1": "VBUS_PANEL", "2": "CC1", "3": "CC2"}, "C474882"),
     # CatM の 5V スイッチ
     ("Q1", "Package_TO_SOT_SMD", "SOT-23", "AO3401A", (51.0, 32.0), 0, {"1": "GATE", "2": "+5V", "3": "CATM_5V"}, "C15127"),
     ("Q2", "Package_TO_SOT_SMD", "SOT-23", "MMBT3904", (43.0, 36.0), 0, {"1": "BASE", "2": "GND", "3": "GATE"}, "C20526"),
-    ("R1", "Resistor_SMD", "R_0805_2012Metric", "100k", (51.0, 26.0), 0, {"1": "+5V", "2": "GATE"}, "C149504"),
+    ("R1", "Resistor_SMD", "R_0805_2012Metric", "100k", (51.0, 28.0), 0, {"1": "+5V", "2": "GATE"}, "C149504"),
     ("R2", "Resistor_SMD", "R_0805_2012Metric", "10k", (36.0, 36.0), 90, {"1": "IO4_LTE_PWR", "2": "BASE"}, "C17414"),
     ("R3", "Resistor_SMD", "R_0805_2012Metric", "100k", (43.0, 40.5), 0, {"1": "BASE", "2": "GND"}, "C149504"),
     # 電池の電圧 1/2 → IO39
@@ -62,8 +63,8 @@ PARTS = [
     ("R7", "Resistor_SMD", "R_0805_2012Metric", "20k", (31.5, 66.0), 90, {"1": "IO36_PANEL", "2": "GND"}, "C4328"),
     ("C2", "Capacitor_SMD", "C_0805_2012Metric", "100nF", (34.5, 66.0), 90, {"1": "IO36_PANEL", "2": "GND"}, "C49678"),
     # 入力 USB-C の CC1・CC2 → 5.1kΩ → GND（パネルに 5V を出してもらう）
-    ("R8", "Resistor_SMD", "R_0805_2012Metric", "5.1k", (19.0, 72.0), 0, {"1": "CC1", "2": "GND"}, "C27834"),
-    ("R9", "Resistor_SMD", "R_0805_2012Metric", "5.1k", (19.0, 76.5), 0, {"1": "CC2", "2": "GND"}, "C27834"),
+    ("R8", "Resistor_SMD", "R_0805_2012Metric", "5.1k", (26.0, 73.5), 0, {"1": "CC1", "2": "GND"}, "C27834"),
+    ("R9", "Resistor_SMD", "R_0805_2012Metric", "5.1k", (26.0, 77.0), 0, {"1": "CC2", "2": "GND"}, "C27834"),
 ]
 ANT_KEEPOUT = [(7.5, 56.5), (27.0, 56.5), (27.0, 66.5), (7.5, 66.5)]
 PREROUTE = [
@@ -126,6 +127,8 @@ def build(preroute=True):
         fp.Reference().SetTextSize(pcbnew.VECTOR2I(mm(0.9), mm(0.9)))
         fp.Reference().SetTextThickness(mm(0.15))
         fp.Value().SetVisible(False)
+        if ref in ("J5", "J6"):            # 端子台は名前の文字を出さない（ピンの名前と重なるので）
+            fp.Reference().SetVisible(False)
         b.Add(fp)
     for i, (x, y) in enumerate(HOLES):
         fp = pcbnew.FootprintLoad(os.path.join(FP, "MountingHole.pretty"), "MountingHole_2.7mm_M2.5")
@@ -204,13 +207,13 @@ def silk(b):
         x, y = g("K9"); text(b, n, x - 1.7, y + i * 2.54, 0.85, justify="right")
     # 外からの線
     for i, n in enumerate(["5V", "GND", "BAT+"]):
-        text(b, n, 56.6 - 1.8, 9.5 + i * 2.54, 0.9, justify="right", bold=True)
-    text(b, "from DFR0559", 58.4, 18.2, 0.8, justify="right")
+        text(b, n, 48.6, 22.0 - i * 5.0, 1.0, justify="right", bold=True)
+    text(b, "DFR0559 ->", 48.6, 26.0, 0.9, justify="right")
     for i, n in enumerate(["VBUS", "CC1", "CC2"]):
-        text(b, n, 9.0 + i * 2.54, 78.9, 0.85, bold=True)
-    text(b, "USB-C panel in", 11.5, 74.0, 0.8)
+        text(b, n, 9.5 + i * 5.0, 68.4, 0.9, bold=True)
+    text(b, "USB-C", 1.5, 71.5, 0.9, justify="left")
     text(b, "HPX-Core LTE-M+Solar", 42.0, 3.2, 1.2, bold=True)
-    text(b, "v1.0 2026-12 hiveplusx.com", 42.0, 5.4, 0.9)
+    text(b, "v1.1 2026-12 hiveplusx.com", 42.0, 5.4, 0.9)
     text(b, "CERN-OHL-P", 47.8, 76.3, 0.9)
     text(b, "JLCJLCJLCJLC", 47.8, 78.4, 0.9)   # JLCPCB の注文番号をここに印刷してもらう
 
