@@ -143,6 +143,20 @@ C2X, C2Y = XR - 4.3 + 0.9125 - 0.9125, XT + 4 * P0
 cap("C1", "100uF 6.3V X5R 1206", "C_1206_3216Metric", "C15008", C1X, C1Y, "GND", "+3V3", 1.15, 1.8, 1.475)
 cap("C2", "100nF 50V X7R 0805", "C_0805_2012Metric", "C49678", C2X, C2Y, "GND", "+3V3", 1.025, 1.4, 0.9125)
 
+# --- 足の長いコンデンサー用の穴 (基板だけ頼んで自分で付けるとき。C1/C2 の代わり、どちらか片方だけ付ける) ---
+# XIAO の下は高さが足りないので、XIAO の上 (USB 側) の基板のはしに置く。間かく 5.08mm
+CTY = 2.6
+def tcap(ref, label, xg):
+    f = fp_new(ref, label, "C_Disc_P5.08mm_THT", xg + 2.54, CTY)
+    pad(f, 1, -2.54, 0, "GND", sx=1.6, sy=1.6, drill=0.8)
+    pad(f, 2, 2.54, 0, "+3V3", sx=1.6, sy=1.6, drill=0.8, shape=P.PAD_SHAPE_RECT)
+    f.Reference().SetVisible(False)
+    text(label, xg + 2.54, CTY, 0.8, th=0.12)
+    return f
+CT1X, CT2X = 41.0, 49.5
+tcap("C3", "100u", CT1X)
+tcap("C4", "0.1u", CT2X)
+
 # --- 取付穴 (TNF34-124 と同じ位置のつもり。実物で要確認) ---
 MH = [(gx(1), gy(1)), (gx(47), gy(1)), (gx(1), gy(12)), (gx(47), gy(12))]
 for i, (x, y) in enumerate(MH):
@@ -158,7 +172,7 @@ BXL = W - 6.5 - 57.1   # 右の取付穴2つにネジが通るよう右はしか
 rect(BXL, 1.0, W - 6.5, H - 1.0, P.F_SilkS, 0.15)
 text("AA x2 battery box (double-sided tape)", BXL + 28.5, H / 2 - 1.5, 1.2, th=0.18)
 text("Akizuki 117271  57.1 x 32 mm", BXL + 28.5, H / 2 + 1.5, 1.0)
-text("HPX-W AA v1.1  hive+x", 20.0, 3.2, 1.0, th=0.15)
+text("HPX-W AA v1.2  hive+x", 20.0, 3.2, 1.0, th=0.15)
 text("github.com/Hive-Plus-X/hiveplusx", BXL + 28.5, H / 2 + 4.5, 0.9, th=0.13)
 
 # --- 配線 (表) ---
@@ -178,9 +192,11 @@ trk([(C2X + 0.9125, C2Y), (C2X + 0.9125, C1Y)], "+3V3")
 for i, nn in enumerate(["E+", "E-", "A-", "A+"]):
     xx = LCX[3 - i]
     trk([(H6X, H6Y + i * P0), (xx, H6Y + i * P0), (xx, TBY)], nn, 0.4)
-for (x, y) in [(C1X - 2.9, C1Y), (C2X - 2.3, C2Y), (XR + 1.9, XT + P0 - 1.4),
+trk([(C3V, XT + 2 * P0), (C3V, 1.0), (CT1X + 5.08, 1.0), (CT1X + 5.08, CTY)], "+3V3")
+trk([(CT2X + 5.08, CTY), (CT2X + 5.08, 1.0)], "+3V3")
+for (x, y) in [(C1X - 2.9, C1Y), (C2X - 2.3, C2Y), (XR + 4.1, XT + P0 - 1.4),
                (H4X - 2.0, H4Y - 1.6), (BMX, 32.6), (114, 31.5), (BXL + 3, 31.8),
-               (BXL + 3, 6), (114, 3), (10, 3), (30, 3.5), (3.6, 17), (52, 4.5), (3.6, 24.5), (52, 31.8), (38.5, 31.8)]:
+               (BXL + 3, 6), (114, 3), (10, 3), (30, 3.5), (3.6, 17), (3.6, 24.5), (52, 31.8), (38.5, 31.8)]:
     via(x, y, "GND")
 for layer in (P.F_Cu, P.B_Cu):
     z = P.ZONE(b); z.SetLayer(layer); z.SetNet(net("GND")); z.SetLocalClearance(mm(0.3))
