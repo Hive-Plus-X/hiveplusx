@@ -24,6 +24,7 @@ const D_W_MISSING_S = 5400;          // 重量の記録がこの秒数来なけ�
 const D_W_LOW_BV = 2.8;              // 重量センサの電池電圧(V)がこれ未満なら「そろそろ交換」(2.7V未満で測定を止める)
 const D_CORE_AA_LOW_V = 3.9;          // 電池版 HPX-Core (単三リチウム3本) の本体電池がこれ未満なら「交換」(2026-12-09 TARO: 自動更新が止まる電圧と同じ。グラフに赤の破線)
 const D_CORE_STOP_V = 3.3;            // これ未満で HPX-Core は通信せず眠り続ける (ファームの BATT_CRIT_V)。電池版のグラフに赤の実線
+const D_CAM_STOP_V = 3.6;             // HPX-CAM はこれ未満だと撮らずに1時間眠る (ファームの VBAT_LOW)。カメラの電池グラフに赤の実線 (2026-12-14 TARO)
 const D_CORE_SOLAR_LOW_V = 3.5;       // HPX-Solar (18650 リチウムイオン) の電池がこれ未満なら「低い」(残り1〜2割。3.3V 未満で HPX-Core が眠り続ける)
 const D_FENCE_DAYS = 7;              // 電柵の検出の履歴を出す日数
 const D_FENCE_MAX = 100;             // 電柵の検出の履歴の最大行数
@@ -440,13 +441,14 @@ if (isset($_GET['batt']) && $hub) {
     if (!isset(D_BATT_PERIODS[$bp])) $bp = 0;
     $since = $bp > 0 ? $now - $bp * 86400 : 0;
     $sens = is_array($hub['st']['sensors'] ?? null) ? $hub['st']['sensors'] : [];
-    $pts = []; $unit = 'V'; $limit = null; $title = ''; $stopLine = false; $inkPct = false;
+    $pts = []; $unit = 'V'; $limit = null; $title = ''; $stopLine = false; $stopV = null; $inkPct = false;
     $what = '';   // 見出しの「〇〇の電池の電圧」の代わり (12V バッテリー・パネル電圧のとき)
     if ($key === 'core') {
         $title = $hub['name'] . ' (HPX-Core 本体)';
         $pts = read_volts($hub['dir'], $since)['vbat'];
         $limit = core_batt_limit(is_array($hub['st'] ?? null) ? $hub['st'] : []);
         $stopLine = $limit === D_CORE_AA_LOW_V;   // 電池版は「止まる電圧」の実線も引く (2026-12-09 TARO)
+        if ($stopLine) $stopV = D_CORE_STOP_V;
     } elseif ($key === 'vb' || $key === 'vpv') {
         // 12V バッテリー・パネル電圧 (有線LAN＋電圧チェック版・LTE-M＆ソーラー版。2026-12-05 TARO: ページ下のグラフをやめて、値を押すとポップアップ)
         $title = $hub['name'];
@@ -458,6 +460,8 @@ if (isset($_GET['batt']) && $hub) {
         $cid = substr($key, 4);
         $title = cam_name(cam_load($UID, $cid), $cid);
         $pts = cam_batt_series(cam_dir($UID, $cid), $since);
+        $limit = (float)($GLOBALS['HPX_CAM_BATT_V'] ?? 4.2);   // お知らせの設定「HPX-CAM の電池電圧低下アラート」と同じ値 (表の「交換」・メールと同じ)
+        $stopV = D_CAM_STOP_V;
     } elseif (isset($sens[$key]) && is_array($sens[$key])) {
         $s = $sens[$key];
         $kind = (string)($s['kind'] ?? 'th');
@@ -512,7 +516,7 @@ if (isset($_GET['batt']) && $hub) {
     $dec = $unit === 'V' ? 2 : 0;
     $series = [[$what !== '' ? $what : '電池' . ($unit === 'V' ? 'の電圧' : 'の残り'), $key === 'vpv' ? '#1565c0' : '#2e7d32', $pts]];
     if ($limit !== null) $series[] = [$key === 'vb' ? '電圧低下アラートの目安' : '交換の目安', '#c62828', [[$from, $limit], [$now, $limit]], '6 4'];
-    if ($stopLine) $series[] = ['止まる電圧', '#c62828', [[$from, D_CORE_STOP_V], [$now, D_CORE_STOP_V]]];
+    if ($stopV !== null) $series[] = [strncmp($key, 'cam:', 4) === 0 ? '撮影を止める電圧' : '止まる電圧', '#c62828', [[$from, $stopV], [$now, $stopV]]];
     echo chart_svg($series, $from, $now, $unit, $key === 'vpv' ? 2 : ($unit === 'V' ? 0.3 : 20), $dec);
     $vals = array_column($pts, 1);
     $last = $pts[count($pts) - 1];
@@ -532,7 +536,8 @@ if (isset($_GET['batt']) && $hub) {
         . ($limit !== null ? ($key === 'core' && $limit === D_CORE_SOLAR_LOW_V
             ? '赤い点線は「低い」を出す目安 (' . h($fmt($limit)) . ') です。HPX-Solar の電池は日が当たれば充電されて上がります。下がり続けるときはパネルの向きや汚れを見てください。'
             : '赤い点線は「交換」を出す目安 (' . h($fmt($limit)) . ') です。'
-                . ($stopLine ? 'この電圧より下では自動更新をしません。赤い実線 (' . h($fmt(D_CORE_STOP_V)) . ') より下になると、HPX-Core は送信をやめて眠り続けます。' : '')) : '')
+                . ($stopLine ? 'この電圧より下では自動更新をしません。赤い実線 (' . h($fmt(D_CORE_STOP_V)) . ') より下になると、HPX-Core は送信をやめて眠り続けます。' : '')
+                . (strncmp($key, 'cam:', 4) === 0 ? 'この値は「お知らせの設定」の「HPX-CAM の電池電圧低下アラート」で変えられ、下回るとお知らせします。赤い実線 (' . h($fmt(D_CAM_STOP_V)) . ') より下になると、HPX-CAM は写真を撮らずに眠ります。' : '')) : '')
         . '線にさわる (マウスを乗せる) と、その時の値が出ます。</p>';
     exit;
 }
