@@ -486,7 +486,7 @@ if (isset($_GET['batt']) && $hub) {
             $limit = $kind === 'w' ? (float)$GLOBALS['HPX_W_BATT_V'] : ($kind === 'th' ? (float)$GLOBALS['HPX_TH_BATT_V'] : ($kind === 'fa' ? (float)$GLOBALS['HPX_ALERT_BATT_V'] : null));
         } elseif ($pc) {
             $pts = $pc; $unit = '%';
-            $limit = $kind === 'th' ? 20.0 : null;   // 温湿度計は 20% 以下で「交換」(表と同じ)
+            $limit = $kind === 'th' || $kind === 'w' ? 20.0 : null;   // 温湿度計・BroodMinder 重量計は 20% 以下で「交換」(表と同じ。重量計は 2026-12-14 TARO)
             $inkPct = $kind === 'th' && th_model_or_shape($hub['dir'], $key, true) === 'inkbird';
         }
     } else {
@@ -1072,7 +1072,8 @@ if (!$byKind['w']) {
                 . ($last && $isBm ? '<br><span class="muted">BroodMinder</span>' : '') . '</td>'
             . '<td class="n pc">' . $diffT . '</td>'
             . '<td class="n">' . $battBtn((string)$mac, h($last && $last[4] !== null ? number_format($last[4], 2) . ' V'
-                : ($last && ($last[5] ?? null) !== null ? (int)$last[5] . ' %' : '-')))   // BroodMinder は電池% (電圧は届かない)
+                : ($last && ($last[5] ?? null) !== null ? (int)$last[5] . ' %' : '-'))
+                . ($last && $last[4] === null && ($last[5] ?? null) !== null && $last[5] <= 20 ? ' <span class="warn">交換</span>' : ''))   // BroodMinder は電池% (電圧は届かない)。20% 以下で「交換」(温湿度計と同じ)
             . $agoMo($le, $now, $wBad) . '</td>'
             . '<td class="pc">' . h($le ? date('m-d H:i', $le) . ' (' . ago_text($le, $now) . ')' : '-')
             . ($wBad !== '' ? '<br>' . $wBad : '') . '</td></tr>';
