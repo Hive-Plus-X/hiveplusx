@@ -1,4 +1,5 @@
 Comment,Designator,Footprint,LCSC Part #
 Female header 1x7 2.54mm H=5.0mm,"J1,J2",PinSocket_1x07_P2.54_Vertical_Low,C27985232
+Screw terminal block 2P 5.0mm KF301-5.0-2P,"J6,J7,J4",TerminalBlock_KF301-5.0_1x02_P5.00mm,C474881
 100uF 6.3V X5R 1206,C1,C_1206_3216Metric,C15008
 100nF 50V X7R 0805,C2,C_0805_2012Metric,C49678

@@ -65,7 +65,7 @@ def gx(col): return 3.58 + (col - 1) * P0
 def gy(row): return 3.03 + (row - 1) * P0   # row 1=A
 
 # --- XIAO nRF52840 用の低いピンソケット 7ピン×2 (USB は上) ---
-XL, XT = 40.0, 10.0
+XL, XT = 40.0, 8.5
 XR = XL + 6 * P0
 C3V = XR + 2.3      # 3V3 の縦の線の x (XIAO の右)
 left = ["DT", "SCK", None, None, None, None, None]          # D0..D6
@@ -86,7 +86,7 @@ text("XIAO", (XL + XR) / 2, XT + 6 * P0 - 1.0, 0.9, th=0.13)
 text("USB", (XL + XR) / 2, XT - 2.3, 0.9, th=0.13)
 
 # --- HX711 モジュール (20×35mm を寝かせて付ける。右に GND DT SCK VCC、左に E+ E- A- A+ B- B+) ---
-H4X, H4Y = 32.4, 13.19            # 4ピン側 (GND の穴)
+H4X, H4Y = 32.4, 11.79            # 4ピン側 (GND の穴)。下に端子台を置くため上へ寄せた
 H6X, H6Y = H4X - 25.4, H4Y - P0   # 6ピン側 (E+ の穴)、10穴はなれ (TARO 実測の CR123A 版と同じ)
 f = fp_new("J3", "HX711 module 4P", "HX711_4P", H4X, H4Y + 1.5 * P0)
 for i, nn in enumerate(["GND", "DT", "SCK", "+3V3"]):
@@ -104,25 +104,29 @@ MX1, MY1 = H6X - 4.8, H6Y + 2.5 * P0 - 10.0
 rect(MX1, MY1, H4X + 4.8, MY1 + 20.0, P.F_SilkS, 0.12)
 text("HX711 module", (MX1 + H4X + 4.8) / 2, MY1 + 15.5, 1.0)
 
-# --- ロードセルの線をはんだ付けする穴 (A+ A- E- E+) ---
-LCY = 30.6
-LCX = [10.0, 13.5, 17.0, 20.5]
-f = fp_new("J6", "Load cell SC601", "LoadCell_Wire_Pads_1x04", LCX[0], LCY)
-for i, nn in enumerate(["A+", "A-", "E-", "E+"]):
-    pad(f, i + 1, LCX[i] - LCX[0], 0, nn, sx=2.2, sy=2.2, drill=1.1, shape=P.PAD_SHAPE_RECT if i == 0 else None)
-f.Reference().SetVisible(False)
-for i, nm in enumerate(["A+", "A-", "E-", "E+"]):
-    text(nm, LCX[i], LCY - 2.3, 0.8, th=0.12)
-text("LOAD CELL", 28.0, LCY + 0.3, 0.9, th=0.13)
-
-# --- 電池ボックスの線をはんだ付けする穴 ---
-BY = 31.4
-BPX, BMX = C3V, C3V - 4.5
-f = fp_new("J4", "Battery AA x2 (lead wires)", "Battery_Wire_Pads_1x02", BPX, BY)
-pad(f, 1, 0, 0, "+3V3", sx=2.2, sy=2.2, drill=1.1, shape=P.PAD_SHAPE_RECT)
-pad(f, 2, BMX - BPX, 0, "GND", sx=2.2, sy=2.2, drill=1.1)
-f.Reference().SetVisible(False)
-text("BAT+", BPX, BY - 2.9, 0.8, th=0.12); text("BAT-", BMX, BY - 2.9, 0.8, th=0.12)
+# --- 端子台 (はんだ付けせず、ねじで線を留める) KF301-5.0-2P (LCSC C474881)、線を入れる口は基板の下の辺 ---
+TBY = 30.0                   # ピンの列
+TBD_BACK, TBD_FRONT = 3.8, 3.8   # ピンから本体の後ろ・前まで (目安、本体の奥行き約 7.6mm)
+def tblock(ref, x0, nets_, value):
+    f = fp_new(ref, value, "TerminalBlock_KF301-5.0_1x02_P5.00mm", x0 + 2.5, TBY)
+    for i, nn in enumerate(nets_):
+        pad(f, i + 1, -2.5 + 5.0 * i, 0, nn, sx=2.4, sy=2.4, drill=1.3, shape=P.PAD_SHAPE_RECT if i == 0 else None)
+    fprect(f, -5.0, -TBD_BACK, 5.0, TBD_FRONT)
+    f.Reference().SetVisible(False)
+    parts.append((ref, "Screw terminal block 2P 5.0mm KF301-5.0-2P", "TerminalBlock_KF301-5.0_1x02_P5.00mm", "C474881", x0 + 2.5, TBY, 0, False))
+    return f
+# ロードセル: 2P を2つ並べて 4本 (左から A+ A- E- E+)
+LCX = [9.5, 14.5, 19.5, 24.5]
+tblock("J6", LCX[0], ["A+", "A-"], "Load cell A+ A-")
+tblock("J7", LCX[2], ["E-", "E+"], "Load cell E- E+")
+text("LOAD CELL", 29.2, 29.0, 0.9, th=0.13, just=-1)
+text("A+ A- E- E+", 29.2, 31.0, 0.9, th=0.13, just=-1)
+# 電池ボックス: 左 BAT+、右 BAT-
+BPX, BMX = 43.5, 48.5
+BY = TBY
+tblock("J4", BPX, ["+3V3", "GND"], "Battery AA x2")
+text("BAT", 53.6, 29.0, 0.9, th=0.13, just=-1)
+text("+  -", 53.6, 31.0, 0.9, th=0.13, just=-1)
 
 # --- コンデンサー (SMD, JLCPCB が実装) ---
 def cap(ref, val, name, lcsc, x, y, n1, n2, w, l, half):
@@ -154,7 +158,7 @@ BXL = W - 6.5 - 57.1   # 右の取付穴2つにネジが通るよう右はしか
 rect(BXL, 1.0, W - 6.5, H - 1.0, P.F_SilkS, 0.15)
 text("AA x2 battery box (double-sided tape)", BXL + 28.5, H / 2 - 1.5, 1.2, th=0.18)
 text("Akizuki 117271  57.1 x 32 mm", BXL + 28.5, H / 2 + 1.5, 1.0)
-text("HPX-W AA v1.0  hive+x", 20.0, 3.2, 1.0, th=0.15)
+text("HPX-W AA v1.1  hive+x", 20.0, 3.2, 1.0, th=0.15)
 text("github.com/Hive-Plus-X/hiveplusx", BXL + 28.5, H / 2 + 4.5, 0.9, th=0.13)
 
 # --- 配線 (表) ---
@@ -164,19 +168,19 @@ def trk(pts, netname, w=0.5, layer=P.F_Cu):
         t.SetLayer(layer); t.SetNet(net(netname)); b.Add(t)
 def via(x, y, netname):
     v = P.PCB_VIA(b); v.SetPosition(V(x, y)); v.SetWidth(mm(0.8)); v.SetDrill(mm(0.4)); v.SetNet(net(netname)); b.Add(v)
-Y3 = 29.0   # 下を回る 3V3 の線
+Y3 = 27.2   # 下を回る 3V3 の線 (XIAO のソケットと端子台のあいだ)
 trk([(XL, XT), (36.0, XT), (36.0, H4Y + P0), (H4X, H4Y + P0)], "DT", 0.3)
 trk([(XL, XT + P0), (37.6, XT + P0), (37.6, H4Y + 2 * P0), (H4X, H4Y + 2 * P0)], "SCK", 0.3)
 trk([(XR, XT + 2 * P0), (C3V, XT + 2 * P0), (C3V, Y3), (34.6, Y3), (34.6, H4Y + 3 * P0), (H4X, H4Y + 3 * P0)], "+3V3")
-trk([(C3V, Y3), (BPX, BY)], "+3V3")
+trk([(BPX, Y3), (BPX, BY)], "+3V3")
 trk([(C1X + 1.475, C1Y), (XR, C1Y)], "+3V3")
 trk([(C2X + 0.9125, C2Y), (C2X + 0.9125, C1Y)], "+3V3")
 for i, nn in enumerate(["E+", "E-", "A-", "A+"]):
     xx = LCX[3 - i]
-    trk([(H6X, H6Y + i * P0), (xx, H6Y + i * P0), (xx, LCY)], nn, 0.4)
+    trk([(H6X, H6Y + i * P0), (xx, H6Y + i * P0), (xx, TBY)], nn, 0.4)
 for (x, y) in [(C1X - 2.9, C1Y), (C2X - 2.3, C2Y), (XR + 1.9, XT + P0 - 1.4),
-               (H4X - 2.0, H4Y - 1.6), (50.5, 31.6), (26, 31.5), (114, 31.5), (BXL + 3, 31.8),
-               (BXL + 3, 6), (114, 3), (10, 3), (45, 31.5), (30, 3.5), (3.6, 17), (52, 4.5), (6, 26.5)]:
+               (H4X - 2.0, H4Y - 1.6), (BMX, 32.6), (114, 31.5), (BXL + 3, 31.8),
+               (BXL + 3, 6), (114, 3), (10, 3), (30, 3.5), (3.6, 17), (52, 4.5), (3.6, 24.5), (52, 31.8), (38.5, 31.8)]:
     via(x, y, "GND")
 for layer in (P.F_Cu, P.B_Cu):
     z = P.ZONE(b); z.SetLayer(layer); z.SetNet(net("GND")); z.SetLocalClearance(mm(0.3))
