@@ -3,7 +3,7 @@ import sys, pcbnew as P
 OUT = sys.argv[1]
 mm = P.FromMM
 b = P.BOARD()
-W, H = 124.0, 34.0
+W, H = 64.0, 34.0   # v2.0: 電池ボックスは基板に乗せずケースに直接貼る (100×100mm 以内で安い料金に入る)
 # design rules (JLCPCB 2層の普通の条件より余裕をもたせる)
 ds = b.GetDesignSettings()
 ds.m_TrackMinWidth = mm(0.2); ds.m_MinClearance = mm(0.2); ds.m_ViasMinSize = mm(0.6)
@@ -157,23 +157,20 @@ CT1X, CT2X = 41.0, 49.5
 tcap("C3", "100u", CT1X)
 tcap("C4", "0.1u", CT2X)
 
-# --- 取付穴 (TNF34-124 と同じ位置のつもり。実物で要確認) ---
-MH = [(gx(1), gy(1)), (gx(47), gy(1)), (gx(1), gy(12)), (gx(47), gy(12))]
-for i, (x, y) in enumerate(MH):
-    f = fp_new("H%d" % (i + 1), "M2.3 tapping screw", "MountingHole_2.7mm", x, y)
+# --- 取付穴: 左の2つ = ケース SW-130B の左のボスにビスで留める (TNF34-124 の左の穴と同じ位置のつもり。実物で要確認)
+#     右の2つ = 貼り付けるスペーサー (基板の支え) 用 3.2mm
+MH = [(gx(1), gy(1), 2.7), (gx(1), gy(12), 2.7), (W - 3.4, gy(1), 3.2), (W - 3.4, gy(12), 3.2)]
+for i, (x, y, dh) in enumerate(MH):
+    f = fp_new("H%d" % (i + 1), "M2.3 tapping screw" if dh < 3 else "PCB support (adhesive)", "MountingHole_%.1fmm" % dh, x, y)
     p = P.PAD(f); p.SetNumber(""); p.SetAttribute(P.PAD_ATTRIB_NPTH); p.SetShape(P.PAD_SHAPE_CIRCLE)
-    p.SetSize(V(2.7, 2.7)); p.SetDrillSize(V(2.7, 2.7)); p.SetLayerSet(p.UnplatedHoleMask()); f.Add(p); p.SetPos0(V(0, 0)); p.SetPosition(V(x, y))
+    p.SetSize(V(dh, dh)); p.SetDrillSize(V(dh, dh)); p.SetLayerSet(p.UnplatedHoleMask()); f.Add(p); p.SetPos0(V(0, 0)); p.SetPosition(V(x, y))
     c = P.FP_SHAPE(f); c.SetShape(P.SHAPE_T_CIRCLE); c.SetLayer(P.F_SilkS); c.SetWidth(mm(0.12))
     c.SetStart(V(x, y)); c.SetEnd(V(x + 2.8, y)); c.SetLocalCoord(); f.Add(c)
     f.Reference().SetVisible(False)
 
 # 電池ボックスを貼る場所 (秋月 117271 57.1×32mm、右端から約 3mm)
-BXL = W - 6.5 - 57.1   # 右の取付穴2つにネジが通るよう右はしから 6.5mm あける
-rect(BXL, 1.0, W - 6.5, H - 1.0, P.F_SilkS, 0.15)
-text("AA x2 battery box (double-sided tape)", BXL + 28.5, H / 2 - 1.5, 1.2, th=0.18)
-text("Akizuki 117271  57.1 x 32 mm", BXL + 28.5, H / 2 + 1.5, 1.0)
-text("HPX-W AA v1.2  hive+x", 20.0, 3.2, 1.0, th=0.15)
-text("github.com/Hive-Plus-X/hiveplusx", BXL + 28.5, H / 2 + 4.5, 0.9, th=0.13)
+text("HPX-W AA v2.0  hive+x", 20.0, 3.2, 1.0, th=0.15)
+
 
 # --- 配線 (表) ---
 def trk(pts, netname, w=0.5, layer=P.F_Cu):
@@ -195,8 +192,7 @@ for i, nn in enumerate(["E+", "E-", "A-", "A+"]):
 trk([(C3V, XT + 2 * P0), (C3V, 1.0), (CT1X + 5.08, 1.0), (CT1X + 5.08, CTY)], "+3V3")
 trk([(CT2X + 5.08, CTY), (CT2X + 5.08, 1.0)], "+3V3")
 for (x, y) in [(C1X - 2.9, C1Y), (C2X - 2.3, C2Y), (XR + 4.1, XT + P0 - 1.4),
-               (H4X - 2.0, H4Y - 1.6), (BMX, 32.6), (114, 31.5), (BXL + 3, 31.8),
-               (BXL + 3, 6), (114, 3), (10, 3), (30, 3.5), (3.6, 17), (3.6, 24.5), (52, 31.8), (38.5, 31.8)]:
+               (H4X - 2.0, H4Y - 1.6), (BMX, 32.6), (61.5, 17), (61.5, 25), (61.5, 9), (10, 3), (30, 3.5), (3.6, 17), (3.6, 24.5), (52, 31.8), (38.5, 31.8)]:
     via(x, y, "GND")
 for layer in (P.F_Cu, P.B_Cu):
     z = P.ZONE(b); z.SetLayer(layer); z.SetNet(net("GND")); z.SetLocalClearance(mm(0.3))
