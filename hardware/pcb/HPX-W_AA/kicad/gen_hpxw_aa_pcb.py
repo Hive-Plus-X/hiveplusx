@@ -3,7 +3,8 @@ import sys, pcbnew as P
 OUT = sys.argv[1]
 mm = P.FromMM
 b = P.BOARD()
-W, H = 64.0, 34.0   # v2.0: 電池ボックスは基板に乗せずケースに直接貼る (100×100mm 以内で安い料金に入る)
+W, H = 59.0, 30.0   # v3.0: 電池ボックスは外、取付穴なし (両面テープで貼る)、足の長いコンデンサーの穴なし
+OX, OY = -1.5, -4.0  # 下で全部の部品をこれだけずらす (前の版の座標で置いてから詰める)
 # design rules (JLCPCB 2層の普通の条件より余裕をもたせる)
 ds = b.GetDesignSettings()
 ds.m_TrackMinWidth = mm(0.2); ds.m_MinClearance = mm(0.2); ds.m_ViasMinSize = mm(0.6)
@@ -24,7 +25,6 @@ def line(x1, y1, x2, y2, layer=P.Edge_Cuts, w=0.1):
     s.SetLayer(layer); s.SetWidth(mm(w)); b.Add(s)
 def rect(x1, y1, x2, y2, layer, w=0.15):
     line(x1, y1, x2, y1, layer, w); line(x2, y1, x2, y2, layer, w); line(x2, y2, x1, y2, layer, w); line(x1, y2, x1, y1, layer, w)
-rect(0, 0, W, H, P.Edge_Cuts, 0.1)
 
 def text(t, x, y, size=1.0, layer=P.F_SilkS, th=0.15, just=0):
     tx = P.PCB_TEXT(b); tx.SetText(t); tx.SetPosition(V(x, y)); tx.SetLayer(layer)
@@ -143,33 +143,7 @@ C2X, C2Y = XR - 4.3 + 0.9125 - 0.9125, XT + 4 * P0
 cap("C1", "100uF 6.3V X5R 1206", "C_1206_3216Metric", "C15008", C1X, C1Y, "GND", "+3V3", 1.15, 1.8, 1.475)
 cap("C2", "100nF 50V X7R 0805", "C_0805_2012Metric", "C49678", C2X, C2Y, "GND", "+3V3", 1.025, 1.4, 0.9125)
 
-# --- 足の長いコンデンサー用の穴 (基板だけ頼んで自分で付けるとき。C1/C2 の代わり、どちらか片方だけ付ける) ---
-# XIAO の下は高さが足りないので、XIAO の上 (USB 側) の基板のはしに置く。間かく 5.08mm
-CTY = 2.6
-def tcap(ref, label, xg):
-    f = fp_new(ref, label, "C_Disc_P5.08mm_THT", xg + 2.54, CTY)
-    pad(f, 1, -2.54, 0, "GND", sx=1.6, sy=1.6, drill=0.8)
-    pad(f, 2, 2.54, 0, "+3V3", sx=1.6, sy=1.6, drill=0.8, shape=P.PAD_SHAPE_RECT)
-    f.Reference().SetVisible(False)
-    text(label, xg + 2.54, CTY, 0.8, th=0.12)
-    return f
-CT1X, CT2X = 41.0, 49.5
-tcap("C3", "100u", CT1X)
-tcap("C4", "0.1u", CT2X)
-
-# --- 取付穴: 左の2つ = ケース SW-130B の左のボスにビスで留める (TNF34-124 の左の穴と同じ位置のつもり。実物で要確認)
-#     右の2つ = 貼り付けるスペーサー (基板の支え) 用 3.2mm
-MH = [(gx(1), gy(1), 2.7), (gx(1), gy(12), 2.7), (W - 3.4, gy(1), 3.2), (W - 3.4, gy(12), 3.2)]
-for i, (x, y, dh) in enumerate(MH):
-    f = fp_new("H%d" % (i + 1), "M2.3 tapping screw" if dh < 3 else "PCB support (adhesive)", "MountingHole_%.1fmm" % dh, x, y)
-    p = P.PAD(f); p.SetNumber(""); p.SetAttribute(P.PAD_ATTRIB_NPTH); p.SetShape(P.PAD_SHAPE_CIRCLE)
-    p.SetSize(V(dh, dh)); p.SetDrillSize(V(dh, dh)); p.SetLayerSet(p.UnplatedHoleMask()); f.Add(p); p.SetPos0(V(0, 0)); p.SetPosition(V(x, y))
-    c = P.FP_SHAPE(f); c.SetShape(P.SHAPE_T_CIRCLE); c.SetLayer(P.F_SilkS); c.SetWidth(mm(0.12))
-    c.SetStart(V(x, y)); c.SetEnd(V(x + 2.8, y)); c.SetLocalCoord(); f.Add(c)
-    f.Reference().SetVisible(False)
-
-# 電池ボックスを貼る場所 (秋月 117271 57.1×32mm、右端から約 3mm)
-text("HPX-W AA v2.0  hive+x", 20.0, 3.2, 1.0, th=0.15)
+tb = text("HPX-W AA v3.0  hive+x", 18.0, 27.4, 1.0, layer=P.B_SilkS, th=0.15); tb.SetMirrored(True)
 
 
 # --- 配線 (表) ---
@@ -189,11 +163,14 @@ trk([(C2X + 0.9125, C2Y), (C2X + 0.9125, C1Y)], "+3V3")
 for i, nn in enumerate(["E+", "E-", "A-", "A+"]):
     xx = LCX[3 - i]
     trk([(H6X, H6Y + i * P0), (xx, H6Y + i * P0), (xx, TBY)], nn, 0.4)
-trk([(C3V, XT + 2 * P0), (C3V, 1.0), (CT1X + 5.08, 1.0), (CT1X + 5.08, CTY)], "+3V3")
-trk([(CT2X + 5.08, CTY), (CT2X + 5.08, 1.0)], "+3V3")
 for (x, y) in [(C1X - 2.9, C1Y), (C2X - 2.3, C2Y), (XR + 4.1, XT + P0 - 1.4),
-               (H4X - 2.0, H4Y - 1.6), (BMX, 32.6), (61.5, 17), (61.5, 25), (61.5, 9), (10, 3), (30, 3.5), (3.6, 17), (3.6, 24.5), (52, 31.8), (38.5, 31.8)]:
+               (H4X - 2.0, H4Y - 1.6), (BMX, 32.6), (59.0, 17), (59.0, 25), (59.0, 9), (12, 6.5), (34.5, 6.5), (3.6, 17), (3.6, 24.5), (52, 31.8), (38.5, 31.8)]:
     via(x, y, "GND")
+# --- 全部を (OX, OY) ずらして詰め、外形を描く ---
+off = V(OX, OY)
+for it in list(b.GetFootprints()) + list(b.GetTracks()) + list(b.GetDrawings()):
+    it.Move(off)
+rect(0, 0, W, H, P.Edge_Cuts, 0.1)
 for layer in (P.F_Cu, P.B_Cu):
     z = P.ZONE(b); z.SetLayer(layer); z.SetNet(net("GND")); z.SetLocalClearance(mm(0.3))
     z.SetMinThickness(mm(0.25)); z.SetPadConnection(P.ZONE_CONNECTION_THERMAL)
@@ -221,5 +198,5 @@ with open(OUT + "/../jlcpcb/BOM.csv", "w", newline="", encoding="utf-8") as fo:
 with open(OUT + "/../jlcpcb/CPL.csv", "w", newline="", encoding="utf-8") as fo:
     w = csv.writer(fo); w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
     for ref, val, fpn, lcsc, x, y, rot, s in parts:
-        w.writerow([ref, "%.3fmm" % x, "%.3fmm" % (H - y), "Top", "%d" % (rot if s else 0)])
+        w.writerow([ref, "%.3fmm" % (x + OX), "%.3fmm" % (H - (y + OY)), "Top", "%d" % (rot if s else 0)])
 print("ok", len(parts))
