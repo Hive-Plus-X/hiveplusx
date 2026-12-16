@@ -62,7 +62,7 @@ foreach ($hist as $k => $x) {
         . '<p style="margin:.5em 0;line-height:1.9"><b>A.</b> ' . nl((string)($a['answer'] ?? '')) . '</p>';
     $cites = (array)($a['cites'] ?? []);
     if ($cites) {
-        echo '<p class="muted" style="margin:.4em 0 .1em">出典 (押すと元の PDF のそのページやウェブページが開きます)</p><ul style="margin:.1em 0 .4em">';
+        echo '<p class="muted" style="margin:.4em 0 .1em">出典</p><ul style="margin:.1em 0 .4em">';
         foreach ($cites as $c) echo '<li>' . kb_a((string)($c[1] ?? ''), (string)($c[0] ?? '')) . '</li>';
         echo '</ul>';
     }
