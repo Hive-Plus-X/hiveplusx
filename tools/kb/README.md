@@ -34,3 +34,26 @@ python3 kb_build.py docs.json pdf kb.json ocr_cache web
 - 協会のサイトは更新されるので、ときどき作り直す (新しい PDF は docs.json に足す)。
 - 協会のサイト: 養蜂マニュアル https://beekeeping.or.jp/council/manual/ ・手引書 https://beekeeping.or.jp/council/tebikisho/
 - 文字が画像のページの読み取り (OCR) には読みまちがいがあります。答えの出典のページで確かめてください。
+
+## GitHub に入れない資料を足す (docs_extra.json)
+
+公開されていない資料 (会報など、発行元の了解を得て使うもの) は、`docs.json` とは別の一覧 `docs_extra.json` に書きます。
+この一覧と PDF は GitHub に入れず、作る人の手元だけに置きます。
+
+```json
+{
+ "publisher": "発行元の名前",
+ "docs": [
+  {"id": "k01", "file": "k01.pdf", "title": "〇〇会報 No.1", "year": 2018, "url": "", "from": "", "page_offset": 0}
+ ]
+}
+```
+
+- `url` を空にすると、答えの出典は「〇〇会報 No.1（2018年）5ページ」の文字だけになり、PDF へのリンクは出ません (PDF の中身は見せない)。
+- `page_offset` を書くと、印刷のページ番号を「PDF の何枚目 + page_offset」にします (表紙が1ページ目なら 0)。書かなければページの端の数字から読み取ります。
+- `id` は docs.json の資料と重ならない名前にします。
+- 一覧のいちばん外に `"intro": "…"` を書くと、「質問をする」の上の説明文がその文になります (資料の名前を説明文に出したいとき)。
+
+```sh
+python3 kb_build.py docs.json,docs_extra.json pdf kb.json ocr_cache web
+```

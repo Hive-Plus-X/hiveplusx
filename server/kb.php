@@ -46,8 +46,10 @@ if (!$kb) {
     exit;
 }
 
-echo '<p class="muted">日本養蜂協会の養蜂技術指導手引書などを参考にして、AI が質問に答えます。他の情報は参照しないので、確かな答えを得ることができます。'
-    . '出典も示されます。複数の資料に情報があるときは、新しい年情報をもとに答えます。</p>'
+// 上の説明文。kb.json に intro があればそれを使う (GitHub に入れない資料の名前は kb.json 側に書く)
+$intro = trim((string)($kb['intro'] ?? '')) ?: '日本養蜂協会の公開資料などを参考にして、AI が質問に答えます。他の情報は参照しないので、確かな答えを得ることができます。'
+    . '出典も示されます。複数の資料に情報があるときは、新しい年情報をもとに答えます。';
+echo '<p class="muted">' . h($intro) . '</p>'
     . '<form method="post" class="card form">' . csrf_field() . '<input type="hidden" name="act" value="ask">'
     . '<p><textarea name="q" rows="3" maxlength="' . KB_Q_MAX . '" data-voice placeholder="例: ヘギイタダニの寄生率はどうやって調べる? / 越冬前の給餌の量は? / 電気柵の電圧はどのくらい必要?">' . h((string)($_SESSION['kb_q'] ?? '')) . '</textarea></p>'
     . '<button type="submit" onclick="this.disabled=true;this.textContent=\'資料を探して答えています… (30秒ほど)\';this.form.submit()">質問をする</button> '
@@ -62,8 +64,8 @@ foreach ($hist as $k => $x) {
         . '<p style="margin:.5em 0;line-height:1.9"><b>A.</b> ' . nl((string)($a['answer'] ?? '')) . '</p>';
     $cites = (array)($a['cites'] ?? []);
     if ($cites) {
-        echo '<p class="muted" style="margin:.4em 0 .1em">出典 (押すと元の PDF のそのページやウェブページが開きます)</p><ul style="margin:.1em 0 .4em">';
-        foreach ($cites as $c) echo '<li><a href="' . h((string)($c[1] ?? '')) . '" target="_blank" rel="noopener">' . h((string)($c[0] ?? '')) . '</a></li>';
+        echo '<p class="muted" style="margin:.4em 0 .1em">出典</p><ul style="margin:.1em 0 .4em">';
+        foreach ($cites as $c) echo '<li>' . kb_a((string)($c[1] ?? ''), (string)($c[0] ?? '')) . '</li>';
         echo '</ul>';
     }
     if (($a['via'] ?? '') === 'line') echo '<button type="button" class="link" data-q="' . h((string)($x['q'] ?? '')) . '" onclick="var t=document.querySelector(\'textarea[name=q]\');t.value=this.dataset.q;t.focus();window.scrollTo(0,0)">画面でくわしく聞き直す</button> ';
@@ -78,10 +80,18 @@ echo '<p class="muted" style="margin-top:1.5em">AI の答えはまちがうこ�
 echo '<details><summary>答えのもとにしている資料 (' . count($kb['docs']) . ')</summary><ul>';
 $docs = $kb['docs'];
 usort($docs, fn($a, $b) => (int)$b['year'] <=> (int)$a['year']);
-$li = fn(array $d) => '<li><a href="' . h((string)$d['url']) . '" target="_blank" rel="noopener">' . h((string)$d['title']) . '</a> (' . (($d['kind'] ?? '') === 'web' ? h(substr((string)($d['updated'] ?? ''), 0, 7)) . ' 更新' : (int)$d['year'] . '年') . ')</li>';
+$li = fn(array $d) => '<li>' . kb_a((string)($d['url'] ?? ''), (string)$d['title']) . ' (' . (($d['kind'] ?? '') === 'web' ? h(substr((string)($d['updated'] ?? ''), 0, 7)) . ' 更新' : (int)$d['year'] . '年') . ')</li>';
 $pdfs = array_filter($docs, fn($d) => ($d['kind'] ?? '') !== 'web');
 $webs = array_filter($docs, fn($d) => ($d['kind'] ?? '') === 'web');
 echo '<li>PDF の資料 (' . count($pdfs) . ')<ul>' . implode('', array_map($li, $pdfs)) . '</ul></li>';
 if ($webs) echo '<li>協会のウェブサイトのページ (' . count($webs) . ')<ul>' . implode('', array_map($li, $webs)) . '</ul></li>';
-echo '</ul><p class="muted">発行: ' . h((string)($kb['publisher'] ?? '')) . '。資料は ' . h(substr((string)($kb['built'] ?? ''), 0, 10)) . ' に取り込みました。</p></details>';
+$pubs = array_values(array_unique(array_filter(array_merge([(string)($kb['publisher'] ?? '')], array_map(fn($d) => (string)($d['publisher'] ?? ''), $kb['docs'])))));
+echo '</ul><p class="muted">発行: ' . h(implode('、', $pubs)) . '。資料は ' . h(substr((string)($kb['built'] ?? ''), 0, 10)) . ' に取り込みました。</p></details>';
 echo '</body></html>';
+
+// リンク (url が空の資料は文字だけ)
+function kb_a(string $url, string $text): string
+{
+    if ($url === '') return h($text);
+    return '<a href="' . h($url) . '" target="_blank" rel="noopener">' . h($text) . '</a>';
+}
