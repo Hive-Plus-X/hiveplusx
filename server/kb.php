@@ -46,8 +46,10 @@ if (!$kb) {
     exit;
 }
 
-echo '<p class="muted">日本養蜂協会の養蜂技術指導手引書などを参考にして、AI が質問に答えます。他の情報は参照しないので、確かな答えを得ることができます。'
-    . '出典も示されます。複数の資料に情報があるときは、新しい年情報をもとに答えます。</p>'
+// 上の説明文。kb.json に intro があればそれを使う (GitHub に入れない資料の名前は kb.json 側に書く)
+$intro = trim((string)($kb['intro'] ?? '')) ?: '日本養蜂協会の公開資料などを参考にして、AI が質問に答えます。他の情報は参照しないので、確かな答えを得ることができます。'
+    . '出典も示されます。複数の資料に情報があるときは、新しい年情報をもとに答えます。';
+echo '<p class="muted">' . h($intro) . '</p>'
     . '<form method="post" class="card form">' . csrf_field() . '<input type="hidden" name="act" value="ask">'
     . '<p><textarea name="q" rows="3" maxlength="' . KB_Q_MAX . '" data-voice placeholder="例: ヘギイタダニの寄生率はどうやって調べる? / 越冬前の給餌の量は? / 電気柵の電圧はどのくらい必要?">' . h((string)($_SESSION['kb_q'] ?? '')) . '</textarea></p>'
     . '<button type="submit" onclick="this.disabled=true;this.textContent=\'資料を探して答えています… (30秒ほど)\';this.form.submit()">質問をする</button> '

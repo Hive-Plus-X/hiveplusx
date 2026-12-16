@@ -52,6 +52,7 @@ python3 kb_build.py docs.json pdf kb.json ocr_cache web
 - `url` を空にすると、答えの出典は「〇〇会報 No.1（2018年）5ページ」の文字だけになり、PDF へのリンクは出ません (PDF の中身は見せない)。
 - `page_offset` を書くと、印刷のページ番号を「PDF の何枚目 + page_offset」にします (表紙が1ページ目なら 0)。書かなければページの端の数字から読み取ります。
 - `id` は docs.json の資料と重ならない名前にします。
+- 一覧のいちばん外に `"intro": "…"` を書くと、「質問をする」の上の説明文がその文になります (資料の名前を説明文に出したいとき)。
 
 ```sh
 python3 kb_build.py docs.json,docs_extra.json pdf kb.json ocr_cache web

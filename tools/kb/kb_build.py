@@ -166,6 +166,8 @@ def main():
         for d in m['docs']:
             d.setdefault('publisher', m.get('publisher', ''))
             meta['docs'].append(d)
+        if m.get('intro'):   # 「質問をする」の上の説明文を差し替える
+            meta['intro'] = m['intro']
     docs, pages = [], []
     web_dir = sys.argv[5] if len(sys.argv) > 5 else pdf_dir
     for d in meta['docs']:
@@ -203,6 +205,7 @@ def main():
         print(d['id'], d['title'], f"{len(doc)}ページ OCR {n_ocr} 番号あり {sum(1 for x in nums if x)}", file=sys.stderr)
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     json.dump({'built': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'publisher': meta.get('publisher', ''),
+               **({'intro': meta['intro']} if meta.get('intro') else {}),
                'docs': docs, 'pages': pages}, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print(f'{out}: {len(docs)}資料 {len(pages)}ページ {os.path.getsize(out) // 1024}KB', file=sys.stderr)
 
