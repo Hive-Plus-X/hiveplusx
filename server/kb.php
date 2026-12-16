@@ -63,7 +63,7 @@ foreach ($hist as $k => $x) {
     $cites = (array)($a['cites'] ?? []);
     if ($cites) {
         echo '<p class="muted" style="margin:.4em 0 .1em">出典 (押すと元の PDF のそのページやウェブページが開きます)</p><ul style="margin:.1em 0 .4em">';
-        foreach ($cites as $c) echo '<li><a href="' . h((string)($c[1] ?? '')) . '" target="_blank" rel="noopener">' . h((string)($c[0] ?? '')) . '</a></li>';
+        foreach ($cites as $c) echo '<li>' . kb_a((string)($c[1] ?? ''), (string)($c[0] ?? '')) . '</li>';
         echo '</ul>';
     }
     if (($a['via'] ?? '') === 'line') echo '<button type="button" class="link" data-q="' . h((string)($x['q'] ?? '')) . '" onclick="var t=document.querySelector(\'textarea[name=q]\');t.value=this.dataset.q;t.focus();window.scrollTo(0,0)">画面でくわしく聞き直す</button> ';
@@ -78,10 +78,18 @@ echo '<p class="muted" style="margin-top:1.5em">AI の答えはまちがうこ�
 echo '<details><summary>答えのもとにしている資料 (' . count($kb['docs']) . ')</summary><ul>';
 $docs = $kb['docs'];
 usort($docs, fn($a, $b) => (int)$b['year'] <=> (int)$a['year']);
-$li = fn(array $d) => '<li><a href="' . h((string)$d['url']) . '" target="_blank" rel="noopener">' . h((string)$d['title']) . '</a> (' . (($d['kind'] ?? '') === 'web' ? h(substr((string)($d['updated'] ?? ''), 0, 7)) . ' 更新' : (int)$d['year'] . '年') . ')</li>';
+$li = fn(array $d) => '<li>' . kb_a((string)($d['url'] ?? ''), (string)$d['title']) . ' (' . (($d['kind'] ?? '') === 'web' ? h(substr((string)($d['updated'] ?? ''), 0, 7)) . ' 更新' : (int)$d['year'] . '年') . ')</li>';
 $pdfs = array_filter($docs, fn($d) => ($d['kind'] ?? '') !== 'web');
 $webs = array_filter($docs, fn($d) => ($d['kind'] ?? '') === 'web');
 echo '<li>PDF の資料 (' . count($pdfs) . ')<ul>' . implode('', array_map($li, $pdfs)) . '</ul></li>';
 if ($webs) echo '<li>協会のウェブサイトのページ (' . count($webs) . ')<ul>' . implode('', array_map($li, $webs)) . '</ul></li>';
-echo '</ul><p class="muted">発行: ' . h((string)($kb['publisher'] ?? '')) . '。資料は ' . h(substr((string)($kb['built'] ?? ''), 0, 10)) . ' に取り込みました。</p></details>';
+$pubs = array_values(array_unique(array_filter(array_merge([(string)($kb['publisher'] ?? '')], array_map(fn($d) => (string)($d['publisher'] ?? ''), $kb['docs'])))));
+echo '</ul><p class="muted">発行: ' . h(implode('、', $pubs)) . '。資料は ' . h(substr((string)($kb['built'] ?? ''), 0, 10)) . ' に取り込みました。</p></details>';
 echo '</body></html>';
+
+// リンク (url が空の資料は文字だけ)
+function kb_a(string $url, string $text): string
+{
+    if ($url === '') return h($text);
+    return '<a href="' . h($url) . '" target="_blank" rel="noopener">' . h($text) . '</a>';
+}

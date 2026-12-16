@@ -3,7 +3,7 @@
 //   hpx_site.php・hpx_ai_note.php の後に読み込む (AI の呼び出し ai_json()・回数 ai_quota_use() を使う)。
 //
 //   データ: data/kb/kb.json (tools/kb/kb_web.py・kb_build.py で協会サイトのページと PDF から作ってアップロードする。協会の著作物なので GitHub には入れない)
-//     {built, publisher, docs:[{id,kind(web はウェブページ),title,year,updated,url,from,pages}], pages:[{d:資料id, p:PDFの何枚目, n:印刷のページ番号 ("" は不明), t:文章}]}
+//     {built, publisher, docs:[{id,kind(web はウェブページ),title,year,updated,url,from,pages,publisher(追加の資料の発行元)}], pages:[{d:資料id, p:PDFの何枚目, n:印刷のページ番号 ("" は不明), t:文章}]}
 //   しくみ:
 //     1. 質問から AI が探す言葉 (言いかえ・専門用語も) を出す (安い・短い呼び出し)
 //     2. サーバーの中の kb.json だけから、探す言葉と質問の2文字ずつ (bigram) で点数を付けてページを選ぶ (ほかのサイトは見ない)
@@ -50,8 +50,10 @@ function kb_cite(array $doc, array $pg): string
 }
 
 // 元の PDF のそのページを開くリンク (#page= はたいていのブラウザの PDF 表示で効く)。ウェブページはそのページ
+//   url が空の資料 (PDF を公開していない追加の資料) はリンクなし ("")
 function kb_link(array $doc, array $pg): string
 {
+    if ((string)($doc['url'] ?? '') === '') return '';
     if (($doc['kind'] ?? '') === 'web') return (string)$doc['url'];
     return (string)$doc['url'] . '#page=' . (int)$pg['p'];
 }
@@ -116,7 +118,7 @@ function kb_words(string $q): array
 {
     $schema = ['type' => 'object', 'additionalProperties' => false, 'required' => ['words'],
         'properties' => ['words' => ['type' => 'array', 'items' => ['type' => 'string']]]];
-    $sys = 'あなたは養蜂の資料 (日本養蜂協会のウェブサイト、養蜂マニュアル・養蜂技術指導手引書・講習会資料・通知など) を検索する係です。'
+    $sys = 'あなたは養蜂の資料 (日本養蜂協会のウェブサイト、養蜂マニュアル・養蜂技術指導手引書・講習会資料・通知・会報など) を検索する係です。'
         . '利用者の質問から、資料の本文を文字で探すための言葉を 5〜12 個出してください。'
         . '質問の大事な言葉に加えて、資料で使われそうな言いかえ・専門用語・漢字とカタカナの書き分け (例: ダニ→ミツバチヘギイタダニ・バロア、腐蛆病→腐そ病、女王→女王蜂・王台) も入れます。'
         . '1つの言葉は短く (2〜10文字)。「ミツバチ」「養蜂」のようにどの資料にもある言葉は入れません。';

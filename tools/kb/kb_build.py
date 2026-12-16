@@ -8,6 +8,7 @@ kb.json を作る。さくらのサーバーで PDF を読むのは重いので�
 使い方:
   pip install pymupdf          (文字が画像の PDF も読むなら tesseract と日本語データ jpn も)
   python3 kb_build.py docs.json PDFのフォルダ 出力の kb.json [OCRの控えフォルダ] [ウェブページのフォルダ]
+  python3 kb_build.py docs.json,docs_extra.json ...   (GitHub に入れない資料の一覧も足すとき)
 
   docs.json の file が PDF のファイル名。PDF は docs.json の url から先にダウンロードしておく。
   kind が web の項目は協会サイトのページ。kb_web.py で本文を保存し、docs.json の web の項目も作る。
@@ -154,7 +155,17 @@ def main():
         sys.exit(1)
     docs_json, pdf_dir, out = sys.argv[1:4]
     cache = sys.argv[4] if len(sys.argv) > 4 else None
-    meta = json.load(open(docs_json, encoding='utf-8'))
+    # docs.json の後ろに「,」でつないで、GitHub に入れない資料の一覧 (例: docs_extra.json) も読める。
+    #   追加の一覧の publisher はその一覧の資料の発行元になる。url が空の資料は出典にリンクを付けない (PDF を公開していない資料)
+    meta = None
+    for k, f in enumerate(docs_json.split(',')):
+        m = json.load(open(f, encoding='utf-8'))
+        if k == 0:
+            meta = m
+            continue
+        for d in m['docs']:
+            d.setdefault('publisher', m.get('publisher', ''))
+            meta['docs'].append(d)
     docs, pages = [], []
     web_dir = sys.argv[5] if len(sys.argv) > 5 else pdf_dir
     for d in meta['docs']:
@@ -180,12 +191,15 @@ def main():
             texts.append(t)
             cs.append(c)
         nums = printed_numbers(cs)
+        if 'page_offset' in d:   # 印刷のページ番号 = PDFの何枚目 + page_offset と決まっている資料 (会報など。表紙が1ページ目なら 0)
+            nums = [str(i + 1 + int(d['page_offset'])) if i + 1 + int(d['page_offset']) >= 1 else '' for i in range(len(texts))]
         for i, t in enumerate(texts):
             t = clean(t)
             if len(t) < 20:
                 continue
             pages.append({'d': d['id'], 'p': i + 1, 'n': nums[i], 't': t})
-        docs.append({k: d[k] for k in ('id', 'title', 'year', 'url', 'from')} | {'pages': len(doc)})
+        docs.append({k: d.get(k, '') for k in ('id', 'title', 'year', 'url', 'from')} | {'pages': len(doc)}
+                    | ({'publisher': d['publisher']} if d.get('publisher') else {}))
         print(d['id'], d['title'], f"{len(doc)}ページ OCR {n_ocr} 番号あり {sum(1 for x in nums if x)}", file=sys.stderr)
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     json.dump({'built': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'publisher': meta.get('publisher', ''),
