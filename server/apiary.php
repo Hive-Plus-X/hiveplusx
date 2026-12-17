@@ -712,7 +712,7 @@ foreach ($tiles as $aid => $a) {
     echo '<p class="muted"><a href="memo.php?' . h(http_build_query(['a' => $aid])) . '">メモをすべて見る</a>　'
         . '<a href="memo.php?' . h(http_build_query(['new' => $aid . '|'])) . '#memo-form">＋蜂場のメモ</a>　'
         . '<a href="work.php?' . h(http_build_query(['new_log' => $aid . '|'])) . '#log-form">＋作業記録</a>　'
-        . '<a href="damage.php?' . h(http_build_query(['a' => $aid])) . '">被害届を出す</a></p>';   // 日本養蜂協会の蜜蜂被害報告書の下書き (damage.php)
+        . '<a href="https://beekeeping.or.jp/higaihoukokusho/" target="_blank" rel="noopener">被害報告書を出す（日蜂協）</a></p>';   // 日本養蜂協会の蜜蜂被害報告書 (ウェブ版)。別のウィンドウで開く
 
     if (apiary_can_edit($site, $aid)) {
         echo '<details><summary>蜂場の情報を変更</summary>' . apiary_form($a, $aid, $hubs, $sensors, $site);
