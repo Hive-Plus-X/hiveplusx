@@ -35,7 +35,7 @@ if (is_post()) {
 
 page_head('質問をする - ' . S_TITLE, KB_PAGE);
 echo flash_html();
-echo '<p class="tabs"><a href="ai_note.php">AIメモ・記録</a><a href="kb.php" class="on">質問をする</a></p>';
+echo '<p class="tabs"><a href="kb.php" class="on">質問をする</a><a href="ai_note.php">AIメモ・記録</a></p>';
 $kb = kb_load();
 if (!ai_key_on()) {
     echo '<p class="card">質問をするは、サーバーに Claude の API キーが設定されていないため使えません (サーバー管理者が config.php の $HPX_AI_KEY に入れると使えます)。</p></body></html>';
