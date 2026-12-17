@@ -462,8 +462,7 @@ foreach (array_intersect_key($hives, [$hsel => 1]) as $hid => $hv) {
     }
     echo '<p class="muted"><a href="memo.php?' . h(http_build_query(['a' => $aid, 'h' => $hid])) . '">メモをすべて見る</a>　'
         . '<a href="memo.php?' . h(http_build_query(['new' => $aid . '|' . $hid])) . '#memo-form">＋メモ (内検)</a>　'
-        . '<a href="work.php?' . h(http_build_query(['new_log' => $aid . '|' . $hid])) . '#log-form">＋作業記録</a>　'
-        . '<a href="https://beekeeping.or.jp/higaihoukokusho/" target="_blank" rel="noopener">被害報告書を出す（日蜂協）</a></p>';   // 日本養蜂協会の蜜蜂被害報告書 (ウェブ版)。別のウィンドウで開く
+        . '<a href="work.php?' . h(http_build_query(['new_log' => $aid . '|' . $hid])) . '#log-form">＋作業記録</a></p>';
     echo $infoHtml;
 
     if ($canEdit) echo '<details><summary>巣箱の情報を変更</summary>' . hive_form($hv, $hid, $aid, $site, $sensors)
