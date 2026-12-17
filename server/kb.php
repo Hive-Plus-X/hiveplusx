@@ -33,12 +33,12 @@ if (is_post()) {
     redirect(KB_PAGE);
 }
 
-page_head('質問をする - ' . S_TITLE, KB_PAGE);
+page_head('Q＆A - ' . S_TITLE, KB_PAGE);
 echo flash_html();
-echo '<p class="tabs"><a href="ai_note.php">AIメモ・記録</a><a href="kb.php" class="on">質問をする</a></p>';
+echo '<p class="tabs"><a href="kb.php" class="on">Q＆A</a><a href="ai_note.php">AIメモ・記録</a></p>';
 $kb = kb_load();
 if (!ai_key_on()) {
-    echo '<p class="card">質問をするは、サーバーに Claude の API キーが設定されていないため使えません (サーバー管理者が config.php の $HPX_AI_KEY に入れると使えます)。</p></body></html>';
+    echo '<p class="card">Q＆A は、サーバーに Claude の API キーが設定されていないため使えません (サーバー管理者が config.php の $HPX_AI_KEY に入れると使えます)。</p></body></html>';
     exit;
 }
 if (!$kb) {
@@ -52,7 +52,7 @@ $intro = trim((string)($kb['intro'] ?? '')) ?: '日本養蜂協会の公開資�
 echo '<p class="muted">' . h($intro) . '</p>'
     . '<form method="post" class="card form">' . csrf_field() . '<input type="hidden" name="act" value="ask">'
     . '<p><textarea name="q" rows="3" maxlength="' . KB_Q_MAX . '" data-voice placeholder="例: ヘギイタダニの寄生率はどうやって調べる? / 越冬前の給餌の量は? / 電気柵の電圧はどのくらい必要?">' . h((string)($_SESSION['kb_q'] ?? '')) . '</textarea></p>'
-    . '<button type="submit" onclick="this.disabled=true;this.textContent=\'資料を探して答えています… (30秒ほど)\';this.form.submit()">質問をする</button> '
+    . '<button type="submit" onclick="this.disabled=true;this.textContent=\'資料を探して答えています… (30秒ほど)\';this.form.submit()">質問を送信</button> '
     . '<span class="muted">AIメモ・記録と合わせて' . h(ai_limit_text($ME)) . '</span>' . line_hint_html() . '</form>';
 echo voice_js();
 

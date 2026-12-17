@@ -371,7 +371,7 @@
         <div><dt>$HPX_VIEW_PASSWORD</dt><dd>必須。<br>初期設定のパスワード (8文字以上)。<br>初期設定が済んだら使いません</dd></div>
         <div><dt>$HPX_CRON_TOKEN</dt><dd>外部サービスから定期実行するときのトークン。<br>自分で決めます (英数字20文字以上をおすすめ。<br>16文字未満は受け付けません)。<br>CRON を使うなら空でもかまいません</dd></div>
         <div><dt>$HPX_LINE_TOKEN<br>$HPX_LINE_SECRET</dt><dd>LINE でもお知らせを送るときだけ</dd></div>
-        <div><dt>$HPX_AI_KEY</dt><dd>AIメモ・記録、質問をする、HPX-CAM の大きな変化の確認を使うときだけ (Claude の API キー)。<br>使うモデルは「サーバーの設定」の「AI設定」「HPX-CAM設定」で別々に選べます</dd></div>
+        <div><dt>$HPX_AI_KEY</dt><dd>AIメモ・記録、Q＆A、HPX-CAM の大きな変化の確認を使うときだけ (Claude の API キー)。<br>使うモデルは「サーバーの設定」の「AI設定」「HPX-CAM設定」で別々に選べます</dd></div>
         <div><dt>$HPX_SQUARE_TOKEN<br>$HPX_SQUARE_SIG_KEY</dt><dd>有料プラン (利用料を Square で受け取る) を使うときだけ。<br>Square のアクセストークンと Webhook の署名キー (<a href="#d-pay">11章の「有料プラン」</a>)</dd></div>
       </dl>
       <p class="note">書き方は <code>$名前 = '値';</code> です。<br><code>'</code> (半角の引用符) と行の最後の <code>;</code> を消さないように気をつけます。<br>文字コードは UTF-8 で保存します。</p>
@@ -476,7 +476,7 @@
         <li><div><b>友だち追加の URL を画面に</b><span>サーバーの設定の「LINE設定」に入れると、マイアカウントの LINE 連携の説明に出ます。</span></div></li>
       </ol>
       <p class="note">LINE の無料プランで送れるのは月200通までです。<br>超えると LINE には届かず、メールで送ります。</p>
-      <h4>AI (AIメモ・記録、質問をする、カメラの大きな変化)</h4>
+      <h4>AI (AIメモ・記録、Q＆A、カメラの大きな変化)</h4>
       <p><a href="https://console.anthropic.com/">Claude Console</a> で API キーを作り、<code>$HPX_AI_KEY</code> に入れます。<br>利用料は使った回数に応じてかかります。<br>モデルや1日の回数はサーバーの設定の「AI設定」「HPX-CAM設定」で変えられます (Haiku にすると安くなります)。</p>
       <h4>熊の出没情報 (くまっぷ)</h4>
       <p>くまっぷと契約し、読むだけの権限の API キーを作って、サーバーの設定の「くまっぷ連携設定」に貼ります。<br>空なら熊のマークは出ません。</p>

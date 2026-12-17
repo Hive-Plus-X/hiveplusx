@@ -1076,10 +1076,10 @@ function main_nav_html(string $active, int $over, int $due, bool $cam): string
 {
     $items = ['apiary.php' => '蜂場', 'hive.php' => '巣箱', 'memo.php' => 'メモ', 'task.php' => 'タスク', 'work.php' => '記録'];
     if ($cam) $items['camera.php'] = 'カメラ';   // HPX-CAM の写真が届いているときだけ
-    if (trim((string)($GLOBALS['HPX_AI_KEY'] ?? '')) !== '') $items['ai_note.php'] = 'AI';   // config に Claude の API キーがあるときだけ (ai_note.php、中に「質問をする」kb.php)
+    if (trim((string)($GLOBALS['HPX_AI_KEY'] ?? '')) !== '') $items['kb.php'] = 'AI';   // config に Claude の API キーがあるときだけ。最初は「質問をする」kb.php (2026-12-17 TARO)、隣のタブが「AIメモ・記録」ai_note.php
     $o = view_as_bar() . '<nav>' . brand_nav_logo() . '<span class="nl">';   // 管理者が「ユーザーとして見る」をしているときは上に帯   // メニューの文字 (スマホでは2段目に並ぶ)
     foreach ($items as $f => $lb) {
-        $o .= '<a href="' . $f . '"' . ($active === $f || ($f === 'ai_note.php' && $active === 'kb.php') ? ' class="on"' : '') . '>' . h($lb)
+        $o .= '<a href="' . $f . '"' . ($active === $f || ($f === 'kb.php' && $active === 'ai_note.php') ? ' class="on"' : '') . '>' . h($lb)
             . ($f === 'task.php' && $over ? '<span class="badge" title="期限切れの タスク">' . $over . '</span>' : '')
             . ($f === 'task.php' && $due ? '<span class="badge soon" title="今日までの タスク">' . $due . '</span>' : '') . '</a>';
     }
