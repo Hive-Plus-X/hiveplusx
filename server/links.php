@@ -33,7 +33,7 @@ echo '<div class="card lk" id="kaho"><h3>最寄りの家畜保健衛生所 <span
     . '<p class="muted" id="kahoMsg" style="margin:.4em 0"></p><div id="kahoList"></div>'
     . '<div id="kahoMap" style="display:none;height:340px;margin:.6em 0;border:1px solid #ccd;border-radius:6px;position:relative;z-index:0"></div>'
     . '<p class="muted" style="font-size:.8em">家畜保健衛生所には担当の地域 (管轄) があります。同じ県でも担当でないことがあるので、電話で確かめてください。'
-    . '出典: 農林水産省「<a href="https://www.maff.go.jp/j/syouan/douei/katiku_yobo/k_kaho/" target="_blank" rel="noopener">全国家畜保健衛生所所在地一覧</a>」(2026年4月1日現在)。地図の位置は住所から求めた目安です。現在地はこの端末の中だけで使い、サーバーには送りません。</p></div>';
+    . '出典: 農林水産省「<a href="https://www.maff.go.jp/j/syouan/douei/katiku_yobo/k_kaho/" target="_blank" rel="noopener">全国家畜保健衛生所所在地一覧</a>」(2026年4月1日現在)。地図の位置は住所から求めた目安です。</p></div>';
 echo '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="js/kaho_list.js"></script>';
 ?>
 <style>.kh{border-top:1px solid #eee;padding:.5em 0}.kh b{color:#1F2328}.kh .no{display:inline-block;width:1.5em;height:1.5em;line-height:1.5em;text-align:center;border-radius:50%;background:#2e7d32;color:#fff;font-size:.85em;margin-right:4px}.kh.oth .no{background:#888}.kh small{color:#666}.khh{margin:.6em 0 .1em;font-weight:bold;color:#555;font-size:.9em}</style>
