@@ -14,7 +14,7 @@ const LK_LIST = [
 ];
 
 page_head('連携 - ' . S_TITLE, 'links.php');
-echo '<style>.lk h3{margin:.1em 0 .4em}.lk p{margin:.2em 0}.lk a.lkb{display:inline-block;margin:.5em 0 .1em;padding:8px 16px;background:#2e7d32;color:#fff;border-radius:6px;text-decoration:none;font-weight:bold}.lk a.lkb:hover{background:#1b5e20}</style>';
+echo '<style>.lk h3{margin:.1em 0 .4em}.lk p{margin:.2em 0}.lk a.lkb,.lk button.lkb{display:inline-block;margin:.5em 0 .1em;padding:8px 16px;background:#2e7d32;color:#fff;border:0;border-radius:6px;text-decoration:none;font-weight:bold;font-size:1em;line-height:1.4;cursor:pointer}.lk a.lkb:hover,.lk button.lkb:hover{background:#1b5e20}</style>';
 echo flash_html();
 echo '<h1>連携</h1><p class="muted">養蜂に関わるほかのサービスのページを、別のウィンドウで開きます。</p>';
 foreach (LK_LIST as [$title, $by, $url, $lines, $btn]) {
@@ -29,7 +29,7 @@ foreach (LK_LIST as [$title, $by, $url, $lines, $btn]) {
 //   一覧は js/kaho_list.js (農林水産省の一覧をもとにしたもの)。位置はサーバーに送らない。
 echo '<div class="card lk" id="kaho"><h3>最寄りの家畜保健衛生所 <span class="muted">－農林水産省の一覧から</span></h3>'
     . '<p>ミツバチの病気 (腐蛆病など) の届出や相談は、家畜保健衛生所が窓口です。今いる場所から近い所を探します。</p>'
-    . '<button type="button" class="lkb" id="kahoGo" style="border:0;cursor:pointer;font-size:1em">現在地から探す</button>'
+    . '<button type="button" class="lkb" id="kahoGo">現在地から探す</button>'
     . '<p class="muted" id="kahoMsg" style="margin:.4em 0"></p><div id="kahoList"></div>'
     . '<div id="kahoMap" style="display:none;height:340px;margin:.6em 0;border:1px solid #ccd;border-radius:6px;position:relative;z-index:0"></div>'
     . '<p class="muted" style="font-size:.8em">家畜保健衛生所には担当の地域 (管轄) があります。同じ県でも担当でないことがあるので、電話で確かめてください。'
