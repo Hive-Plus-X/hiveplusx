@@ -10,6 +10,7 @@ declare(strict_types=1);
 const A_WX_CACHE_S = 3 * 3600;    // この時間より古ければ取り直す
 const A_WX_RETRY_S = 20 * 60;     // 取れなかったときに、次に取りに行くまでの時間
 const A_WX_TIMEOUT_S = 4;         // ページから取るときの待ち時間 (秒、全部の蜂場を同時に)
+const A_WX_DAYS = 5;            // 蜂場タイルに出す日数 (今日から。2026-12-18 TARO 3日→5日)
 
 function apiary_latlng(array $a): ?array
 {
@@ -32,7 +33,8 @@ function wx_cache(string $siteDir, string $aid, float $lat, float $lng): ?array
 function wx_need(?array $c, int $now): bool
 {
     if ($c && $now - (int)($c['failed'] ?? 0) < A_WX_RETRY_S) return false;
-    return !$c || !is_array($c['daily']['time'] ?? null) || $now - (int)($c['fetched'] ?? 0) >= A_WX_CACHE_S || ($c['date'] ?? '') !== date('Y-m-d', $now);
+    // 3日分しか無い前の取り置き (2026-12 まで) も取り直す
+    return !$c || !is_array($c['daily']['time'] ?? null) || count($c['daily']['time']) < A_WX_DAYS || $now - (int)($c['fetched'] ?? 0) >= A_WX_CACHE_S || ($c['date'] ?? '') !== date('Y-m-d', $now);
 }
 
 // まとめて取る。$jobs: [[蜂場id, 緯度, 経度, 蜂場の持ち主の site フォルダ], ...]。同時に問い合わせ、$timeout 秒で打ち切る
@@ -40,7 +42,7 @@ function weather_fetch_many(array $jobs, int $timeout = A_WX_TIMEOUT_S): void
 {
     if (!$jobs) return;
     $url = fn(float $lat, float $lng) => 'https://api.open-meteo.com/v1/forecast?' . http_build_query([
-        'latitude' => round($lat, 4), 'longitude' => round($lng, 4), 'timezone' => 'Asia/Tokyo', 'forecast_days' => 3,
+        'latitude' => round($lat, 4), 'longitude' => round($lng, 4), 'timezone' => 'Asia/Tokyo', 'forecast_days' => A_WX_DAYS,
         'daily' => 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max']);
     $bodies = [];
     if (function_exists('curl_multi_init')) {
@@ -92,7 +94,7 @@ function weather_prefetch(array $list, int $timeout = A_WX_TIMEOUT_S): void
     weather_fetch_many($jobs, $timeout);
 }
 
-// 今日から3日分: [[日付, 天気コード, 最高, 最低, 降水確率], ...]。取り置きから読むだけ (取るのは weather_prefetch)。無ければ null
+// 今日から5日分 (A_WX_DAYS): [[日付, 天気コード, 最高, 最低, 降水確率], ...]。取り置きから読むだけ (取るのは weather_prefetch)。無ければ null
 function weather_get(string $aid, float $lat, float $lng, string $siteDir): ?array
 {
     $c = wx_cache($siteDir, $aid, $lat, $lng);
@@ -103,7 +105,7 @@ function weather_get(string $aid, float $lat, float $lng, string $siteDir): ?arr
         $out[] = [(string)$day, (int)($c['daily']['weather_code'][$i] ?? -1), $c['daily']['temperature_2m_max'][$i] ?? null,
             $c['daily']['temperature_2m_min'][$i] ?? null, $c['daily']['precipitation_probability_max'][$i] ?? null];
     }
-    return $out ? array_slice($out, 0, 3) : null;
+    return $out ? array_slice($out, 0, A_WX_DAYS) : null;
 }
 
 // 定期実行用: すべてのアカウントの蜂場の予報を、古ければ取っておく (ページを開いたときに待たないように)
