@@ -166,6 +166,8 @@ function hive_form(array $hv, string $id, string $aid, array $site, array $senso
         . '<p><label>備考</label><textarea name="note">' . h((string)($hv['note'] ?? '')) . '</textarea></p>'
         . '<p><label>この巣箱のセンサ (温湿度・重量。この蜂場の HPX-Core に登録されたセンサだけ出ます)</label>';
     $list = array_filter($sensors, fn($s) => $s['kind'] === 'th' || $s['kind'] === 'w');
+    // 並び順 (2026-12-18 TARO要望): 種別 (温湿度 → 重量)、同じ種別の中はセンサ名の順 (数字は数の大きさで比べる)
+    uasort($list, fn($x, $y) => (($x['kind'] === 'w') <=> ($y['kind'] === 'w')) ?: strnatcasecmp((string)$x['name'], (string)$y['name']));
     // 選んだ蜂場の HPX-Core のセンサだけを出す (core_filter_js)。JavaScript が動かないときは全部出る (保存のときにサーバーで確かめる)
     $o .= '<span class="muted cf-none">' . ($list ? 'この蜂場の HPX-Core に登録されたセンサがありません。蜂場の情報で「この蜂場の HPX-Core」を選ぶと、その HPX-Core のセンサが出ます。'
         : 'センサはまだ登録されていません (HPX-Core の管理画面で登録します)。') . '</span>';
