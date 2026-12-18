@@ -63,11 +63,12 @@ function link_state(string $owner): array
 }
 
 // 今のつながりと前に書いたつながりを見くらべて、変わったところを履歴に書き足す
-function link_log_sync(string $owner): void
+//   $at: 履歴に書く時刻 (省くと今)。センサの引っ越し (hpx_sensor_move.php) は、移す先に記録が初めて届いた時刻で書く
+function link_log_sync(string $owner, ?int $at = null): void
 {
     if (!is_uid($owner) || is_demo(user_get($owner))) return;   // デモ用アカウントは見本なので残さない
     if (!is_file(account_site_dir($owner) . '/site.json') && !is_dir(cams_dir($owner))) return;
-    $now = time();
+    $now = $at ?? time();
     $state = link_state($owner);
     // 変わっていなければ書かない (hpx_cron.php から15分ごとに呼ぶので)
     $old = json_load(account_site_dir($owner) . '/links.json');
