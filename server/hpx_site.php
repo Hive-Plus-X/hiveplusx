@@ -1115,7 +1115,8 @@ function thin(array $pts, int $from, int $to): array
 
 // 折れ線グラフ(SVG)と凡例。$series: [[名前, 色, [[epoch, 値], ...]], ...]
 // $W・$H・$fs で大きさを変えられる(蜂場ページの小さなグラフ用)
-function chart_svg(array $series, int $from, int $to, string $unit, float $minSpan, int $W = 600, int $H = 240, int $fs = 15, bool $frameIfEmpty = false, bool $legend = true): string
+// $tip に小数の桁数を渡すと、マウスやタッチで日時と値を出すためのデータを埋め込む(chart_tip_js と組で使う。蜂場ページ 2026-12-18 TARO要望)
+function chart_svg(array $series, int $from, int $to, string $unit, float $minSpan, int $W = 600, int $H = 240, int $fs = 15, bool $frameIfEmpty = false, bool $legend = true, ?int $tip = null): string
 {
     $L = (int)round($fs * 3.3); $R = 10; $T = 14; $B = $fs * 2;
     $min = INF; $max = -INF;
@@ -1157,9 +1158,14 @@ function chart_svg(array $series, int $from, int $to, string $unit, float $minSp
     }
     if ($empty) $o .= '<text x="' . (($L + $W - $R) / 2) . '" y="' . (($T + $H - $B) / 2 + 5) . '" text-anchor="middle" fill="#aaa">記録なし</text>';
     else $o .= '<text x="4" y="' . ($T + 4) . '" fill="#666">' . h($unit) . '</text>';
+    $tipS = [];
     foreach ($series as $s) {
-        $pts = [];
-        foreach (thin($s[2], $from, $to) as $p) $pts[] = round($x((int)$p[0]), 1) . ',' . round($y((float)$p[1]), 1);
+        $pts = []; $tp = [];
+        foreach (thin($s[2], $from, $to) as $p) {
+            $pts[] = round($x((int)$p[0]), 1) . ',' . round($y((float)$p[1]), 1);
+            if ($tip !== null) $tp[] = [(int)$p[0], round((float)$p[1], $tip), round($y((float)$p[1]), 1)];
+        }
+        if ($tp) $tipS[] = ['n' => (string)$s[0], 'u' => $unit, 'd' => $tip, 'c' => $s[1], 'p' => $tp];
         if (count($pts) === 1) {
             [$px, $py] = explode(',', $pts[0]);
             $o .= '<circle cx="' . $px . '" cy="' . $py . '" r="3" fill="' . $s[1] . '"/>';
@@ -1168,6 +1174,10 @@ function chart_svg(array $series, int $from, int $to, string $unit, float $minSp
         }
     }
     $o .= '</svg>';
+    if ($tip !== null && $tipS) {
+        $data = ['W' => $W, 'x0' => $L, 'x1' => $W - $R, 'y0' => $T, 'y1' => $H - $B, 'f' => $from, 't' => $to, 's' => $tipS];
+        $o = '<div class="tipw" data-tip="' . h(json_encode($data, JSON_UNESCAPED_UNICODE)) . '">' . $o . '</div>';
+    }
     if ($legend && count($series) > 1) {
         $o .= '<p class="muted">';
         foreach ($series as $s) $o .= '<span style="color:' . $s[1] . '">■</span> ' . h($s[0]) . '　';
