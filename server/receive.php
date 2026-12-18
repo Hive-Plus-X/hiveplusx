@@ -6,6 +6,8 @@
 declare(strict_types=1);
 require __DIR__ . '/hpx_auth.php';
 require_once __DIR__ . '/hpx_move.php';   // HPX-Core の引っ越し (引っ越した古い Core の印)
+require_once __DIR__ . '/hpx_links.php';
+require_once __DIR__ . '/hpx_sensor_move.php';   // センサの引っ越し (2026-12-18、HPX-Core v1.61 から)
 header('Content-Type: application/json; charset=utf-8');
 
 function fail(int $code, string $msg): void
@@ -110,6 +112,9 @@ $csvHeader = ['time', 'epoch', 'seq', 'temp_c', 'humidity_pct', 'battery_pct', '
 
 // --- BLE温湿度計の記録 ---
 $bmWeight = [];   // 届いた BroodMinder の重量計 (mac => true)。あとで weight_cal.json に較正値を入れる
+// センサの引っ越し (hpx_sensor_move.php): 別の Core へ移したセンサの、移す先に届いた時刻より後の記録は、この Core からは保存しない
+$smCut = smove_cut($hubsDir, $id);
+$smFirst = [];   // 今回保存した記録の、センサごとの一番古い時刻 (移す先の Core なら、ここで付け替える)
 $ble = $d['sensors']['ble'] ?? [];
 if (is_array($ble) && count($ble) > 0) {
     $csv = $dir . '/ble.csv';
@@ -157,6 +162,8 @@ if (is_array($ble) && count($ble) > 0) {
             $sid = (int)($r['s'] ?? 0);
             if ($sid > 0 && isset($sidMap[$sid])) { $key = $sidMap[$sid]['mac']; $nm = $sidMap[$sid]['name']; }
             else { $key = $legacyMac; $nm = ''; }
+
+            if (isset($smCut[$key]) && ($known ? $ts : $now) >= $smCut[$key]) continue;   // 別の Core へ移したセンサ
 
             $isW = isset($r['raw']) && is_numeric($r['raw']);   // 重量センサの記録
             $isA = !$isW && isset($r['al']) && is_numeric($r['al']);   // 電柵アラートの記録
@@ -219,6 +226,7 @@ if (is_array($ble) && count($ble) > 0) {
             if (!$isA) unset($s['missing_notified']);   // また届いた(HPX-F は hpx_alert_record で消す)
             $s['last_epoch'] = max((int)($s['last_epoch'] ?? 0), $epoch);
             $sens[$key] = $s;
+            $smFirst[$key] = min($smFirst[$key] ?? PHP_INT_MAX, $epoch);
             $saved++;
         }
         fclose($fp);
@@ -244,7 +252,12 @@ if (isset($d['sensors']['ble_sensors']) && is_array($d['sensors']['ble_sensors']
 }
 
 // センサの記録が途切れていないか (HPX-F は1時間、HPX-W・HPX-TH・温湿度計は24時間)。ハブに登録中のセンサだけ見る
-hpx_alert_check_missing($sens, $now, $name, array_values(array_map(fn($e) => $e['mac'], $sidMap)));
+//   別の Core へ移している途中のセンサは見ない (移す先に届いているので)
+$smLeaving = smove_leaving($hubsDir, $id);
+hpx_alert_check_missing($sens, $now, $name, array_values(array_filter(array_map(fn($e) => $e['mac'], $sidMap), fn($m) => !isset($smLeaving[$m]))));
+
+// センサの引っ越し: 移す先のこの Core に、移しているセンサの記録が初めて届いたら、紐づけ・風袋引きなどを付け替える
+smove_on_records($uid, $hubsDir, $id, $smFirst, $now);
 
 // --- BroodMinder の重量計 (HPX-Core v1.29 以降) ---
 //   raw は 0.01kg 単位の重さで届く (BroodMinder の中で較正済み) ので、weight_cal.json に「ゼロ点 0・1kg あたり 100」を入れて、
@@ -402,7 +415,11 @@ if ($migLock) { flock($migLock, LOCK_UN); fclose($migLock); }
 
 // 先に機器へ返事をしてから、電柵アラートのメール(あれば)を送る。
 // メールの送信に時間がかかっても、機器の待ち時間(8秒)を超えて「送信失敗」にならないようにするため。
-$resp = json_encode(['ok' => true, 'saved' => $saved]);
+// センサの引っ越し: この Core に頼むこと (登録・削除) を返事に入れる (HPX-Core v1.61 から読む)。済んだかどうかもここで確かめる
+$smOps = smove_core_ops($hubsDir, $id, (int)($d['build'] ?? 0),
+    isset($d['sensors']['ble_sensors']) && is_array($d['sensors']['ble_sensors']) ? array_values(array_map(fn($e) => $e['mac'], $sidMap)) : null,
+    is_string($d['xerr'] ?? null) ? mb_substr($d['xerr'], 0, 1000) : '', $now);
+$resp = json_encode(['ok' => true, 'saved' => $saved] + $smOps, JSON_UNESCAPED_UNICODE);
 ignore_user_abort(true);
 header('Content-Length: ' . strlen($resp));
 header('Connection: close');

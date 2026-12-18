@@ -12,6 +12,7 @@ require __DIR__ . '/hpx_auth.php';
 require_once __DIR__ . '/hpx_sensor_csv.php';   // read_ble() と CSV の形 (定時記録データ・全データ)
 require_once __DIR__ . '/hpx_cam.php';          // メニューの「カメラ」(cams_in_menu())
 require_once __DIR__ . '/hpx_move.php';         // HPX-Core の引っ越し (2026-11-28)
+require_once __DIR__ . '/hpx_sensor_move.php';  // センサの引っ越し (2026-12-18)
 
 const D_TITLE = 'センサ - ' . BRAND_NAME;
 const D_PERIODS = [1 => '1日', 3 => '3日', 7 => '7日', 30 => '30日', 0 => '全期間'];   // 0 = 全期間
@@ -633,6 +634,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action'])) {
             $err = core_move($UID, $hubId, $to);
             if ($err === '') { $hubId = $to; $done = 'moved'; }
         }
+    } elseif ($act === 'smove') {
+        // センサの引っ越し (hpx_sensor_move.php): チェックしたセンサを、選んだ HPX-Core へ移す
+        $to = strtoupper((string)($_POST['to'] ?? ''));
+        $macs = is_array($_POST['macs'] ?? null) ? array_map('strval', $_POST['macs']) : [];
+        if ($UID === demo_uid()) $err = 'デモ用アカウントでは移せません。';
+        elseif (!isset($hubs[$to]) || $to === $hubId) $err = '移す先の HPX-Core を選んでください。';
+        else $err = smove_create(account_hubs_dir($UID), $hubId, $macs, $to, $now);
+        $done = 'smoved'; $anchor = 'smove';
+    } elseif ($act === 'smove_cancel') {
+        $err = smove_cancel(account_hubs_dir($UID), (string)($_POST['id'] ?? ''), $now);
+        $done = 'smcanceled'; $anchor = 'smove';
     } elseif ($act === 'corerelease') {
         // 引っ越した古い Core をまた使う (印を消すだけ。次に届いたら新しい機器として出る)
         $old = strtoupper((string)($_POST['old'] ?? ''));
@@ -739,6 +751,8 @@ if (isset($_GET['cleared'])) echo '<p class="ok">データをクリアしまし�
 if (isset($_GET['removed'])) echo '<p class="ok">' . h($hub['name'] ?? '') . ' をこのアカウントから外しました。これまでの記録は、紐づけた巣箱・蜂場のグラフにそのまま出ます。</p>';
 if (isset($_GET['unretired'])) echo '<p class="ok">' . h($hub['name'] ?? '') . ' を元に戻しました。</p>';
 if (isset($_GET['moved'])) echo '<p class="ok">' . h($hub['name'] ?? '') . ' へ引っ越しました。古い HPX-Core の記録・紐づけ・風袋引きなどを引き継ぎました。古い HPX-Core から届いたものは、このあと保存しません。</p>';
+if (isset($_GET['smoved'])) echo '<p class="ok">センサを移し始めました。それぞれの HPX-Core が次にサーバーへ送信したときに移ります (下の「センサを別の HPX-Core へ移す」に、いまの様子が出ます)。</p>';
+if (isset($_GET['smcanceled'])) echo '<p class="ok">センサの引っ越しを取り消しました。移す先の HPX-Core に登録していたときは、次の送信で削除します。</p>';
 if (isset($_GET['released'])) echo '<p class="ok">引っ越した HPX-Core の印を消しました。次に届いたら、新しい HPX-Core として出ます。</p>';
 if (!$hub) {
     echo '<p>まだ機器からのデータがありません。</p></body></html>';
@@ -1298,6 +1312,69 @@ if (is_file($dir . '/.retired')) {
         . '<p>ログインのパスワード<br><input type="password" name="pw2" autocomplete="current-password" required></p>'
         . '<button type="submit">アカウントから外す</button></form></div></details>';
 }
+// ---- センサの引っ越し (2026-12-18 TARO): 登録したセンサを、まとめて別の HPX-Core へ移す (hpx_sensor_move.php) ----
+$smAll = smove_list(account_hubs_dir($UID));
+$smMine = array_filter($smAll, fn($m) => is_array($m) && ((string)($m['from'] ?? '') === $hubId || (string)($m['to'] ?? '') === $hubId));
+$smBusy = [];   // 移している途中のセンサ
+foreach ($smAll as $m) if (is_array($m) && smove_active($m) && empty($m['cancel'])) $smBusy[(string)$m['mac']] = 1;
+$smOpen = (bool)array_filter($smMine, fn($m) => smove_active($m)) || ($_POST['action'] ?? '') === 'smove';
+$smKind = ['th' => '温湿度', 'w' => '重量', 'fa' => '電柵'];
+$smNm = fn(string $id): string => isset($hubs[$id]) ? $hubs[$id]['name'] : $id;
+echo '<details id="smove"' . ($smOpen ? ' open' : '') . '><summary><b>センサを別の HPX-Core へ移す</b></summary><div class="card">'
+    . '<p>' . h($hub['name']) . ' に登録しているセンサを、まとめて別の HPX-Core へ移します。HPX-Core の管理画面で登録し直す必要はありません。<br>'
+    . '移す先の HPX-Core が次にサーバーへ送信したときに登録され、そのセンサの記録が届いたら、この HPX-Core から削除されます。'
+    . '風袋引き・差し引く重さ・温度と湿度の補正・巣箱と蜂場の紐づけも引き継ぎ、巣箱・蜂場のグラフはつながったままです。</p>'
+    . '<p class="muted">・移す先の HPX-Core に、センサの電波が届く必要があります (届かないときは、この HPX-Core に残ったままです。「やめる」で取り消せます)。<br>'
+    . '・両方の HPX-Core のファームが v1.61 以上である必要があります。<br>'
+    . '・移すまでの時間は、それぞれの HPX-Core の送信の間隔 (15分〜1時間) くらいです。電池で動く HPX-Core は、次に起きたときです。<br>'
+    . '・センサページのグラフと CSV は、移す前の分はこの HPX-Core に、移した後の分は移す先に出ます。</p>';
+$smList = [];
+foreach ($byKind as $k => $list) foreach ($list as $mac => $sx) if (!isset($smBusy[(string)$mac])) $smList[(string)$mac] = [$k, $sx];
+$smTo = array_filter($hubs, fn($hb, $id) => $id !== $hubId && !is_file($hb['dir'] . '/.retired'), ARRAY_FILTER_USE_BOTH);
+$smOld = fn(array $hb) => (int)($hb['st']['build'] ?? 0) < SMOVE_MIN_BUILD;
+if ($smOld($hub)) {
+    echo '<p class="warn">この HPX-Core のファームは ' . h((string)($st['fw'] ?? '古い版')) . ' です。v1.61 以上にすると移せます (自動更新か、管理画面のファームの更新で)。</p>';
+} elseif (!$smList) {
+    echo '<p class="muted">移せるセンサがありません。</p>';
+} elseif (!$smTo) {
+    echo '<p class="muted">移す先の HPX-Core がありません (このアカウントで送信している HPX-Core が、ほかにありません)。</p>';
+} else {
+    echo '<form method="post" onsubmit="if(!this.querySelector(\'input[name=&quot;macs[]&quot;]:checked\')){alert(\'移すセンサにチェックを入れてください。\');return false;}return window.confirm(\'チェックしたセンサを、選んだ HPX-Core へ移します。よろしいですか?\')">'
+        . '<input type="hidden" name="action" value="smove"><input type="hidden" name="csrf" value="' . h($csrf) . '"><input type="hidden" name="hub" value="' . h($hubId) . '">'
+        . '<table><tr><th><input type="checkbox" title="すべて選ぶ" onclick="var c=this.checked;this.closest(\'table\').querySelectorAll(\'input[name=&quot;macs[]&quot;]\').forEach(function(x){x.checked=c;})"></th><th>センサ</th><th>種類</th><th class="pc">紐づけ先</th></tr>';
+    foreach ($smList as $mac => [$k, $sx]) {
+        $w = $where[$hubId . '/' . $mac] ?? null;
+        echo '<tr><td><input type="checkbox" name="macs[]" value="' . h($mac) . '"' . (in_array($mac, (array)($_POST['macs'] ?? []), true) ? ' checked' : '') . '></td>'
+            . '<td>' . h((string)($sx['name'] ?? '') !== '' ? (string)$sx['name'] : $mac) . '<br><span class="muted" style="font-size:.8em">' . h($mac) . '</span>' . ($w ? '<span class="mo"><br>' . h($w[0]) . '</span>' : '') . '</td>'
+            . '<td>' . h($smKind[$k] ?? $k) . '</td><td class="pc">' . ($w ? h($w[0]) : '<span class="muted">-</span>') . '</td></tr>';
+    }
+    echo '</table><p>移す先の HPX-Core<br><select name="to" required><option value="">選んでください</option>';
+    foreach ($smTo as $id => $hb) {
+        $old = $smOld($hb);
+        echo '<option value="' . h($id) . '"' . ($old ? ' disabled' : '') . '>' . h($hb['name'] . ($old ? ' (ファームが古いので選べません。v1.61 以上に)' : '')) . '</option>';
+    }
+    echo '</select></p><button type="submit">移す</button></form>';
+}
+if ($smMine) {
+    uasort($smMine, fn($a, $b) => (int)($b['t'] ?? 0) <=> (int)($a['t'] ?? 0));
+    echo '<p style="margin-top:12px"><b>移している途中・移したセンサ</b> <span class="muted">(終わったものは 30 日で消えます)</span></p>'
+        . '<table><tr><th>センサ</th><th>元 → 移す先</th><th>始めた日時</th><th>いまの様子</th></tr>';
+    foreach ($smMine as $sid => $m) {
+        $act = smove_active($m) && empty($m['cancel']) && empty($m['switched']);
+        echo '<tr><td>' . h((string)($m['name'] ?? '') !== '' ? (string)$m['name'] : (string)$m['mac']) . '</td>'
+            . '<td>' . h($smNm((string)$m['from'])) . ' → ' . h($smNm((string)$m['to'])) . '</td>'
+            . '<td>' . h(date('Y-m-d H:i', (int)($m['t'] ?? 0))) . '</td>'
+            . '<td>' . h(smove_status($m, $now))
+            . (!empty($m['err']) && smove_active($m) ? '<br><span class="ng">HPX-Core から: ' . h((string)$m['err']) . '</span>' : '')
+            . ($act ? '<form method="post" style="margin:4px 0 0" onsubmit="return window.confirm(\'このセンサの引っ越しをやめますか?\')"><input type="hidden" name="action" value="smove_cancel">'
+                . '<input type="hidden" name="csrf" value="' . h($csrf) . '"><input type="hidden" name="hub" value="' . h($hubId) . '"><input type="hidden" name="id" value="' . h((string)$sid) . '">'
+                . '<button type="submit">やめる</button></form>' : '')
+            . '</td></tr>';
+    }
+    echo '</table>';
+}
+echo '</div></details>';
+
 // ---- HPX-Core の引っ越し (2026-11-28) ----
 $others = array_filter($hubs, fn($hb, $id) => $id !== $hubId && !is_file($hb['dir'] . '/.retired'), ARRAY_FILTER_USE_BOTH);
 echo '<details id="move"><summary><b>HPX-Coreの入れ替え（引っ越し)</b></summary><div class="card danger">'
