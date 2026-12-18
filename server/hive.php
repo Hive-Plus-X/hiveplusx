@@ -57,10 +57,16 @@ if (is_post()) {
                 if (is_array($a) && isset($a['ths'])) $s['apiaries'][$aid]['ths'] = array_values(array_diff((array)$a['ths'], $sel));
             }
             $old = $s['hives'][$newId] ?? ['created' => time()];
+            // 並び順は巣箱ボタンの「⇅ 並び替え」で決める。新しい巣箱と、別の蜂場へ移した巣箱は、その蜂場の最後に
+            $order = (int)($old['order'] ?? 0);
+            if (!isset($s['hives'][$newId]) || (string)($old['apiary'] ?? '') !== $to) {
+                $os = array_map(fn($x) => (int)($x['order'] ?? 0), array_filter($s['hives'], fn($x, $k) => is_array($x) && (string)($x['apiary'] ?? '') === $to && (string)$k !== $newId, ARRAY_FILTER_USE_BOTH));
+                $order = $os ? max($os) + 1 : 0;
+            }
             $s['hives'][$newId] = array_merge($old, [
                 'apiary' => $to, 'name' => $name, 'state' => $state, 'started' => date_in('started'),
                 'queen' => str_in('queen', 200), 'box' => str_in('box', 200), 'note' => str_in('note'),
-                'order' => (int)($_POST['order'] ?? 0), 'sensors' => $sel, 'updated' => time(),
+                'order' => $order, 'sensors' => $sel, 'updated' => time(),
             ]);
             return $s;
         });
@@ -108,6 +114,19 @@ if (is_post()) {
         });
         redirect($selfUrl());
     }
+    // 巣箱ボタンの「並び替え」: この蜂場の巣箱の id を左上から順に。巣箱の order を 0, 1, 2… に付け直す (チームの人にも同じ順で見える)
+    if ($act === 'hive_order') {
+        if (!apiary_can_edit($site, $aid)) redirect($selfUrl(), '巣箱の並び順を変えられるのは、蜂場の持ち主とチーム管理者だけです。');
+        $ids = array_values(array_unique(array_filter(explode(',', (string)($_POST['ids'] ?? '')), fn($x) => isset($hives[$x]))));
+        if (!$ids) redirect($selfUrl());
+        $ids = array_merge($ids, array_values(array_diff(array_map('strval', array_keys($hives)), $ids)));   // 送られてこなかった巣箱は後ろに
+        site_use(apiary_owner($site, $aid));
+        site_update('site', function (array $s) use ($ids) {
+            foreach ($ids as $i => $hid) if (isset($s['hives'][$hid]) && is_array($s['hives'][$hid])) $s['hives'][$hid]['order'] = $i;
+            return $s;
+        });
+        redirect($selfUrl(), '巣箱の並び順を保存しました。');
+    }
     if ($act === 'hive_delete') {
         $id = (string)($_POST['id'] ?? '');
         if (!isset($site['hives'][$id])) redirect($selfUrl());
@@ -144,7 +163,6 @@ function hive_form(array $hv, string $id, string $aid, array $site, array $senso
         . '<div class="grid2"><p><label>女王 (生まれ年・マーク・由来など)</label><input type="text" name="queen" value="' . h((string)($hv['queen'] ?? '')) . '"></p>'
         . '<p><label>巣箱 (種類・段数・巣枠の数など)</label><input type="text" name="box" value="' . h((string)($hv['box'] ?? '')) . '"></p></div>'
         . '<p><label>備考</label><textarea name="note">' . h((string)($hv['note'] ?? '')) . '</textarea></p>'
-        . '<p><label>並び順 (小さいほど上)</label><input type="number" name="order" value="' . (int)($hv['order'] ?? 0) . '"></p>'
         . '<p><label>この巣箱のセンサ (温湿度・重量。この蜂場の HPX-Core に登録されたセンサだけ出ます)</label>';
     $list = array_filter($sensors, fn($s) => $s['kind'] === 'th' || $s['kind'] === 'w');
     // 選んだ蜂場の HPX-Core のセンサだけを出す (core_filter_js)。JavaScript が動かないときは全部出る (保存のときにサーバーで確かめる)
@@ -215,7 +233,11 @@ echo '<style>.qrrow{display:flex;align-items:flex-start;gap:8px}.qrrow .per{flex
     // 「要注意」ボタンと、要注意の巣箱のボタン (枠と巣箱名を赤。選んでいるときは赤の地に白い字)
     . '.wtf{margin:0}button.wtb,button.wtb:hover{display:flex;align-items:center;gap:3px;padding:2px 8px;min-height:28px;border:1px solid #bbc;border-radius:4px;background:#fff;color:#234;font-size:.85em}'
     . '.wtb span{font-size:1.1em;line-height:1;color:#9aa3ad}button.wtb.on{background:#D32F2F;border-color:#D32F2F;color:#fff;font-weight:bold}.wtb.on span{color:#fff}.wtb:hover{background:#f1f4f2}button.wtb.on:hover{background:#b71c1c}'
-    . '.hbtns a.watch{border-color:#D32F2F;color:#D32F2F}.hbtns a.watch.on{background:#D32F2F;border-color:#D32F2F;color:#fff}</style>';
+    . '.hbtns a.watch{border-color:#D32F2F;color:#D32F2F}.hbtns a.watch.on{background:#D32F2F;border-color:#D32F2F;color:#fff}'
+    // 巣箱の並び替え: 並び替え中はボタンを点線の枠にして、＋を隠す。つかんでいるボタンは薄い黄色
+    . '.hord{margin:-2px 0 8px}.hord .hin,.hsorting .hord .hon{display:none}.hsorting .hord .hin{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fdf0c8;border:1px solid #e0c060;border-radius:6px;padding:4px 8px}'
+    . '.hord .hon{font-size:.8em;padding:2px 10px}.hbtns a[data-id]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'
+    . '.hsorting .hbtns a[data-id]{border-style:dashed;cursor:grab;touch-action:none}.hsorting .hbtns a.add{display:none}.hsorting .hbtns a.hdrag{background:#fdf0c8;color:#000;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:grabbing}</style>';
 echo flash_html();
 
 if (!$site['apiaries']) {
@@ -237,12 +259,59 @@ $ap = $site['apiaries'][$aid];
 echo '<div class="hbtns">';
 foreach ($hives as $x => $hv) {
     $cl = trim(($x === $hsel ? 'on' : '') . (!empty($hv['watch']) ? ' watch' : ''));
-    echo '<a href="' . h($selfUrl(['h' => $x])) . '"' . ($cl !== '' ? ' class="' . $cl . '"' : '') . (!empty($hv['watch']) ? ' title="要注意"' : '') . '>' . h((string)$hv['name']) . '</a>';
+    echo '<a data-id="' . h((string)$x) . '" href="' . h($selfUrl(['h' => $x])) . '"' . ($cl !== '' ? ' class="' . $cl . '"' : '') . (!empty($hv['watch']) ? ' title="要注意"' : '') . '>' . h((string)$hv['name']) . '</a>';
 }
 $canEdit = apiary_can_edit($site, $aid);
 if (!$canEdit && $hsel === 'new') $hsel = '';
 if ($canEdit) echo '<a class="add' . ($hsel === 'new' ? ' on' : '') . '" href="' . h($selfUrl(['h' => 'new'])) . '" title="巣箱を追加">＋</a>';
 echo '</div>';
+// 巣箱の並び替え (2026-12-18 TARO要望): 「⇅ 並び替え」か巣箱ボタンの長押しで始め、ボタンをつかんで動かし、保存で送る
+$hSortable = $canEdit && count($hives) >= 2 && !(is_demo($ME) && !empty($HPX_DEMO_READONLY));
+if ($hSortable) {
+    echo '<form method="post" id="hord" class="hord">' . csrf_field() . '<input type="hidden" name="act" value="hive_order">'
+        . '<input type="hidden" name="a" value="' . h($aid) . '"><input type="hidden" name="ids" value="">'
+        . '<button type="button" class="hon" onclick="hSort(1)">⇅ 並び替え</button>'
+        . '<span class="hin"><span><b>並び替え中</b>: 巣箱のボタンをつかんで、置きたい場所へ動かしてください</span><button type="submit">保存</button> <button type="button" onclick="hSort(0)">やめる</button></span></form>';
+    echo <<<'JS'
+<script>(function(){
+var B=document.querySelector('.hbtns'),F=document.getElementById('hord'),on=false,drag=null,lp=null,eat=false;
+var btns=function(){return Array.prototype.slice.call(B.querySelectorAll('a[data-id]'));};
+window.hSort=function(v){
+  if(!v&&on){location.reload();return;}
+  on=!!v;document.body.classList.toggle('hsorting',on);
+  if(on&&navigator.vibrate)navigator.vibrate(30);
+};
+F.addEventListener('submit',function(){F.ids.value=btns().map(function(a){return a.dataset.id;}).join(',');});
+// 長押しで並び替えを始める (そのままつかんで動かせる)
+B.addEventListener('pointerdown',function(e){
+  var a=e.target.closest('a[data-id]');
+  if(on||e.button>0||!a)return;
+  var x=e.clientX,y=e.clientY;clearTimeout(lp);
+  lp=setTimeout(function(){lp=null;eat=true;hSort(1);},600);
+  var stop=function(ev){if(ev.type!=='pointermove'||Math.abs(ev.clientX-x)+Math.abs(ev.clientY-y)>10){clearTimeout(lp);lp=null;
+    ['pointermove','pointerup','pointercancel'].forEach(function(t){B.removeEventListener(t,stop);});}};
+  ['pointermove','pointerup','pointercancel'].forEach(function(t){B.addEventListener(t,stop);});
+});
+B.addEventListener('click',function(e){if(eat||on){e.preventDefault();eat=false;}},true);
+B.addEventListener('contextmenu',function(e){if(on||lp||eat)e.preventDefault();});
+B.addEventListener('dragstart',function(e){e.preventDefault();});
+// つかんで動かす: 指 (マウス) の下のボタンの左半分なら前へ、右半分なら後ろへ入れる
+B.addEventListener('pointerdown',function(e){
+  var a=e.target.closest('a[data-id]');if(!on||!a)return;
+  e.preventDefault();drag=a;drag.classList.add('hdrag');a.setPointerCapture(e.pointerId);
+});
+B.addEventListener('pointermove',function(e){
+  if(!drag)return;
+  var t=btns().filter(function(a){if(a===drag)return false;var r=a.getBoundingClientRect();
+    return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;})[0];
+  if(t){var r=t.getBoundingClientRect();B.insertBefore(drag,e.clientX<r.left+r.width/2?t:t.nextSibling);}
+  if(e.clientY<70)window.scrollBy(0,-12);else if(e.clientY>window.innerHeight-50)window.scrollBy(0,12);
+});
+var end=function(){if(drag){drag.classList.remove('hdrag');drag=null;}};
+B.addEventListener('pointerup',end);B.addEventListener('pointercancel',end);
+})();</script>
+JS;
+}
 if (!$hives && !$canEdit) echo '<p class="muted">この蜂場には巣箱が登録されていません。</p>';
 
 // グラフの色 (hpx_site.php の S_C_*): 重量は黒、温度は赤、湿度は青。蜂場の気温はピンク、蜂場の湿度は水色。
