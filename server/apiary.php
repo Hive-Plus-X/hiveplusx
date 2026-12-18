@@ -671,10 +671,10 @@ foreach ($tiles as $aid => $a) {
     // 上が重量(黒)、下が温度(赤)。巣箱ページと同じ色。蜂場の温湿度センサがあれば、温度のグラフに蜂場の気温(ピンク)も出す
     $tSer = [['平均温度', S_C_T, $avg['t']]];
     foreach (apiary_th($a, (string)$aid, $sensors, $sensorsAll, $since) as $x) $tSer[] = ['蜂場の気温 ' . $x['name'], S_C_AT, hourly_avg($x['t'], $now)];
-    echo '<div class="mini"><p class="muted">巣箱重量 (kg) ／' . $avg['n']['w'] . '群平均</p>' . chart_svg([['平均重量', S_C_W, $avg['w']]], $since, $now, 'kg', 0.5, 400, 96, 11, true)
+    echo '<div class="mini"><p class="muted">巣箱重量 (kg) ／' . $avg['n']['w'] . '群平均</p>' . chart_svg([['平均重量', S_C_W, $avg['w']]], $since, $now, 'kg', 0.5, 400, 96, 11, true, true, 2)
         . '<p class="muted"><span style="color:' . S_C_T . '">中心温度</span> (℃) ／' . $avg['n']['t'] . '群平均'
             . (count($tSer) > 1 ? '・<span style="color:' . S_C_AT . '">蜂場の気温</span>' : '') . '</p>'
-        . chart_svg($tSer, $since, $now, '℃', 2, 400, 96, 11, true, false)
+        . chart_svg($tSer, $since, $now, '℃', 2, 400, 96, 11, true, false, 1)
         . '<p class="muted">直近3日・1時間ごとの平均。巣箱ごとのグラフは<a href="hive.php?' . h(http_build_query(['a' => $aid])) . '">巣箱ページ</a></p></div>';
 
     echo '<div class="bottom"><h3 style="margin-top:.8em">タスク</h3>' . todo_brief($site, $aid, '', true, apiary_url($aid));
@@ -829,4 +829,5 @@ window.mapPickSync=function(inp){var st=inp._mp;if(!st||!st.put)return;var ll=pa
 })();
 </script>
 JS;
+echo chart_tip_js();   // 平均のグラフにマウス・タッチで日時と値を出す (2026-12-18 TARO要望)
 echo '</body></html>';
