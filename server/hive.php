@@ -76,6 +76,7 @@ if (is_post()) {
             return is_numeric($v) && (float)$v >= $lo && (float)$v <= $hi ? round((float)$v, 2) : null;
         };
         $al = ['t_hi' => $num('t_hi', -30, 80), 't_lo' => $num('t_lo', -30, 80), 'base' => date_in('base'),
+            'base_h' => min(23, max(0, (int)($_POST['base_h'] ?? 0))),
             'w_up' => $num('w_up', 0.1, 200), 'w_dn' => $num('w_dn', 0.1, 200)];
         if ($al['t_hi'] !== null && $al['t_lo'] !== null && $al['t_lo'] >= $al['t_hi']) redirect($selfUrl([], 'alert'), '下限温度は上限温度より低くしてください。');
         // 「同じ蜂場の他の巣箱も同じ設定にする」にチェックがあれば、同じ蜂場の巣箱すべてに同じ設定を入れる
@@ -387,10 +388,10 @@ foreach (array_intersect_key($hives, [$hsel => 1]) as $hid => $hv) {
         $parts = [];
         $wbList = hive_weight_base((string)$hv['_o'], $hv);
         foreach ($wbList as [, , , , $diff]) {
-            $parts[] = ($diff === null ? '<span class="muted">基準日の記録なし</span>'
+            $parts[] = ($diff === null ? '<span class="muted">基準の同時刻の記録なし</span>'
                 : '<b>' . h(($diff >= 0 ? '+' : '') . number_format($diff, 2)) . ' kg</b>');
         }
-        $wb = '<span class="gx">基準日: ' . h(date('n月j日', strtotime($conf['base']))) . '　基準日からの増減: ' . ($parts ? implode('　', $parts) : '<span class="muted">-</span>') . '</span>';
+        $wb = '<span class="gx">基準: ' . h(date('n月j日', strtotime($conf['base'])) . ' ' . $conf['base_h'] . '時〜') . '　基準からの増減: ' . ($parts ? implode('　', $parts) : '<span class="muted">-</span>') . '</span>';
     }
     $tl = [];
     if ($conf['t_hi'] !== null) $tl[] = '上限 ' . h((string)$conf['t_hi']) . '℃';
@@ -431,6 +432,8 @@ foreach (array_intersect_key($hives, [$hsel => 1]) as $hid => $hv) {
     echo '<details class="alertset" id="alert"><summary>アラート設定: ' . ($sum ? implode('　', $sum) : '<span class="muted">設定なし</span>') . '</summary>';
     if ($canEdit) {
         $v = fn($k) => h($conf[$k] === null ? '' : (string)$conf[$k]);
+        $hOpts = '';
+        for ($i = 0; $i < 24; $i++) $hOpts .= '<option value="' . $i . '"' . ($i === $conf['base_h'] ? ' selected' : '') . '>' . $i . '時</option>';
         // 同じ蜂場に他の巣箱があるときだけ「同じ蜂場の他の巣箱も同じ設定にする」を出す
         $others = 0;
         foreach ($site['hives'] as $k => $x) if ((string)$k !== (string)$hid && (string)($x['apiary'] ?? '') === (string)$hv['apiary']) $others++;
@@ -441,8 +444,8 @@ foreach (array_intersect_key($hives, [$hsel => 1]) as $hid => $hv) {
             . '<div class="alg"><b>重量</b>'
             . '<label>上限<i>+</i><input type="number" name="w_up" step="0.1" min="0.1" value="' . $v('w_up') . '"> kg</label>'
             . '<label>下限<i>-</i><input type="number" name="w_dn" step="0.1" min="0.1" value="' . $v('w_dn') . '"> kg</label>'
-            . '<label class="base">基準日 (採蜜した日など) <input type="date" name="base" value="' . h($conf['base']) . '"></label>'
-            . '<div class="muted alnote">重量は、基準日の同時刻の重量からの増減で見ます。</div>'
+            . '<label class="base">基準日時 (採蜜した日など) <input type="date" name="base" value="' . h($conf['base']) . '"> <select name="base_h">' . $hOpts . '</select></label>'
+            . '<div class="muted alnote">重量は、基準日時から24時間の中の同じ時刻の重量からの増減で見ます。例: 12月10日 14時なら、15時の重量は12月10日 15時と、9時の重量は12月11日 9時とくらべます。</div>'
             . '<b>温度</b>'
             . '<label>上限<i></i><input type="number" name="t_hi" step="0.1" value="' . $v('t_hi') . '"> ℃</label>'
             . '<label>下限<i></i><input type="number" name="t_lo" step="0.1" value="' . $v('t_lo') . '"> ℃</label><span></span></div>'

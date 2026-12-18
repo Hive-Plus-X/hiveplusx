@@ -1,7 +1,8 @@
 <?php
 // 巣箱の警報: 巣箱ごとに決めた温度の上限・下限と、基準日からの重量の増減を見て、超えたらメールで知らせる。
-//   設定は巣箱(site.json の hives の alert)に持つ: t_hi・t_lo(℃)、base(基準日 Y-m-d)、w_up・w_dn(kg)。空の項目は見ない。
-//   重量は「基準日の同時刻」の値と今の値の差。例: 今が 14:20 の記録なら、基準日の 14:20 にいちばん近い記録(前後1時間半まで)と比べる。
+//   設定は巣箱(site.json の hives の alert)に持つ: t_hi・t_lo(℃)、base(基準日 Y-m-d)、base_h(基準の時 0〜23、無ければ 0)、w_up・w_dn(kg)。空の項目は見ない。
+//   重量は「基準日時から24時間」の中の同時刻の値と今の値の差 (2026-12-18 TARO)。
+//   例: 基準が 12/10 14時なら、今が 15:20 の記録は 12/10 15:20、今が 9:20 の記録は 12/11 9:20 にいちばん近い記録(前後1時間半まで)と比べる。
 //   hpx_cron.php(15分ごとなど)が check_hive_alerts() を呼ぶ。巣箱ページは hive_weight_base() で増減を表示する。
 //   ログインしていなくても動くように、データはアカウントのフォルダから直接読む(hpx_auth.php だけを使う)。
 declare(strict_types=1);
@@ -18,8 +19,23 @@ function hive_alert_conf(array $hv): array
     $a = is_array($hv['alert'] ?? null) ? $hv['alert'] : [];
     $num = fn($k) => isset($a[$k]) && is_numeric($a[$k]) ? (float)$a[$k] : null;
     $base = (string)($a['base'] ?? '');
+    $bh = isset($a['base_h']) && is_numeric($a['base_h']) ? (int)$a['base_h'] : 0;
     return ['t_hi' => $num('t_hi'), 't_lo' => $num('t_lo'), 'base' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $base) ? $base : '',
-        'w_up' => $num('w_up'), 'w_dn' => $num('w_dn')];
+        'base_h' => $bh >= 0 && $bh <= 23 ? $bh : 0, 'w_up' => $num('w_up'), 'w_dn' => $num('w_dn')];
+}
+
+// 今の記録の時刻 $ep に当たる、基準 (基準日の base_h 時から24時間) の中の同時刻。
+//   時刻が base_h 時より前なら基準日の翌日、base_h 時から後なら基準日の同時刻
+function hive_base_at(array $conf, int $ep): int
+{
+    $d = (int)date('G', $ep) >= $conf['base_h'] ? $conf['base'] : date('Y-m-d', strtotime($conf['base'] . ' +1 day'));
+    return (int)strtotime($d . ' ' . date('H:i:s', $ep));
+}
+
+// 基準の表し方。例: "12月10日 14時から24時間" ($fmt は日付の書き方)
+function hive_base_label(array $conf, string $fmt = 'n月j日'): string
+{
+    return date($fmt, strtotime($conf['base'])) . ' ' . $conf['base_h'] . '時から24時間';
 }
 
 // 巣箱の重さ: 重量センサが1台なら巣箱の片側に置く使い方 (巣箱の半分の重さがかかる) なので、センサの値の2倍。
@@ -153,7 +169,7 @@ function ha_scan(string $hubDir, array $at = []): array
     return $out;
 }
 
-// 巣箱の重さ (hive_kg) の、基準日からの増減。[[key, 出し方の説明, kg(今), base_kg, diff, epoch(今の記録), base_epoch]] (1つだけ)
+// 巣箱の重さ (hive_kg) の、基準 (基準日時から24時間) の同時刻からの増減。[[key, 出し方の説明, kg(今), base_kg, diff, epoch(今の記録), base_epoch]] (1つだけ)
 //   基準日の記録が無いときは base_kg・diff が null。基準日が無い、または今の重さを出せない (較正していないセンサがあるなど) ときは空
 function hive_weight_base(string $owner, array $hv): array
 {
@@ -175,7 +191,7 @@ function hive_weight_base(string $owner, array $hv): array
         $at = [];
         foreach ($macs as $m) {
             if (!isset($now['latest'][$m])) continue;
-            $at[$m] = [$m, (int)strtotime($conf['base'] . ' ' . date('H:i:s', $now['latest'][$m][0]))];
+            $at[$m] = [$m, hive_base_at($conf, (int)$now['latest'][$m][0])];
         }
         $base = $at ? ha_scan($dir, $at)['at'] : [];
         foreach ($macs as $m) {
@@ -213,7 +229,8 @@ function check_hive_alerts(int $now): void
             if (!is_array($hv)) continue;
             $conf = hive_alert_conf($hv);
             if ($conf['t_hi'] === null && $conf['t_lo'] === null && ($conf['base'] === '' || ($conf['w_up'] === null && $conf['w_dn'] === null))) continue;
-            $sig = md5(json_encode($conf));
+            // base_h が 0 (前からの設定と同じ見方) のときは、前の状態をそのまま使えるように sig に入れない
+            $sig = md5(json_encode($conf['base_h'] === 0 ? array_diff_key($conf, ['base_h' => 0]) : $conf));
             $old = ($state[$hid]['sig'] ?? '') === $sig ? (array)($state[$hid]['on'] ?? []) : [];
             $on = [];
             $where = (string)($site['apiaries'][$hv['apiary'] ?? '']['name'] ?? '') . ' / ' . (string)($hv['name'] ?? '');
@@ -262,7 +279,7 @@ function check_hive_alerts(int $now): void
                     }
                 }
             }
-            // 重量(基準日の同時刻からの増減)。戻ったときのメールは出さず、内側に戻ったら次に超えたときにまた知らせる
+            // 重量(基準日時から24時間の中の同時刻からの増減)。戻ったときのメールは出さず、内側に戻ったら次に超えたときにまた知らせる
             if ($conf['base'] !== '' && ($conf['w_up'] !== null || $conf['w_dn'] !== null)) {
                 foreach (hive_weight_base($uid, $hv) as [$key, $nm, $kg, $bkg, $diff, $ep, $bep]) {
                     if ($diff === null || $now - $ep > HA_STALE_S) {
@@ -277,10 +294,10 @@ function check_hive_alerts(int $now): void
                         $d = ($diff >= 0 ? '+' : '') . number_format($diff, 2) . 'kg';
                         if (!$was && $over) {
                             $on[$id] = true;
-                            hpx_alert_queue("【HPX】$where の重量が基準日から{$verb} ($d)",
-                                "巣箱の重量が、基準日 (" . date('n/j', strtotime($conf['base'])) . ") から設定した値 ("
+                            hpx_alert_queue("【HPX】$where の重量が基準から{$verb} ($d)",
+                                "巣箱の重量が、基準 (" . hive_base_label($conf, 'n/j') . ") の同時刻から設定した値 ("
                                 . ($t === 'w_up' ? '+' : '-') . $conf[$t] . "kg) を超えて{$verb}。\n\n"
-                                . "巣箱: $where\n重量: $nm\n基準日の同時刻: " . number_format((float)$bkg, 2) . "kg (" . date('Y-m-d H:i', $bep) . ")\n"
+                                . "巣箱: $where\n重量: $nm\n基準の同時刻: " . number_format((float)$bkg, 2) . "kg (" . date('Y-m-d H:i', $bep) . ")\n"
                                 . "今: " . number_format($kg, 2) . "kg (" . date('Y-m-d H:i', $ep) . ")\n増減: $d\n\n$url\n");
                         } elseif ($was && !$back) {
                             $on[$id] = true;

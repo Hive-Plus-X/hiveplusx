@@ -69,11 +69,11 @@ foreach ($site['hives'] as $hid => $x) {
     $al = hive_alert_conf($x);
     $rows[] = [$aname((string)($x['apiary'] ?? '')), $x['name'] ?? '', $x['state'] ?? '', $x['started'] ?? '', $x['queen'] ?? '', $x['box'] ?? '', $x['note'] ?? '',
         array_map($sname, (array)($x['sensors'] ?? [])),
-        $al['w_up'] ?? '', $al['w_dn'] ?? '', $al['base'] ?? '', $al['t_hi'] ?? '', $al['t_lo'] ?? '',
+        $al['w_up'] ?? '', $al['w_dn'] ?? '', $al['base'] ?? '', $al['base'] !== '' ? $al['base_h'] : '', $al['t_hi'] ?? '', $al['t_lo'] ?? '',
         $dt($x['created'] ?? 0), $dt($x['updated'] ?? 0), (string)$hid];
 }
 csv_add('巣箱.csv', ['蜂場', '巣箱', '状態', '群を入れた日', '女王', '巣箱 (種類・段数など)', '備考', 'センサ',
-    '警報 重量 上限 (+kg)', '警報 重量 下限 (-kg)', '警報 重量 基準日', '警報 温度 上限 (℃)', '警報 温度 下限 (℃)', '作成', '更新', '巣箱ID'], $rows);
+    '警報 重量 上限 (+kg)', '警報 重量 下限 (-kg)', '警報 重量 基準日', '警報 重量 基準の時 (時)', '警報 温度 上限 (℃)', '警報 温度 下限 (℃)', '作成', '更新', '巣箱ID'], $rows);
 
 // ---- メモ ----
 $rows = [];
