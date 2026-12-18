@@ -69,10 +69,12 @@ function weather_html(?array $days, string $link = ''): string
     $o = $link !== '' ? '<a class="wx" href="' . h($link) . '" target="_blank" rel="noopener" title="詳しい天気予報を見る">' : '<div class="wx">';
     foreach ($days as $i => [$day, $code, $mx, $mn, $pp]) {
         [$ic, $txt] = weather_icon($code);
-        $o .= '<div title="' . h($txt) . '"><span class="d">' . h(['今日', '明日', '明後日'][$i] ?? date('n/j', strtotime($day))) . '</span>'
+        // 5日分を縦に積む (日にち・マーク・最高/最低・降水確率)。3日目からは「20(日)」のように日と曜日
+        $ts = strtotime($day);
+        $o .= '<div title="' . h(date('n/j', $ts) . ' ' . $txt) . '"><span class="d">' . h(['今日', '明日'][$i] ?? date('j', $ts) . '(' . ['日', '月', '火', '水', '木', '金', '土'][(int)date('w', $ts)] . ')') . '</span>'
             . '<span class="i">' . $ic . '</span><span class="t">'
             . ($mx !== null ? '<b class="mx">' . (int)round((float)$mx) . '°</b>' : '') . ($mn !== null ? '<b class="mn">' . (int)round((float)$mn) . '°</b>' : '')
-            . ($pp !== null ? '<br>☂' . (int)$pp . '%' : '') . '</span></div>';
+            . '</span>' . ($pp !== null ? '<span class="p">☂' . (int)$pp . '%</span>' : '') . '</div>';
     }
     return $o . ($link !== '' ? '</a>' : '</div>');
 }
@@ -643,7 +645,7 @@ foreach ($tiles as $aid => $a) {
     if (($a['photo'] ?? '') === '') $pm = '<div class="none">写真なし</div>' . $pm;
     if ($mq === '') $pm .= '<div class="none">地図なし</div>';
     echo '<div class="pm">' . $pm . '</div>';
-    // 天気予報(今日・明日・明後日)。緯度,経度が無ければ、同じ高さで案内だけ出す
+    // 天気予報(今日から5日分)。緯度,経度が無ければ、同じ高さで案内だけ出す
     $ll = apiary_latlng($a);
     echo $ll ? weather_html(weather_get($aid, $ll[0], $ll[1], site_dir_of($a['_o'])), wx_link_url($a, $ll[0], $ll[1]))
         : '<div class="wx"><div class="none" style="grid-column:1/-1">地図の場所に緯度,経度を入れると天気予報が出ます</div></div>';
