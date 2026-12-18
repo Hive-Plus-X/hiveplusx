@@ -32,7 +32,7 @@ echo '<div class="card lk" id="kaho"><h3>最寄りの家畜保健衛生所 <span
     . '<button type="button" class="lkb" id="kahoGo">現在地から探す</button>'
     . '<p class="muted" id="kahoMsg" style="margin:.4em 0"></p><div id="kahoList"></div>'
     . '<div id="kahoMap" style="display:none;height:340px;margin:.6em 0;border:1px solid #ccd;border-radius:6px;position:relative;z-index:0"></div>'
-    . '<p class="muted" style="font-size:.8em">家畜保健衛生所には担当の地域 (管轄) があります。同じ県でも担当でないことがあるので、電話で確かめてください。'
+    . '<p class="muted" style="font-size:.8em">県内を優先的に表示します。'
     . '出典: 農林水産省「<a href="https://www.maff.go.jp/j/syouan/douei/katiku_yobo/k_kaho/" target="_blank" rel="noopener">全国家畜保健衛生所所在地一覧</a>」(2026年4月1日現在)。地図の位置は住所から求めた目安です。</p></div>';
 echo '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="js/kaho_list.js"></script>';
 ?>
