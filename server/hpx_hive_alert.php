@@ -14,7 +14,8 @@ const HA_STALE_S = 7200;      // これより古い記録しかなければ警�
 const HA_T_HYST = 0.5;        // 温度が戻ったとみなす幅(上限 - 0.5℃ を下回ったら戻った、など)
 const HA_W_HYST = 0.2;        // 重量の警報を解く幅(kg)
 const HA_MUTE_S = 86400;      // 「超えました」を送ったら、同じ巣箱の同じセンサ (温度は温湿度計ごと、重量は巣箱ごと) はこの秒数送らない (2026-12-20 TARO)
-//   止めている間に超えたときは送らずに覚えておき (状態 on の値 2)、止める時間が終わってもまだ超えていればそのとき送る。
+//   止めている間に超えたときは送らずに覚えておき (状態 on の値 2)、止める時間が終わってもまだ超えていれば送らない (2026-12-20 TARO)。
+//   内側に戻ってから、24時間たったあとにまた超えたら送る。
 //   「温度が戻りました」は、送った「超えました」(on の値 true) のあとに1回だけ送る。止めている間に超えて戻ったときは送らない
 
 // 巣箱の警報の設定。数として正しいものだけを残す
@@ -271,9 +272,9 @@ function check_hive_alerts(int $now): void
                             $mk = 't|' . $key;
                             $was = !empty($old[$id]);
                             $silent = $was && $old[$id] !== true;   // 止めている間に超えて、まだ送っていない
-                            if ((!$was || ($silent && !$back($v, $conf[$t]))) && ($was || $over($v, $conf[$t])) && (int)($mute[$mk] ?? 0) > $now) {
-                                $on[$id] = 2;   // 止めている間なので送らない
-                            } elseif ((!$was && $over($v, $conf[$t])) || ($silent && !$back($v, $conf[$t]))) {
+                            if (!$was && $over($v, $conf[$t]) && (int)($mute[$mk] ?? 0) > $now) {
+                                $on[$id] = 2;   // 止めている間なので送らない (内側に戻るまで、24時間たっても送らない)
+                            } elseif (!$was && $over($v, $conf[$t])) {
                                 $on[$id] = true;
                                 $mute[$mk] = $now + HA_MUTE_S;
                                 hpx_alert_queue("【HPX】$where の温度が{$lb}を" . ($t === 't_hi' ? '超えました' : '下回りました') . " ($tx)",
@@ -304,11 +305,10 @@ function check_hive_alerts(int $now): void
                         $id = $t . '|' . $key;
                         $mk = 'w|' . $key;
                         $was = !empty($old[$id]);
-                        $silent = $was && $old[$id] !== true;   // 止めている間に超えて、まだ送っていない
                         $d = ($diff >= 0 ? '+' : '') . number_format($diff, 2) . 'kg';
-                        if (((!$was && $over) || ($silent && !$back)) && (int)($mute[$mk] ?? 0) > $now) {
-                            $on[$id] = 2;   // 止めている間なので送らない
-                        } elseif ((!$was && $over) || ($silent && !$back)) {
+                        if (!$was && $over && (int)($mute[$mk] ?? 0) > $now) {
+                            $on[$id] = 2;   // 止めている間なので送らない (内側に戻るまで、24時間たっても送らない)
+                        } elseif (!$was && $over) {
                             $on[$id] = true;
                             $mute[$mk] = $now + HA_MUTE_S;
                             hpx_alert_queue("【HPX】$where の重量が基準から{$verb} ($d)",
