@@ -640,6 +640,12 @@ function core_filter_js(): string
       g.querySelectorAll('.cf').forEach(function(r){ if (r.style.display !== 'none') n++; });
       none.style.display = n ? 'none' : '';
     });
+    // グループ (data-cfh) の見出しは、中に出ているセンサが1つも無いときは隠す
+    f.querySelectorAll('[data-cfh]').forEach(function(g){
+      var n = 0;
+      g.querySelectorAll('.cf').forEach(function(r){ if (r.style.display !== 'none') n++; });
+      g.style.display = n ? '' : 'none';
+    });
   }
   function init(){
     document.querySelectorAll('form[data-cf]').forEach(function(f){
