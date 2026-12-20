@@ -1061,6 +1061,34 @@ function ble_data(string $hubId, int $since): array
     return $cache[$key] = $out;
 }
 
+// 重量センサの生の値を $a〜$b の間だけ読む。[mac => [[epoch, raw], ...]] (巣箱ページの重量アラートの線で、基準日の記録を読むのに使う)
+//   記録はほぼ時刻順に並ぶので、$b を3日過ぎた行まで読んだらやめる
+function ble_w_range(string $hubId, int $a, int $b): array
+{
+    static $cache = [];
+    $key = $hubId . '@' . $a . '-' . $b;
+    if (isset($cache[$key])) return $cache[$key];
+    $out = [];
+    $hub = hpx_hubs()[$hubId] ?? null;
+    $fh = $hub ? @fopen($hub['dir'] . '/ble.csv', 'rb') : false;
+    if (!$fh) return $cache[$key] = $out;
+    $hd = fgetcsv($fh);
+    $col = is_array($hd) ? array_flip($hd) : [];
+    if (!isset($col['epoch'], $col['mac'], $col['kind'], $col['raw'])) { fclose($fh); return $cache[$key] = $out; }
+    ble_seek($fh, $col['epoch'], $a);
+    while (($r = fgetcsv($fh)) !== false) {
+        if (count($r) < count($hd)) continue;
+        $ep = (int)$r[$col['epoch']];
+        if ($ep > $b + 3 * 86400) break;
+        if ($ep < $a || $ep > $b || ($r[$col['kind']] ?? '') !== 'w' || !is_numeric($r[$col['raw']] ?? '')) continue;
+        $out[(string)$r[$col['mac']]][] = [$ep, (int)$r[$col['raw']]];
+    }
+    fclose($fh);
+    foreach ($out as &$rows) usort($rows, fn($x, $y) => $x[0] <=> $y[0]);
+    unset($rows);
+    return $cache[$key] = $out;
+}
+
 function cal_load(string $hubId): array
 {
     static $cache = [];
@@ -1190,8 +1218,10 @@ function chart_svg(array $series, int $from, int $to, string $unit, float $minSp
 //   目盛りの数字は $tfs の大きさ。縦軸の単位は出さない(グラフの上の見出しに書く)。左右の目盛りは $lColor / $rColor で色分けする
 //   $tip に ['l' => [項目名, 単位, 小数桁], 'r' => [...]] を渡すと、マウスやタッチで日時と値を出すためのデータを埋め込む(chart_tip_js と組で使う)
 //   系列の5つめに true を入れると、記録した点に丸を付ける。$tip['day'] = true なら、日時の代わりに日付だけを出す
+//   $refs: 左の縦軸に細い線で出す目安の線 (アラート設定の値など)。[[[[epoch, 値], ...], 色, 右端に出す文字], ...]
+//     縦軸の範囲に入れるので、記録から離れた値でも線は見える。マウスを乗せたときの値には出さない
 function chart_dual(array $left, array $right, int $from, int $to, float $lSpan, float $rSpan, int $W, int $H, int $tfs,
-    string $lColor = '#666', string $rColor = '#666', array $tip = []): string
+    string $lColor = '#666', string $rColor = '#666', array $tip = [], array $refs = []): string
 {
     $L = (int)round($tfs * 3.2); $R = $right ? (int)round($tfs * 3.2) : 10; $T = 8; $B = (int)round($tfs * 1.9);
     // 縦軸の範囲と目盛り
@@ -1205,7 +1235,8 @@ function chart_dual(array $left, array $right, int $from, int $to, float $lSpan,
         foreach ([0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50] as $st) { $step = $st; if (($max - $min) / $st <= ($H < 180 ? 4 : 6)) break; }
         return [$min, $max, $step];
     };
-    $la = $axis($left, $lSpan);
+    // 記録があるときだけ目安の線を縦軸の範囲に入れる (記録が無いグラフは「記録なし」のまま)
+    $la = $axis($left && array_filter($left, fn($s) => $s[2]) ? array_merge($left, array_map(fn($r) => ['', '', $r[0]], $refs)) : $left, $lSpan);
     $ra = $right ? $axis($right, $rSpan) : null;
     $x = fn(int $e) => $L + ($e - $from) / max(1, $to - $from) * ($W - $L - $R);
     $yOf = fn(array $a) => fn(float $v) => $T + ($a[1] - $v) / ($a[1] - $a[0]) * ($H - $T - $B);
@@ -1245,6 +1276,20 @@ function chart_dual(array $left, array $right, int $from, int $to, float $lSpan,
         if ($lb !== '') $o .= '<text x="' . $xx . '" y="' . ($H - $tfs * 0.5) . '" text-anchor="middle" fill="#666">' . h($lb) . '</text>';
     }
     if (!$la && !$ra) $o .= '<text x="' . (($L + $W - $R) / 2) . '" y="' . (($T + $H - $B) / 2 + 4) . '" text-anchor="middle" fill="#aaa" font-size="' . ($tfs * 1.4) . '">記録なし</text>';
+    // 目安の線 (記録の線の下に、細く)。文字は線の右端の上に小さく (記録の線に隠れないよう最後に書く)
+    $refTxt = '';
+    if ($la && $refs) {
+        $y = $yOf($la);
+        foreach ($refs as [$rp, $rc, $rl]) {
+            $pts = [];
+            foreach (thin($rp, $from, $to) as $p) if ($p[0] >= $from && $p[0] <= $to) $pts[] = round($x((int)$p[0]), 1) . ',' . round($y((float)$p[1]), 1);
+            if (count($pts) < 2) continue;
+            $o .= '<polyline fill="none" stroke="' . h($rc) . '" stroke-width="1" stroke-dasharray="6 3" points="' . implode(' ', $pts) . '"/>';
+            [$lx, $ly] = explode(',', end($pts));
+            if ($rl !== '') $refTxt .= '<text x="' . min((float)$lx, $W - $R) . '" y="' . max($T + $tfs * 0.8, (float)$ly - 3) . '" text-anchor="end" font-size="' . round($tfs * 0.85, 1) . '" fill="' . h($rc) . '"'
+                . ' stroke="#fff" stroke-width="3" paint-order="stroke">' . h($rl) . '</text>';
+        }
+    }
     $tipS = [];
     foreach ([[$left, $la, 'l'], [$right, $ra, 'r']] as [$series, $a, $side]) {
         if (!$a) continue;
@@ -1270,7 +1315,7 @@ function chart_dual(array $left, array $right, int $from, int $to, float $lSpan,
             }
         }
     }
-    $o .= '</svg>';
+    $o .= $refTxt . '</svg>';
     if (!$tip) return $o;
     $data = ['W' => $W, 'x0' => $L, 'x1' => $W - $R, 'y0' => $T, 'y1' => $H - $B, 'f' => $from, 't' => $to, 's' => $tipS];
     if (!empty($tip['day'])) $data['day'] = 1;

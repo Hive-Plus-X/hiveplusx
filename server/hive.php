@@ -323,6 +323,47 @@ const H_C_W = S_C_W;
 const H_C_T = S_C_T;
 const H_C_H = S_C_H;
 const H_DASH = ['', '7 4', '2 3', '10 3 2 3'];
+const H_C_ALERT = '#E00000';   // グラフに出すアラート設定の線 (細い破線)
+
+// 重量のアラートの線: 時刻ごとに「基準 (基準日の base_h 時から24時間) の同時刻の巣箱の重さ」+上限 / -下限。
+//   メールの判定 (hpx_hive_alert.php) と同じく、基準の同時刻の前後1.5時間で一番近い記録とくらべるので、線は基準日の1日の重さの動きをくり返す形になる
+//   $pts: グラフの巣箱の重さ [[epoch, kg], ...]、$items: 重量センサごとの hub・mac・cal・per (hive_kg_series_periods 用)
+function hive_weight_alert_lines(array $conf, array $pts, array $items, int $from, int $now): array
+{
+    if ($conf['base'] === '' || ($conf['w_up'] === null && $conf['w_dn'] === null) || !$pts || !$items) return [];
+    $bA = (int)strtotime($conf['base'] . ' ' . sprintf('%02d:00:00', $conf['base_h']));
+    if ($bA >= $now) return [];
+    // 基準の24時間 (前後1.5時間を足す) の巣箱の重さ
+    $bItems = [];
+    foreach ($items as $it) {
+        $bp = [];
+        if ($it['cal']) foreach (ble_w_range($it['hub'], $bA - HA_BASE_TOL, $bA + 86400 + HA_BASE_TOL)[$it['mac']] ?? [] as $p) {
+            $v = to_kg($p[1], $it['cal']);
+            if ($v !== null) $bp[] = [$p[0], $v];
+        }
+        $bItems[] = ['pts' => $bp, 'cal' => $it['cal'], 'per' => $it['per']];
+    }
+    $base = hive_kg_series_periods($bItems);
+    if (!$base) return [];
+    $bt = array_column($base, 0);
+    $up = []; $dn = [];
+    foreach ($pts as $p) {
+        if ($p[0] < $bA || $p[0] < $from) continue;
+        $t = hive_base_at($conf, (int)$p[0]);
+        // 二分探索で $t に一番近い基準の記録
+        $lo = 0; $hi = count($bt) - 1;
+        while ($lo < $hi) { $m = intdiv($lo + $hi, 2); if ($bt[$m] < $t) $lo = $m + 1; else $hi = $m; }
+        $j = $lo;
+        if ($j > 0 && abs($bt[$j - 1] - $t) <= abs($bt[$j] - $t)) $j--;
+        if (abs($bt[$j] - $t) > HA_BASE_TOL) continue;
+        if ($conf['w_up'] !== null) $up[] = [$p[0], $base[$j][1] + $conf['w_up']];
+        if ($conf['w_dn'] !== null) $dn[] = [$p[0], $base[$j][1] - $conf['w_dn']];
+    }
+    $out = [];
+    if (count($up) > 1) $out[] = [$up, H_C_ALERT, '上限 +' . $conf['w_up'] . 'kg'];
+    if (count($dn) > 1) $out[] = [$dn, H_C_ALERT, '下限 -' . $conf['w_dn'] . 'kg'];
+    return $out;
+}
 $memos = memos_load();
 usort($memos, fn($x, $y) => [$y['date'] ?? '', $y['created'] ?? 0] <=> [$x['date'] ?? '', $x['created'] ?? 0]);
 $since = $per === 0 ? 0 : $now - $per * 86400;
@@ -400,7 +441,7 @@ foreach (array_intersect_key($hives, [$hsel => 1]) as $hid => $hv) {
             $ok = $c && isset($c['per_kg']);
             $pts = [];
             if ($ok) foreach ($r as $p) { $v = to_kg($p[1], $c); if ($v !== null) $pts[] = [$p[0], $v]; }
-            $wItems[] = ['pts' => $pts, 'cal' => $ok ? $c : null, 'per' => $lp];
+            $wItems[] = ['pts' => $pts, 'cal' => $ok ? $c : null, 'per' => $lp, 'hub' => $sn['hub'], 'mac' => $sn['mac']];
             if (!$isNow) { $pastW++; continue; }   // 前に紐づいていたセンサは巣箱の重さにだけ入れる
             $nwNow++;
             $last = $r ? $r[count($r) - 1] : null;
@@ -449,9 +490,9 @@ foreach (array_intersect_key($hives, [$hsel => 1]) as $hid => $hv) {
     $from = $per === 0 ? ($first > 0 ? min($first, $now - 3600) : $now - 86400) : $since;
     // パソコン用とスマホ用(幅を狭くして、目盛りの数字が小さくなりすぎないようにしたもの)を作り、画面の幅で出し分ける
     // マウスを乗せる(スマホはタッチ)と日時と値を出す
-    $dual = fn(array $l, array $r, float $ls, float $rs, string $lc, string $rc, array $tip) =>
-        '<div class="gw">' . chart_dual($l, $r, $from, $now, $ls, $rs, 600, 160, 8, $lc, $rc, $tip) . '</div>'
-        . '<div class="gn">' . chart_dual($l, $r, $from, $now, $ls, $rs, 340, 120, 10, $lc, $rc, $tip) . '</div>';
+    $dual = fn(array $l, array $r, float $ls, float $rs, string $lc, string $rc, array $tip, array $refs = []) =>
+        '<div class="gw">' . chart_dual($l, $r, $from, $now, $ls, $rs, 600, 160, 8, $lc, $rc, $tip, $refs) . '</div>'
+        . '<div class="gn">' . chart_dual($l, $r, $from, $now, $ls, $rs, 340, 120, 10, $lc, $rc, $tip, $refs) . '</div>';
     // 重量の見出しの右に、基準日と基準日の同時刻からの増減(巣箱の重さで)。温度の見出しの右に、警報の上限・下限
     $conf = hive_alert_conf($hv);
     $wb = '';
@@ -467,10 +508,16 @@ foreach (array_intersect_key($hives, [$hsel => 1]) as $hid => $hv) {
     $tl = [];
     if ($conf['t_hi'] !== null) $tl[] = '上限 ' . h((string)$conf['t_hi']) . '℃';
     if ($conf['t_lo'] !== null) $tl[] = '下限 ' . h((string)$conf['t_lo']) . '℃';
-    echo '<p class="gt"><span style="color:' . H_C_W . '">重量 (kg)</span>' . $wHow . $wb . '</p>' . $dual($wS, [], 0.5, 0, H_C_W, '#666', ['l' => ['重量', 'kg', 2]])
+    // アラート設定の値を、温度と重量のグラフに細い赤の破線で出す (2026-12-20 TARO要望)
+    $tRef = [];
+    foreach (['t_hi' => '上限', 't_lo' => '下限'] as $k => $lb) {
+        if ($conf[$k] !== null) $tRef[] = [[[$from, $conf[$k]], [$now, $conf[$k]]], H_C_ALERT, $lb . ' ' . $conf[$k] . '℃'];
+    }
+    $wRef = hive_weight_alert_lines($conf, $wS ? $wS[0][2] : [], $wItems, $from, $now);
+    echo '<p class="gt"><span style="color:' . H_C_W . '">重量 (kg)</span>' . $wHow . $wb . '</p>' . $dual($wS, [], 0.5, 0, H_C_W, '#666', ['l' => ['重量', 'kg', 2]], $wRef)
         . '<p class="gt"><span style="color:' . H_C_T . '">温度 (℃)</span>'
         . ($apTh ? '・<span style="color:' . S_C_AT . '">蜂場の気温</span>' : '') . '</p>'
-        . $dual(array_merge($tS, $atS), [], 2, 0, H_C_T, '#666', ['l' => ['温度', '℃', 1]])
+        . $dual(array_merge($tS, $atS), [], 2, 0, H_C_T, '#666', ['l' => ['温度', '℃', 1]], $tRef)
         . '<p class="gt"><span style="color:' . H_C_H . '">湿度 (%)</span>'
         . ($apTh ? '・<span style="color:' . S_C_AH . '">蜂場の湿度</span>' : '') . '</p>'
         . $dual(array_merge($hS, $ahS), [], 5, 0, H_C_H, '#666', ['l' => ['湿度', '%', 1]]);
