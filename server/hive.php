@@ -164,7 +164,7 @@ function hive_form(array $hv, string $id, string $aid, array $site, array $senso
         . '<div class="grid2"><p><label>女王 (生まれ年・マーク・由来など)</label><input type="text" name="queen" value="' . h((string)($hv['queen'] ?? '')) . '"></p>'
         . '<p><label>巣箱 (種類・段数・巣枠の数など)</label><input type="text" name="box" value="' . h((string)($hv['box'] ?? '')) . '"></p></div>'
         . '<p><label>備考</label><textarea name="note">' . h((string)($hv['note'] ?? '')) . '</textarea></p>'
-        . '<p><label>この巣箱のセンサ (温湿度・重量。この蜂場の HPX-Core に登録されたセンサだけ出ます)</label>';
+        . '<p><label>この蜂場のCoreに登録されたセンサ一覧</label>';
     $list = array_filter($sensors, fn($s) => $s['kind'] === 'th' || $s['kind'] === 'w');
     // 並び順 (2026-12-18 TARO要望): 種別 (温湿度 → 重量)、同じ種別の中はセンサ名の順 (数字は数の大きさで比べる)
     uasort($list, fn($x, $y) => (($x['kind'] === 'w') <=> ($y['kind'] === 'w')) ?: strnatcasecmp((string)$x['name'], (string)$y['name']));
@@ -172,17 +172,24 @@ function hive_form(array $hv, string $id, string $aid, array $site, array $senso
     $o .= '<span class="muted cf-none">' . ($list ? 'この蜂場の HPX-Core に登録されたセンサがありません。蜂場の情報で「この蜂場の HPX-Core」を選ぶと、その HPX-Core のセンサが出ます。'
         : 'センサはまだ登録されていません (HPX-Core の管理画面で登録します)。') . '</span>';
     $mine = array_map('strval', (array)($hv['sensors'] ?? []));
+    // 表示 (2026-12-20 TARO要望): 温湿度センサ・重量センサのグループに分け、センサ名の後ろは HPX-Core 名と今の巣箱名だけ
+    $grp = '';
     foreach ($list as $k => $s) {
         $k = (string)$k;
         if ($s['retired'] && !in_array($k, $mine, true)) continue;   // アカウントから外した HPX-Core のセンサは、今この巣箱に付いているときだけ出す
+        if ($s['kind'] !== $grp) {
+            $o .= ($grp !== '' ? '</span>' : '') . '<span data-cfh style="display:block;margin:.4em 0 .2em"><b>' . ($s['kind'] === 'w' ? '重量センサ' : '温湿度センサ') . '</b>';
+            $grp = $s['kind'];
+        }
+        $where = isset($owner[$k]) ? (string)($site['hives'][$owner[$k]]['name'] ?? '')
+            : (isset($apTh[$k]) ? $apTh[$k] . ' (蜂場)' : '');
         $o .= '<span class="cf" style="display:block" data-hub="' . h($s['hub']) . '"' . (in_array($k, $mine, true) ? ' data-keep="1"' : '') . '>'
             . '<input type="checkbox" name="sensors[]" value="' . h($k) . '"' . (in_array($k, $mine, true) ? ' checked' : '') . '> '
-            . h($s['name']) . ' <span class="muted">[' . h(kind_text($s['kind'])) . '] ' . h($s['hubName']) . ($s['retired'] ? ' (外した)' : '') . '</span>'
-            . (isset($owner[$k]) && $owner[$k] !== $id ? ' <span class="muted">(今は「' . h(target_label($site, (string)($site['hives'][$owner[$k]]['apiary'] ?? ''), $owner[$k])) . '」。選ぶとこちらに移ります。前の巣箱のグラフには、それまでの記録が残ります)</span>' : '')
-            . (isset($apTh[$k]) ? ' <span class="muted">(今は蜂場「' . h($apTh[$k]) . '」の気温・湿度。選ぶと蜂場から外れて、この巣箱に移ります)</span>' : '')
+            . h($s['name']) . ' <span class="muted">' . h($s['hubName']) . ($s['retired'] ? ' (外した)' : '') . ($where !== '' ? ' / ' . h($where) : '') . '</span>'
             . ' <span class="ng cf-x" style="display:none">(この蜂場の HPX-Core のセンサではありません。チェックを外して保存すると、もう選べません)</span>'
             . '</span>';
     }
+    if ($grp !== '') $o .= '</span>';
     return $o . '</p><p><button type="submit">保存</button></p></form>' . core_filter_js();
 }
 
