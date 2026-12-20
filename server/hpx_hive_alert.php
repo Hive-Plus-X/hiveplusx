@@ -3,6 +3,7 @@
 //   設定は巣箱(site.json の hives の alert)に持つ: t_hi・t_lo(℃)、base(基準日 Y-m-d)、base_h(基準の時 0〜23、無ければ 0)、w_up・w_dn(kg)。空の項目は見ない。
 //   重量は「基準日時から24時間」の中の同時刻の値と今の値の差 (2026-12-18 TARO)。
 //   例: 基準が 12/10 14時なら、今が 15:20 の記録は 12/10 15:20、今が 9:20 の記録は 12/11 9:20 にいちばん近い記録(前後1時間半まで)と比べる。
+//   「超えました」を送ったら、同じ巣箱の同じセンサは24時間送らない (HA_MUTE_S、2026-12-20 TARO)。
 //   hpx_cron.php(15分ごとなど)が check_hive_alerts() を呼ぶ。巣箱ページは hive_weight_base() で増減を表示する。
 //   ログインしていなくても動くように、データはアカウントのフォルダから直接読む(hpx_auth.php だけを使う)。
 declare(strict_types=1);
@@ -12,6 +13,9 @@ const HA_BASE_TOL = 5400;     // 基準日の同時刻の記録を探す幅(前�
 const HA_STALE_S = 7200;      // これより古い記録しかなければ警報を見ない(受信できていないことは別に知らせる)
 const HA_T_HYST = 0.5;        // 温度が戻ったとみなす幅(上限 - 0.5℃ を下回ったら戻った、など)
 const HA_W_HYST = 0.2;        // 重量の警報を解く幅(kg)
+const HA_MUTE_S = 86400;      // 「超えました」を送ったら、同じ巣箱の同じセンサ (温度は温湿度計ごと、重量は巣箱ごと) はこの秒数送らない (2026-12-20 TARO)
+//   止めている間に超えたときは送らずに覚えておき (状態 on の値 2)、止める時間が終わってもまだ超えていればそのとき送る。
+//   「温度が戻りました」は、送った「超えました」(on の値 true) のあとに1回だけ送る。止めている間に超えて戻ったときは送らない
 
 // 巣箱の警報の設定。数として正しいものだけを残す
 function hive_alert_conf(array $hv): array
@@ -233,6 +237,8 @@ function check_hive_alerts(int $now): void
             $sig = md5(json_encode($conf['base_h'] === 0 ? array_diff_key($conf, ['base_h' => 0]) : $conf));
             $old = ($state[$hid]['sig'] ?? '') === $sig ? (array)($state[$hid]['on'] ?? []) : [];
             $on = [];
+            // 止める時間 (センサごとの「この時刻まで送らない」)。設定を変えても続ける
+            $mute = array_filter((array)($state[$hid]['mute'] ?? []), fn($u) => is_numeric($u) && (int)$u > $now);
             $where = (string)($site['apiaries'][$hv['apiary'] ?? '']['name'] ?? '') . ' / ' . (string)($hv['name'] ?? '');
             $url = site_url('hive.php?' . http_build_query(['a' => (string)($hv['apiary'] ?? ''), 'h' => $hid]));
             // 温度(温湿度計ごとの最新の記録)
@@ -253,7 +259,7 @@ function check_hive_alerts(int $now): void
                         $key = $hub . '/' . $m;
                         $nm = (string)(($st['sensors'][$m]['name'] ?? '') !== '' ? $st['sensors'][$m]['name'] : $m);
                         if (!$l || $now - $l[0] > HA_STALE_S) {   // 記録が古いときは今の状態を保つ
-                            foreach (['t_hi', 't_lo'] as $t) if (!empty($old[$t . '|' . $key])) $on[$t . '|' . $key] = true;
+                            foreach (['t_hi', 't_lo'] as $t) if (!empty($old[$t . '|' . $key])) $on[$t . '|' . $key] = $old[$t . '|' . $key];
                             continue;
                         }
                         $v = (float)$l[1];
@@ -262,18 +268,24 @@ function check_hive_alerts(int $now): void
                                   ['t_lo', '下限', fn($x, $h) => $x < $h, fn($x, $h) => $x > $h + HA_T_HYST]] as [$t, $lb, $over, $back]) {
                             if ($conf[$t] === null) continue;
                             $id = $t . '|' . $key;
+                            $mk = 't|' . $key;
                             $was = !empty($old[$id]);
-                            if (!$was && $over($v, $conf[$t])) {
+                            $silent = $was && $old[$id] !== true;   // 止めている間に超えて、まだ送っていない
+                            if ((!$was || ($silent && !$back($v, $conf[$t]))) && ($was || $over($v, $conf[$t])) && (int)($mute[$mk] ?? 0) > $now) {
+                                $on[$id] = 2;   // 止めている間なので送らない
+                            } elseif ((!$was && $over($v, $conf[$t])) || ($silent && !$back($v, $conf[$t]))) {
                                 $on[$id] = true;
+                                $mute[$mk] = $now + HA_MUTE_S;
                                 hpx_alert_queue("【HPX】$where の温度が{$lb}を" . ($t === 't_hi' ? '超えました' : '下回りました') . " ($tx)",
                                     "巣箱の温度が、設定した{$lb}温度 (" . $conf[$t] . "℃) を" . ($t === 't_hi' ? '超えました' : '下回りました') . "。\n\n"
-                                    . "巣箱: $where\nセンサ: $nm\n温度: $tx (" . date('Y-m-d H:i', $l[0]) . ")\n\n$url\n");
+                                    . "巣箱: $where\nセンサ: $nm\n温度: $tx (" . date('Y-m-d H:i', $l[0]) . ")\n\n"
+                                    . "このセンサの温度のアラートは、このあと24時間は送りません (戻ったときのお知らせは1回送ります)。\n\n$url\n");
                             } elseif ($was && $back($v, $conf[$t])) {
-                                hpx_alert_queue("【HPX】$where の温度が戻りました ($tx)",
+                                if (!$silent) hpx_alert_queue("【HPX】$where の温度が戻りました ($tx)",
                                     "巣箱の温度が、設定した{$lb}温度 (" . $conf[$t] . "℃) の内側に戻りました。\n\n"
                                     . "巣箱: $where\nセンサ: $nm\n温度: $tx (" . date('Y-m-d H:i', $l[0]) . ")\n\n$url\n");
                             } elseif ($was) {
-                                $on[$id] = true;
+                                $on[$id] = $old[$id];
                             }
                         }
                     }
@@ -283,29 +295,35 @@ function check_hive_alerts(int $now): void
             if ($conf['base'] !== '' && ($conf['w_up'] !== null || $conf['w_dn'] !== null)) {
                 foreach (hive_weight_base($uid, $hv) as [$key, $nm, $kg, $bkg, $diff, $ep, $bep]) {
                     if ($diff === null || $now - $ep > HA_STALE_S) {
-                        foreach (['w_up', 'w_dn'] as $t) if (!empty($old[$t . '|' . $key])) $on[$t . '|' . $key] = true;
+                        foreach (['w_up', 'w_dn'] as $t) if (!empty($old[$t . '|' . $key])) $on[$t . '|' . $key] = $old[$t . '|' . $key];
                         continue;
                     }
                     foreach ([['w_up', '増えました', $conf['w_up'] !== null && $diff >= $conf['w_up'], $conf['w_up'] !== null && $diff < $conf['w_up'] - HA_W_HYST],
                               ['w_dn', '減りました', $conf['w_dn'] !== null && $diff <= -$conf['w_dn'], $conf['w_dn'] !== null && $diff > -$conf['w_dn'] + HA_W_HYST]] as [$t, $verb, $over, $back]) {
                         if ($conf[$t] === null) continue;
                         $id = $t . '|' . $key;
+                        $mk = 'w|' . $key;
                         $was = !empty($old[$id]);
+                        $silent = $was && $old[$id] !== true;   // 止めている間に超えて、まだ送っていない
                         $d = ($diff >= 0 ? '+' : '') . number_format($diff, 2) . 'kg';
-                        if (!$was && $over) {
+                        if (((!$was && $over) || ($silent && !$back)) && (int)($mute[$mk] ?? 0) > $now) {
+                            $on[$id] = 2;   // 止めている間なので送らない
+                        } elseif ((!$was && $over) || ($silent && !$back)) {
                             $on[$id] = true;
+                            $mute[$mk] = $now + HA_MUTE_S;
                             hpx_alert_queue("【HPX】$where の重量が基準から{$verb} ($d)",
                                 "巣箱の重量が、基準 (" . hive_base_label($conf, 'n/j') . ") の同時刻から設定した値 ("
                                 . ($t === 'w_up' ? '+' : '-') . $conf[$t] . "kg) を超えて{$verb}。\n\n"
                                 . "巣箱: $where\n重量: $nm\n基準の同時刻: " . number_format((float)$bkg, 2) . "kg (" . date('Y-m-d H:i', $bep) . ")\n"
-                                . "今: " . number_format($kg, 2) . "kg (" . date('Y-m-d H:i', $ep) . ")\n増減: $d\n\n$url\n");
+                                . "今: " . number_format($kg, 2) . "kg (" . date('Y-m-d H:i', $ep) . ")\n増減: $d\n\n"
+                                . "この巣箱の重量のアラートは、このあと24時間は送りません。\n\n$url\n");
                         } elseif ($was && !$back) {
-                            $on[$id] = true;
+                            $on[$id] = $old[$id];
                         }
                     }
                 }
             }
-            $newState[$hid] = ['sig' => $sig, 'on' => $on];
+            $newState[$hid] = ['sig' => $sig, 'on' => $on] + ($mute ? ['mute' => $mute] : []);
             // 送り先は巣箱ごと: 持ち主と、その蜂場を見られるチームの人
             hpx_alert_flush($siteDir, apiary_alert_to($uid, [(string)($hv['apiary'] ?? '')], 'hive'));
         }
