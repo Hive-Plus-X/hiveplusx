@@ -12,6 +12,7 @@
 //   手引書・マニュアルなど (KBW_MEDIA_OK) の題名のものも足す。
 //   hpx_site.php・hpx_ai_note.php の後に読み込む。
 declare(strict_types=1);
+require_once __DIR__ . '/kb_api.php';   // 接続コードを読む kba_parse()
 
 const KBW_DOMAIN = 'beekeeping.or.jp';
 const KBW_SITE = 'https://beekeeping.or.jp';
@@ -131,10 +132,46 @@ function kbw_call(array $body): array
     return [$r, '', $sec];
 }
 
+// ---- 会報など (公開していない資料) をほかのサーバーに聞く (2026-12-23 TARO決定) ----
+//   接続コード (持っているサーバーの kb_api.php が発行) を data/kb_remote.json に入れておくと、質問のたびに
+//   そのサーバーへ質問と探す言葉を送り、関係するページの文章と出典を受け取って、協会サイトの内容といっしょに AI に渡す。
+function kbw_remote_path(): string { return data_dir() . '/kb_remote.json'; }
+function kbw_remote_code(): string
+{
+    $j = is_file(kbw_remote_path()) ? json_decode((string)file_get_contents(kbw_remote_path()), true) : null;
+    return is_array($j) ? (string)($j['code'] ?? '') : '';
+}
+
+// [ページの配列 [['cite','year','t'], ...], エラーの説明, かかった秒]
+function kbw_remote_pages(string $q, array $words): array
+{
+    $c = kba_parse(kbw_remote_code());
+    if (!$c) return [[], '会報の接続コードが入っていません', 0.0];
+    $t0 = microtime(true);
+    $ch = curl_init($c['u']);
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode(['key' => $c['k'], 'q' => $q, 'words' => $words], JSON_UNESCAPED_UNICODE),
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'], CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_USERAGENT => 'HPX-Server (beekeeping Q&A)']);
+    $res = curl_exec($ch);
+    $err = curl_error($ch);
+    curl_close($ch);
+    $sec = microtime(true) - $t0;
+    $j = is_string($res) ? json_decode($res, true) : null;
+    if (!is_array($j)) return [[], '会報のサーバーにつながりませんでした' . ($err !== '' ? ' (' . $err . ')' : ''), $sec];
+    if (empty($j['ok'])) return [[], '会報のサーバー: ' . (string)($j['err'] ?? ''), $sec];
+    $out = [];
+    foreach ((array)($j['pages'] ?? []) as $p) {
+        if (!is_array($p) || (string)($p['cite'] ?? '') === '') continue;
+        $out[] = ['cite' => mb_substr((string)$p['cite'], 0, 200), 'year' => (int)($p['year'] ?? 0), 't' => mb_substr((string)($p['t'] ?? ''), 0, 4000)];
+    }
+    return [$out, '', $sec];
+}
+
 // 協会サイトを直接見て答える。[答え または null, エラーの説明]
 //   答え: kb_ask() と同じ形 ('found','answer','cites' = [[出典の書き方, リンク], ...]) に、比べるための 'stats' を足したもの
 //   stats: sec (秒), calls (API を呼んだ回数), in / out / cache_read / cache_write (トークン), search (検索の回数), fetch (読んだ数), model, read (読んだURL)
-function kb_ask_web(string $q, bool $short = false): array
+//   $kaiho: 会報などのサーバーにも聞く (接続コードがあるとき)。stats に kaiho (受け取ったページ数)・kaiho_err・kaiho_sec を足す
+function kb_ask_web(string $q, bool $short = false, bool $kaiho = false): array
 {
     global $HPX_AI_MODEL;
     $model = trim((string)($HPX_AI_MODEL ?? '')) ?: 'claude-opus-5-5';
@@ -174,8 +211,36 @@ function kb_ask_web(string $q, bool $short = false): array
         ['type' => 'web_search_20260318', 'name' => 'web_search', 'max_uses' => KBW_SEARCH_MAX, 'allowed_domains' => [KBW_DOMAIN]],
         ['type' => 'web_fetch_20260318', 'name' => 'web_fetch', 'max_uses' => KBW_FETCH_MAX, 'allowed_domains' => [KBW_DOMAIN], 'max_content_tokens' => 30000],
     ];
-    $messages = [['role' => 'user', 'content' => $user]];
     $st = ['sec' => 0.0, 'calls' => 0, 'in' => 0, 'out' => 0, 'cache_read' => 0, 'cache_write' => 0, 'search' => 0, 'fetch' => 0, 'model' => $model, 'read' => []];
+    // 会報など: 探す言葉を AI で出し (今の方式と同じ kb_words)、会報のサーバーに聞く
+    $kcites = [];
+    if ($kaiho) {
+        $t0 = microtime(true);
+        $n0 = count((array)($GLOBALS['HPX_AI_USAGE'] ?? []));
+        $words = function_exists('kb_words') && function_exists('ai_json') ? kb_words($q) : [];
+        foreach (array_slice((array)($GLOBALS['HPX_AI_USAGE'] ?? []), $n0) as $x) {   // 言葉を出したぶんのトークンも足す
+            $u = (array)($x['usage'] ?? []);
+            $st['calls']++;
+            $st['in'] += (int)($u['input_tokens'] ?? 0);
+            $st['out'] += (int)($u['output_tokens'] ?? 0);
+        }
+        [$kp, $kerr, ] = kbw_remote_pages($q, $words);
+        $st['kaiho'] = count($kp);
+        $st['kaiho_err'] = $kerr;
+        $st['kaiho_sec'] = microtime(true) - $t0;
+        $st['sec'] += $st['kaiho_sec'];
+        if ($kp) {
+            $kx = '';
+            foreach ($kp as $i => $p) {
+                $kcites[] = $p['cite'];
+                $kx .= '<資料 出典="' . htmlspecialchars($p['cite'], ENT_QUOTES) . '" 年="' . $p['year'] . "\">\n" . $p['t'] . "\n</資料>\n";
+            }
+            $user[] = ['type' => 'text', 'text' => "<会報などの抜粋>\n" . $kx . "</会報などの抜粋>\n"
+                . '(会報などの抜粋は、協会サイトの資料と同じように根拠にしてよい。使ったときは、その <資料> の「出典」をそのまま括弧で書く。関係のない抜粋は使わない)'];
+            $user = [$user[0], $user[2], $user[1]];   // 一覧 (キャッシュする) → 抜粋 → 質問 の順に
+        }
+    }
+    $messages = [['role' => 'user', 'content' => $user]];
     $text = '';
     $cites = [];
     $container = '';
@@ -221,6 +286,7 @@ function kb_ask_web(string $q, bool $short = false): array
     if ($text === '') return [null, '答えが空でした', $st];
     $found = !str_contains($text, '【見つかりませんでした】');
     $out = [];
+    foreach ($kcites as $kc) if (str_contains($text, $kc) || str_contains($text, preg_replace('/（.*$/u', '', $kc))) $out[] = [$kc, ''];   // 答えの中に書かれた会報などの出典 (リンクなし)
     foreach ($cites as $cu => $ct) if (str_contains($cu, KBW_DOMAIN)) $out[] = [$ct . '（日本養蜂協会ウェブサイト）', $cu];
     return [['found' => $found, 'answer' => $text, 'cites' => $out, 'words' => [], 'stats' => $st], '', $st];
 }

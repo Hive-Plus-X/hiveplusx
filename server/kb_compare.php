@@ -9,7 +9,7 @@ declare(strict_types=1);
 require __DIR__ . '/hpx_site.php';
 require __DIR__ . '/hpx_ai_note.php';
 require __DIR__ . '/hpx_kb.php';
-require __DIR__ . '/hpx_kb_web.php';
+require __DIR__ . '/hpx_kb_web.php';   // kb_api.php も読む
 if (empty($ME['admin'])) {
     http_response_code(403);
     exit('このページはサーバー管理者だけが開けます。');
@@ -51,17 +51,34 @@ function kc_usage_stats(array $list, float $sec): array
 }
 
 if (is_post()) {
-    if ((string)($_POST['act'] ?? '') === 'list') {   // 協会サイトの資料の一覧を作り直す (2分ほど)
+    $act0 = (string)($_POST['act'] ?? '');
+    if ($act0 === 'list') {   // 協会サイトの資料の一覧を作り直す (2分ほど)
         $l = kbw_list(true);
         redirect(KC_PAGE, '資料の一覧を作りました (PDF ' . count($l['pdfs']) . '・ページ ' . count($l['pages']) . ')。');
     }
-    if (!is_file(kbw_list_path())) redirect(KC_PAGE, '先に「協会サイトの資料の一覧を作る」を押してください。');
+    if ($act0 === 'issue') {   // 会報などの接続コードを発行 (このサーバーが会報などを持っているとき)
+        $name = str_in('name', 60) ?: '名前なし';
+        $_SESSION['kc_code'] = kba_issue($name);
+        redirect(KC_PAGE . '#kaiho', '接続コードを発行しました。下に1回だけ表示します。');
+    }
+    if ($act0 === 'keyoff' || $act0 === 'keyon') {
+        $h = (string)($_POST['h'] ?? '');
+        if (preg_match('/^[0-9a-f]{64}$/', $h)) kba_set_off($h, $act0 === 'keyoff');
+        redirect(KC_PAGE . '#kaiho');
+    }
+    if ($act0 === 'remote') {   // 会報などを聞きに行くサーバーの接続コードを入れる
+        $code = str_in('code', 2000);
+        if ($code !== '' && !kba_parse($code)) redirect(KC_PAGE . '#kaiho', '接続コードの形がちがいます。');
+        @file_put_contents(kbw_remote_path(), json_encode(['code' => $code, 'at' => date('c')], JSON_UNESCAPED_SLASHES), LOCK_EX);
+        redirect(KC_PAGE . '#kaiho', $code === '' ? '接続コードを消しました。' : '接続コードを保存しました。');
+    }
     // 1つの方式を答えさせる (画面の JavaScript が「今の方式」「直接見る方式」の順に1つずつ送る)
     //   さくらは応答が長く途切れると nginx が打ち切る (502) ので、待つあいだ空白を送り続け、答えは JSON で返す。
     //   途中で切れても最後まで動かして結果を残す (ignore_user_abort)。2つそろったら kb_compare.jsonl に1行足す
     if ((string)($_POST['act'] ?? '') !== 'run') redirect(KC_PAGE);
     $q = str_in('q', KB_Q_MAX);
-    $m = (string)($_POST['m'] ?? '') === 'web' ? 'web' : 'now';
+    $m = in_array((string)($_POST['m'] ?? ''), ['now', 'web', 'both'], true) ? (string)$_POST['m'] : 'now';
+    $need = max(1, min(3, (int)($_POST['n'] ?? 2)));   // この質問で答えさせる方式の数 (そろったら1行にする)
     $id = preg_match('/^[0-9a-f]{12}$/', (string)($_POST['id'] ?? '')) ? (string)$_POST['id'] : '';
     header('Content-Type: application/json; charset=utf-8');
     header('X-Accel-Buffering: no');
@@ -83,15 +100,16 @@ if (is_post()) {
         }
     } else {
         if (!is_file(kbw_list_path())) exit(json_encode(['ok' => false, 'err' => '先に「協会サイトの資料の一覧を作る」を押してください。'], JSON_UNESCAPED_UNICODE));
-        [$a, $err, $st] = kb_ask_web($q);
+        $GLOBALS['HPX_AI_USAGE'] = [];
+        [$a, $err, $st] = kb_ask_web($q, false, $m === 'both');
         $res = ['a' => $a, 'err' => $err, 'st' => $st];
     }
     $jp = kc_job_path($id);
     $row = null;
-    json_update($jp, function (array $d) use ($q, $m, $res, &$row) {
+    json_update($jp, function (array $d) use ($q, $m, $res, $need, &$row) {
         $d += ['at' => date('c'), 'q' => $q];
         $d[$m] = $res;
-        if (isset($d['now'], $d['web'])) $row = $d;
+        if (count(array_intersect_key($d, ['now' => 1, 'web' => 1, 'both' => 1])) >= $need) $row = $d;
         return $d;
     });
     if ($row) {
@@ -121,7 +139,7 @@ echo '<h1>Q＆A の答え方くらべ (試作)</h1>'
     . '<p class="muted">同じ質問を「今の方式 (取り込んだ資料から答える)」と「直接見る方式 (AI が日本養蜂協会のサイトをその場で検索・PDF を読む)」で答えさせ、並べます。'
     . '1回で AI を2問分使います (費用はこのサーバーの API キーにかかります)。直接見る方式は 1〜3 分かかることがあります。</p>';
 if (!ai_key_on()) echo '<p class="card">Claude の API キーが設定されていないので比べられません。</p>';
-echo '<form method="post" class="card form">' . csrf_field()
+echo '<form method="post" class="card form" data-kaiho="' . (kbw_remote_code() !== '' ? '1' : '0') . '">' . csrf_field()
     . '<p><textarea name="q" rows="2" maxlength="' . KB_Q_MAX . '" id="kcq">' . h((string)($_SESSION['kc_q'] ?? '')) . '</textarea></p>'
     . '<p class="muted">見本の質問: ';
 foreach (KC_SAMPLES as $s) echo '<button type="button" class="link" onclick="document.getElementById(\'kcq\').value=this.textContent">' . h($s) . '</button> / ';
@@ -136,9 +154,11 @@ document.getElementById('kcgo').form.addEventListener('submit', async function (
   var id = Array.from(crypto.getRandomValues(new Uint8Array(6)), function (x) { return x.toString(16).padStart(2, '0'); }).join('');
   b.disabled = true;
   var err = [];
-  for (var m of [['now', '今の方式'], ['web', '直接見る方式']]) {
-    msg.textContent = m[1] + 'で答えています…' + (m[0] === 'web' ? ' (1〜3分)' : ' (30秒ほど)');
-    var fd = new FormData(f); fd.set('act', 'run'); fd.set('m', m[0]); fd.set('id', id);
+  var ms = [['now', '今の方式'], ['web', '直接見る方式']];
+  if (f.dataset.kaiho === '1') ms.push(['both', '直接見る＋会報']);
+  for (var m of ms) {
+    msg.textContent = m[1] + 'で答えています…' + (m[0] === 'now' ? ' (30秒ほど)' : ' (1〜2分)');
+    var fd = new FormData(f); fd.set('act', 'run'); fd.set('m', m[0]); fd.set('id', id); fd.set('n', String(ms.length));
     try {
       var r = await fetch('kb_compare.php', {method: 'POST', body: fd, credentials: 'same-origin'});
       var t = await r.text(), j = null;
@@ -166,11 +186,15 @@ if (is_array($lj)) {
 echo '</form>';
 
 // まとめ (残した結果の平均)
-$sum = ['now' => [], 'web' => []];
-foreach ($rows as $r) foreach (['now', 'web'] as $k) if (!empty($r[$k]['st']) && !empty($r[$k]['a'])) $sum[$k][] = $r[$k]['st'];
-if ($sum['now'] || $sum['web']) {
+const KC_KINDS = ['now' => '今の方式', 'web' => '直接見る方式', 'both' => '直接見る＋会報'];
+$sum = array_fill_keys(array_keys(KC_KINDS), []);
+foreach ($rows as $r) foreach (KC_KINDS as $k => $_) if (!empty($r[$k]['st']) && !empty($r[$k]['a'])) $sum[$k][] = $r[$k]['st'];
+$kinds = array_filter(KC_KINDS, fn($k) => $sum[$k] || $k !== 'both', ARRAY_FILTER_USE_KEY);
+if ($sum['now'] || $sum['web'] || $sum['both']) {
     $avg = function (array $l, callable $f): string { return $l ? (string)round(array_sum(array_map($f, $l)) / count($l), 1) : '-'; };
-    echo '<h2>これまでの平均</h2><table class="tbl"><tr><th></th><th>今の方式</th><th>直接見る方式</th></tr>';
+    echo '<h2>これまでの平均</h2><table class="tbl"><tr><th></th>';
+    foreach ($kinds as $name) echo '<th>' . h($name) . '</th>';
+    echo '</tr>';
     foreach ([
         ['答えた数', fn($l) => (string)count($l)],
         ['時間 (秒)', fn($l) => $avg($l, fn($s) => (float)$s['sec'])],
@@ -178,19 +202,25 @@ if ($sum['now'] || $sum['web']) {
         ['出力トークン', fn($l) => $avg($l, fn($s) => (int)$s['out'])],
         ['検索の回数', fn($l) => $avg($l, fn($s) => (int)$s['search'])],
         ['読んだ数', fn($l) => $avg($l, fn($s) => (int)$s['fetch'])],
+        ['会報のページ', fn($l) => $avg($l, fn($s) => (int)($s['kaiho'] ?? 0))],
         ['費用 (円・1ドル150円)', fn($l) => $avg($l, fn($s) => kbw_cost($s) * 150)],
-    ] as [$name, $f]) echo '<tr><th>' . h($name) . '</th><td>' . h($f($sum['now'])) . '</td><td>' . h($f($sum['web'])) . '</td></tr>';
+    ] as [$name, $f]) {
+        echo '<tr><th>' . h($name) . '</th>';
+        foreach ($kinds as $k => $_) echo '<td>' . h($f($sum[$k])) . '</td>';
+        echo '</tr>';
+    }
     echo '</table>';
 }
 
 foreach ($rows as $i => $r) {
-    echo '<div class="card"' . ($i === 0 ? ' id="r0"' : '') . '><p><b>Q.</b> ' . nl((string)$r['q']) . ' <span class="muted">' . h(date('n/j H:i', strtotime((string)$r['at']) ?: time())) . (!empty($r['pending']) ? ' (片方だけ。もう片方は答え中か、止まりました)' : '') . '</span></p>'
+    echo '<div class="card"' . ($i === 0 ? ' id="r0"' : '') . '><p><b>Q.</b> ' . nl((string)$r['q']) . ' <span class="muted">' . h(date('n/j H:i', strtotime((string)$r['at']) ?: time())) . (!empty($r['pending']) ? ' (まだそろっていません。答え中か、止まりました)' : '') . '</span></p>'
         . '<div style="display:flex;flex-wrap:wrap;gap:1em">';
-    foreach (['now' => '今の方式', 'web' => '直接見る方式'] as $k => $name) {
+    foreach (KC_KINDS as $k => $name) {
+        if ($k === 'both' && !isset($r['both'])) continue;
         $x = (array)($r[$k] ?? []);
         $a = $x['a'] ?? null;
         $st = $x['st'] ?? null;
-        echo '<div style="flex:1 1 320px;min-width:0"><h3 style="margin:.2em 0">' . h($name) . '</h3>';
+        echo '<div style="flex:1 1 280px;min-width:0"><h3 style="margin:.2em 0">' . h($name) . '</h3>';
         if (!$x) { echo '<p class="muted">まだありません</p></div>'; continue; }
         if (!$a) echo '<p class="err">答えられませんでした: ' . h((string)($x['err'] ?? '')) . '</p>';
         else {
@@ -203,9 +233,42 @@ foreach ($rows as $i => $r) {
         }
         if (is_array($st)) echo '<p class="muted">' . h(round((float)$st['sec'], 1) . ' 秒・入力 ' . number_format((int)$st['in'] + (int)$st['cache_read'] + (int)$st['cache_write'])
             . '・出力 ' . number_format((int)$st['out']) . ' トークン' . ((int)$st['search'] ? '・検索 ' . (int)$st['search'] . ' 回' : '') . ((int)$st['fetch'] ? '・読んだ ' . (int)$st['fetch'] : '')
+            . (isset($st['kaiho']) ? '・会報 ' . (int)$st['kaiho'] . 'ページ' . ((string)($st['kaiho_err'] ?? '') !== '' ? ' (' . (string)$st['kaiho_err'] . ')' : '') : '')
             . '・約 ' . round(kbw_cost($st) * 150, 1) . ' 円 (' . (string)$st['model'] . ')') . '</p>';
         echo '</div>';
     }
     echo '</div></div>';
 }
+
+// 会報など: 渡す側 (このサーバーが会報などを持っているとき) と、聞く側
+echo '<h2 id="kaiho">会報などのサーバーとの接続 (試作)</h2>';
+$kbx = kb_load();
+$npriv = $kbx ? count(array_filter($kbx['docs'], fn($d) => (string)($d['url'] ?? '') === '')) : 0;
+echo '<div class="card"><h3 style="margin:.2em 0">渡す側 (このサーバーの会報など ' . $npriv . ' 資料)</h3>'
+    . '<p class="muted">接続コードを渡したサーバーから質問が来ると、会報などから関係するページを ' . KBA_PAGES . ' ページまで探して、その文章と出典を返します。AI は使いません。1つのコードで1日 ' . KBA_DAY_MAX . ' 回まで。</p>';
+if (!empty($_SESSION['kc_code'])) {
+    echo '<p><b>発行した接続コード (この画面を離れると二度と出ません):</b><br><textarea rows="3" readonly onclick="this.select()" style="width:100%">' . h((string)$_SESSION['kc_code']) . '</textarea></p>';
+    unset($_SESSION['kc_code']);
+}
+echo '<form method="post" class="form">' . csrf_field() . '<input type="hidden" name="act" value="issue">'
+    . '<input name="name" maxlength="60" placeholder="相手の名前 (例: ◯◯さんのサーバー)"> <button type="submit">接続コードを発行</button></form>';
+$keys = kba_keys();
+if ($keys) {
+    echo '<table class="tbl"><tr><th>相手</th><th>発行</th><th>今日</th><th>合計</th><th>最後</th><th></th></tr>';
+    foreach ($keys as $hh => $k) {
+        $off = !empty($k['off']);
+        echo '<tr><td>' . h((string)$k['name']) . ($off ? ' (停止中)' : '') . '</td><td>' . h(substr((string)$k['made'], 0, 10)) . '</td><td>' . (($k['day'] ?? '') === date('Y-m-d') ? (int)$k['n'] : 0) . '</td><td>' . (int)($k['total'] ?? 0)
+            . '</td><td>' . h(substr((string)($k['last'] ?? ''), 0, 16)) . '</td><td><form method="post" class="inl">' . csrf_field()
+            . '<input type="hidden" name="act" value="' . ($off ? 'keyon' : 'keyoff') . '"><input type="hidden" name="h" value="' . h((string)$hh) . '"><button type="submit" class="link">' . ($off ? '再開' : '停止') . '</button></form></td></tr>';
+    }
+    echo '</table>';
+}
+echo '</div>';
+$rc = kbw_remote_code();
+$rp = kba_parse($rc);
+echo '<div class="card"><h3 style="margin:.2em 0">聞く側</h3>'
+    . '<p class="muted">会報などを持っているサーバーで発行された接続コードを貼ると、「直接見る＋会報」の方式でも答えます。試すときは、このサーバーで発行したコードを貼れば、自分自身に聞きに行きます。</p>'
+    . '<p>今の接続先: ' . ($rp ? h((string)parse_url($rp['u'], PHP_URL_HOST)) : 'なし') . '</p>'
+    . '<form method="post" class="form">' . csrf_field() . '<input type="hidden" name="act" value="remote">'
+    . '<textarea name="code" rows="2" style="width:100%" placeholder="hpxkb1.…"></textarea> <button type="submit">保存 (空で保存すると消します)</button></form></div>';
 echo '</body></html>';
