@@ -137,6 +137,7 @@ function ai_json(string $system, string|array $user, array $schema, string $effo
     if ($res === false) return [null, '接続できませんでした (' . $err . ')'];
     $r = json_decode((string)$res, true);
     if ($code !== 200 || !is_array($r)) return [null, 'HTTP ' . $code . ' ' . mb_substr((string)($r['error']['message'] ?? $res), 0, 200)];
+    $GLOBALS['HPX_AI_USAGE'][] = ['model' => $model, 'usage' => (array)($r['usage'] ?? [])];   // 使ったトークン (Q＆A の比べる画面 kb_compare.php で使う)
     if (($r['stop_reason'] ?? '') === 'refusal') return [null, '読み取りを断られました'];
     if (($r['stop_reason'] ?? '') === 'max_tokens') return [null, '文が長すぎました'];
     foreach ((array)($r['content'] ?? []) as $b) {
