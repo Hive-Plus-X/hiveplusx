@@ -14,7 +14,7 @@ if (empty($ME['admin'])) {
     http_response_code(403);
     exit('このページはサーバー管理者だけが開けます。');
 }
-@set_time_limit(400);
+@set_time_limit(600);
 
 const KC_PAGE = 'kb_compare.php';
 const KC_SAMPLES = [
@@ -28,6 +28,12 @@ const KC_SAMPLES = [
     '蜂蜜の水分は何%以下にすればいい?',
 ];
 function kc_log_path(): string { return data_dir() . '/kb_compare.jsonl'; }
+function kc_job_dir(): string { return data_dir() . '/kb_compare_jobs'; }
+function kc_job_path(string $id): string
+{
+    if (!is_dir(kc_job_dir())) @mkdir(kc_job_dir(), 0755, true);
+    return kc_job_dir() . '/' . $id . '.json';
+}
 
 // 今の方式の使用量 (ai_json() が $GLOBALS['HPX_AI_USAGE'] に残したもの) を stats の形にまとめる
 function kc_usage_stats(array $list, float $sec): array
@@ -50,24 +56,50 @@ if (is_post()) {
         redirect(KC_PAGE, '資料の一覧を作りました (PDF ' . count($l['pdfs']) . '・ページ ' . count($l['pages']) . ')。');
     }
     if (!is_file(kbw_list_path())) redirect(KC_PAGE, '先に「協会サイトの資料の一覧を作る」を押してください。');
+    // 1つの方式を答えさせる (画面の JavaScript が「今の方式」「直接見る方式」の順に1つずつ送る)
+    //   さくらは応答が長く途切れると nginx が打ち切る (502) ので、待つあいだ空白を送り続け、答えは JSON で返す。
+    //   途中で切れても最後まで動かして結果を残す (ignore_user_abort)。2つそろったら kb_compare.jsonl に1行足す
+    if ((string)($_POST['act'] ?? '') !== 'run') redirect(KC_PAGE);
     $q = str_in('q', KB_Q_MAX);
-    if ($q === '' || !ai_key_on()) redirect(KC_PAGE, '質問を入れてください (Claude の API キーも必要です)。');
+    $m = (string)($_POST['m'] ?? '') === 'web' ? 'web' : 'now';
+    $id = preg_match('/^[0-9a-f]{12}$/', (string)($_POST['id'] ?? '')) ? (string)$_POST['id'] : '';
+    header('Content-Type: application/json; charset=utf-8');
+    header('X-Accel-Buffering: no');
+    if ($q === '' || $id === '' || !ai_key_on()) exit(json_encode(['ok' => false, 'err' => '質問を入れてください (Claude の API キーも必要です)。'], JSON_UNESCAPED_UNICODE));
     $_SESSION['kc_q'] = $q;
-    $row = ['at' => date('c'), 'q' => $q];
-    // 今の方式 (資料のデータがあるときだけ)
-    if (kb_load()) {
-        $GLOBALS['HPX_AI_USAGE'] = [];
-        $t0 = microtime(true);
-        [$a, $err] = kb_ask($q);
-        $row['now'] = ['a' => $a, 'err' => $err, 'st' => kc_usage_stats((array)$GLOBALS['HPX_AI_USAGE'], microtime(true) - $t0)];
+    session_write_close();   // 答えを待つあいだ、ほかの画面が止まらないように
+    ignore_user_abort(true);
+    while (ob_get_level() > 0) ob_end_flush();
+    $GLOBALS['KBW_TICK'] = function (): void { echo ' '; flush(); };
+    ($GLOBALS['KBW_TICK'])();
+    if ($m === 'now') {
+        if (kb_load()) {
+            $GLOBALS['HPX_AI_USAGE'] = [];
+            $t0 = microtime(true);
+            [$a, $err] = kb_ask($q);
+            $res = ['a' => $a, 'err' => $err, 'st' => kc_usage_stats((array)$GLOBALS['HPX_AI_USAGE'], microtime(true) - $t0)];
+        } else {
+            $res = ['a' => null, 'err' => '資料のデータ (data/kb/kb.json) がありません', 'st' => null];
+        }
     } else {
-        $row['now'] = ['a' => null, 'err' => '資料のデータ (data/kb/kb.json) がありません', 'st' => null];
+        if (!is_file(kbw_list_path())) exit(json_encode(['ok' => false, 'err' => '先に「協会サイトの資料の一覧を作る」を押してください。'], JSON_UNESCAPED_UNICODE));
+        [$a, $err, $st] = kb_ask_web($q);
+        $res = ['a' => $a, 'err' => $err, 'st' => $st];
     }
-    // 直接見る方式
-    [$a, $err, $st] = kb_ask_web($q);
-    $row['web'] = ['a' => $a, 'err' => $err, 'st' => $st];
-    @file_put_contents(kc_log_path(), json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
-    redirect(KC_PAGE . '#r0');
+    $jp = kc_job_path($id);
+    $row = null;
+    json_update($jp, function (array $d) use ($q, $m, $res, &$row) {
+        $d += ['at' => date('c'), 'q' => $q];
+        $d[$m] = $res;
+        if (isset($d['now'], $d['web'])) $row = $d;
+        return $d;
+    });
+    if ($row) {
+        @file_put_contents(kc_log_path(), json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
+        @unlink($jp);
+        @unlink($jp . '.lock');
+    }
+    exit(json_encode(['ok' => (bool)$res['a'], 'err' => (string)$res['err']], JSON_UNESCAPED_UNICODE));
 }
 
 // 残した結果 (新しい順)
@@ -75,6 +107,12 @@ $rows = [];
 if (is_file(kc_log_path())) foreach (array_reverse(file(kc_log_path(), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: []) as $l) {
     $j = json_decode($l, true);
     if (is_array($j)) $rows[] = $j;
+}
+// 片方だけ終わったもの (途中で切れたときなど)。1日より古いものは消す
+foreach (glob(kc_job_dir() . '/*.json') ?: [] as $f) {
+    if (filemtime($f) < time() - 86400) { @unlink($f); @unlink($f . '.lock'); continue; }
+    $j = json_decode((string)file_get_contents($f), true);
+    if (is_array($j) && isset($j['q'])) array_unshift($rows, $j + ['pending' => true]);
 }
 
 page_head('Q＆A の答え方くらべ - ' . S_TITLE, 'kb.php');
@@ -87,7 +125,33 @@ echo '<form method="post" class="card form">' . csrf_field()
     . '<p><textarea name="q" rows="2" maxlength="' . KB_Q_MAX . '" id="kcq">' . h((string)($_SESSION['kc_q'] ?? '')) . '</textarea></p>'
     . '<p class="muted">見本の質問: ';
 foreach (KC_SAMPLES as $s) echo '<button type="button" class="link" onclick="document.getElementById(\'kcq\').value=this.textContent">' . h($s) . '</button> / ';
-echo '</p><button type="submit" onclick="this.disabled=true;this.textContent=\'2つの方式で答えています… (1〜3分)\';this.form.submit()">2つの方式で答える</button></form>';
+echo '</p><button type="submit" id="kcgo">2つの方式で答える</button> <span id="kcmsg" class="muted"></span></form>';
+// 1つずつ送る (1回の応答を短くして、さくらで打ち切られないように)
+echo <<<'JS'
+<script>
+document.getElementById('kcgo').form.addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var f = this, b = document.getElementById('kcgo'), msg = document.getElementById('kcmsg');
+  if (!f.q.value.trim()) { msg.textContent = '質問を入れてください。'; return; }
+  var id = Array.from(crypto.getRandomValues(new Uint8Array(6)), function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+  b.disabled = true;
+  var err = [];
+  for (var m of [['now', '今の方式'], ['web', '直接見る方式']]) {
+    msg.textContent = m[1] + 'で答えています…' + (m[0] === 'web' ? ' (1〜3分)' : ' (30秒ほど)');
+    var fd = new FormData(f); fd.set('act', 'run'); fd.set('m', m[0]); fd.set('id', id);
+    try {
+      var r = await fetch('kb_compare.php', {method: 'POST', body: fd, credentials: 'same-origin'});
+      var t = await r.text(), j = null;
+      try { j = JSON.parse(t); } catch (x) {}
+      if (!j) err.push(m[1] + ': 応答が途中で切れました (HTTP ' + r.status + ')。少し待ってからページを読み込み直すと、結果が出ていることがあります。');
+      else if (!j.ok) err.push(m[1] + ': ' + j.err);
+    } catch (x) { err.push(m[1] + ': つながりませんでした。'); }
+  }
+  if (err.length) { msg.textContent = err.join(' / '); b.disabled = false; setTimeout(function () { location.href = 'kb_compare.php#r0'; location.reload(); }, 6000); }
+  else { location.href = 'kb_compare.php#r0'; location.reload(); }
+});
+</script>
+JS;
 // 直接見る方式で AI に渡す、協会サイトの資料の一覧 (題名と URL だけ)
 $lp = kbw_list_path();
 $lj = is_file($lp) ? json_decode((string)file_get_contents($lp), true) : null;
@@ -120,13 +184,14 @@ if ($sum['now'] || $sum['web']) {
 }
 
 foreach ($rows as $i => $r) {
-    echo '<div class="card"' . ($i === 0 ? ' id="r0"' : '') . '><p><b>Q.</b> ' . nl((string)$r['q']) . ' <span class="muted">' . h(date('n/j H:i', strtotime((string)$r['at']) ?: time())) . '</span></p>'
+    echo '<div class="card"' . ($i === 0 ? ' id="r0"' : '') . '><p><b>Q.</b> ' . nl((string)$r['q']) . ' <span class="muted">' . h(date('n/j H:i', strtotime((string)$r['at']) ?: time())) . (!empty($r['pending']) ? ' (片方だけ。もう片方は答え中か、止まりました)' : '') . '</span></p>'
         . '<div style="display:flex;flex-wrap:wrap;gap:1em">';
     foreach (['now' => '今の方式', 'web' => '直接見る方式'] as $k => $name) {
         $x = (array)($r[$k] ?? []);
         $a = $x['a'] ?? null;
         $st = $x['st'] ?? null;
         echo '<div style="flex:1 1 320px;min-width:0"><h3 style="margin:.2em 0">' . h($name) . '</h3>';
+        if (!$x) { echo '<p class="muted">まだありません</p></div>'; continue; }
         if (!$a) echo '<p class="err">答えられませんでした: ' . h((string)($x['err'] ?? '')) . '</p>';
         else {
             echo '<p style="line-height:1.9">' . nl((string)$a['answer']) . '</p>';

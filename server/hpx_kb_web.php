@@ -103,10 +103,27 @@ function kbw_call(array $body): array
     $ch = curl_init($url);
     curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($body, JSON_UNESCAPED_UNICODE), CURLOPT_HTTPHEADER => $head,
         CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => KBW_TIMEOUT, CURLOPT_CONNECTTIMEOUT => 5]);
-    $res = curl_exec($ch);
+    // 答えを待つあいだ、$GLOBALS['KBW_TICK'] (呼び出し元が置く関数) を5秒ごとに呼ぶ。
+    //   比べる画面はこれでブラウザへ空白を送り、さくらの nginx が「応答が無い」と打ち切る (502) のを防ぐ
+    $mh = curl_multi_init();
+    curl_multi_add_handle($mh, $ch);
+    $last = microtime(true);
+    do {
+        $st = curl_multi_exec($mh, $running);
+        if ($running) curl_multi_select($mh, 1.0);
+        if (microtime(true) - $last >= 5 && is_callable($GLOBALS['KBW_TICK'] ?? null)) {
+            ($GLOBALS['KBW_TICK'])();
+            $last = microtime(true);
+        }
+    } while ($running && $st === CURLM_OK);
+    $res = curl_multi_getcontent($ch);
+    $info = curl_multi_info_read($mh);
     $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $err = curl_error($ch);
+    $err = curl_error($ch) ?: (is_array($info) && $info['result'] !== CURLE_OK ? curl_strerror($info['result']) : '');
+    curl_multi_remove_handle($mh, $ch);
+    curl_multi_close($mh);
     curl_close($ch);
+    if ($code === 0 && $err !== '') $res = false;
     $sec = microtime(true) - $t0;
     if ($res === false) return [null, '接続できませんでした (' . $err . ')', $sec];
     $r = json_decode((string)$res, true);
