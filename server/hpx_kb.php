@@ -1,5 +1,9 @@
 <?php
-// 質問をする (旧名 資料に聞く): 日本養蜂協会のウェブサイトと、公開している養蜂マニュアル・手引書などの資料の中だけから AI (Claude) が答えるしくみ。kb.php から使う。
+// 質問をする (旧名 資料に聞く): 資料の中だけから AI (Claude) が答えるしくみ。kb.php・LINE (hpx_line_note.php) から使う。
+//   資料は2つ:
+//     HPX の資料 kb/hpx_kb.json … Hive Plus X の情報サイトのページ (使い方ガイド・機器の作り方・サーバー導入マニュアルなど) とよくある質問。
+//       自分たちで作ったものなので GitHub に入れ、HPX-Server に最初から入れて配る。作り方は tools/kb/kb_hpx.py (サイトを直したら作り直す)
+//     養蜂の資料 data/kb/kb.json … 日本養蜂協会のウェブサイトと、公開している養蜂マニュアル・手引書など。配布しない (下の説明)。無いサーバーでは HPX の資料だけで答える
 //   hpx_site.php・hpx_ai_note.php の後に読み込む (AI の呼び出し ai_json()・回数 ai_quota_use() を使う)。
 //
 //   データ: data/kb/kb.json (tools/kb/kb_web.py・kb_build.py で協会サイトのページと PDF から作ってアップロードする。協会の著作物なので GitHub には入れない)
@@ -17,16 +21,40 @@ const KB_PER_DOC = 4;        // 1つの資料から渡すページの上限 (い
 const KB_PAGE_MAX = 3500;    // 1ページの文章の長さの上限 (長いページは切る)
 
 function kb_path(): string { return data_dir() . '/kb/kb.json'; }
+function kb_hpx_path(): string { return __DIR__ . '/kb/hpx_kb.json'; }
 
+function kb_read(string $p): ?array
+{
+    $j = is_file($p) ? json_decode((string)file_get_contents($p), true) : null;
+    return is_array($j) && !empty($j['pages']) && !empty($j['docs']) ? $j : null;
+}
+
+// 2つの資料をまとめて返す (どちらも無ければ null)。intro・publisher・built は養蜂の資料のもの
+//   has_bee: 養蜂の資料があるか、has_hpx: HPX の資料があるか、hpx_built: HPX の資料を作った日時
 function kb_load(): ?array
 {
     static $kb = false;
     if ($kb !== false) return $kb;
-    $p = kb_path();
-    $j = is_file($p) ? json_decode((string)file_get_contents($p), true) : null;
-    $kb = is_array($j) && !empty($j['pages']) && !empty($j['docs']) ? $j : null;
+    $bee = kb_read(kb_path());
+    $hpx = kb_read(kb_hpx_path());
+    if (!$bee && !$hpx) return $kb = null;
+    $kb = $bee ?? ['docs' => [], 'pages' => []];
+    $kb['has_bee'] = (bool)$bee;
+    $kb['has_hpx'] = (bool)$hpx;
+    if ($hpx) {
+        $kb['hpx_built'] = (string)($hpx['built'] ?? '');
+        $ids = array_flip(array_map(fn($d) => (string)$d['id'], $kb['docs']));
+        foreach ($hpx['docs'] as $d) {
+            if (isset($ids[(string)$d['id']])) continue;   // 同じ id があれば養蜂の資料のほうを残す
+            $d['kind'] = 'hpx';
+            $d['publisher'] = (string)($hpx['publisher'] ?? 'Hive Plus X');
+            $kb['docs'][] = $d;
+        }
+        foreach ($hpx['pages'] as $pg) if (!isset($ids[(string)$pg['d']])) $kb['pages'][] = $pg;
+    }
     return $kb;
 }
+function kb_has_bee(): bool { return (bool)(kb_load()['has_bee'] ?? false); }
 
 function kb_docs(array $kb): array
 {
@@ -39,6 +67,10 @@ function kb_docs(array $kb): array
 //   協会サイトのページ (kind=web) は「ページ名（日本養蜂協会ウェブサイト、2026年4月更新）」
 function kb_cite(array $doc, array $pg): string
 {
+    if (($doc['kind'] ?? '') === 'hpx') {   // HPX の資料は「資料名「節の名前」（Hive Plus X）」
+        $s = trim((string)($pg['s'] ?? ''));
+        return $doc['title'] . ($s !== '' && $s !== $doc['title'] ? '「' . $s . '」' : '') . '（Hive Plus X）';
+    }
     if (($doc['kind'] ?? '') === 'web') {
         $u = (string)($doc['updated'] ?? '');
         return $doc['title'] . '（日本養蜂協会ウェブサイト' . (preg_match('/^(\d{4})-(\d{2})/', $u, $m) ? '、' . $m[1] . '年' . (int)$m[2] . '月更新' : '') . '）';
@@ -55,6 +87,7 @@ function kb_link(array $doc, array $pg): string
 {
     if ((string)($doc['url'] ?? '') === '') return '';
     if (($doc['kind'] ?? '') === 'web') return (string)$doc['url'];
+    if (($doc['kind'] ?? '') === 'hpx') return (string)$doc['url'] . ((string)($pg['a'] ?? '') !== '' ? '#' . rawurlencode((string)$pg['a']) : '');
     return (string)$doc['url'] . '#page=' . (int)$pg['p'];
 }
 
@@ -118,10 +151,12 @@ function kb_words(string $q): array
 {
     $schema = ['type' => 'object', 'additionalProperties' => false, 'required' => ['words'],
         'properties' => ['words' => ['type' => 'array', 'items' => ['type' => 'string']]]];
-    $sys = 'あなたは養蜂の資料 (日本養蜂協会のウェブサイト、養蜂マニュアル・養蜂技術指導手引書・講習会資料・通知・会報など) を検索する係です。'
+    $sys = 'あなたは資料を検索する係です。資料は、養蜂の資料 (日本養蜂協会のウェブサイト、養蜂マニュアル・養蜂技術指導手引書・講習会資料・通知・会報など) と、'
+        . '養蜂の IoT システム Hive Plus X (HPX) の資料 (アプリ HPX-note の使い方、機器 HPX-Core・HPX-W・HPX-TH・HPX-F・HPX-CAM などの作り方・設定、サーバー HPX-Server の導入、よくある質問) です。'
         . '利用者の質問から、資料の本文を文字で探すための言葉を 5〜12 個出してください。'
         . '質問の大事な言葉に加えて、資料で使われそうな言いかえ・専門用語・漢字とカタカナの書き分け (例: ダニ→ミツバチヘギイタダニ・バロア、腐蛆病→腐そ病、女王→女王蜂・王台) も入れます。'
-        . '1つの言葉は短く (2〜10文字)。「ミツバチ」「養蜂」のようにどの資料にもある言葉は入れません。';
+        . 'HPX についての質問なら、画面や機器の名前 (例: 電池→電池の残り・電圧、重さ→重量・HPX-W、通知→お知らせ・アラート) も入れます。'
+        . '1つの言葉は短く (2〜10文字)。「ミツバチ」「養蜂」「HPX」のようにどの資料にもある言葉は入れません。';
     [$j, ] = ai_json($sys, $q, $schema, 'low', 30);
     $w = is_array($j['words'] ?? null) ? $j['words'] : [];
     return array_slice(array_values(array_filter(array_map(fn($x) => mb_substr(trim((string)$x), 0, 20), $w), fn($x) => $x !== '')), 0, 15);
@@ -155,7 +190,7 @@ function kb_ask(string $q, bool $short = false): array
             'answer' => ['type' => 'string'],
             'used' => ['type' => 'array', 'items' => ['type' => 'string']],
         ]];
-    $sys = 'あなたは養蜂家の質問に答える係です。答えの根拠にしてよいのは、利用者のメッセージの <資料> の中に書かれていることだけです。'
+    $sys = 'あなたは養蜂家の質問 (養蜂のこと、養蜂の IoT システム Hive Plus X (HPX) の使い方・機器のこと) に答える係です。答えの根拠にしてよいのは、利用者のメッセージの <資料> の中に書かれていることだけです。'
         . 'あなた自身の知識や、ほかのサイト・本の情報で補ってはいけません。資料に書かれていないことは「資料には見当たりません」と書きます。推測で答えません。' . "\n"
         . '書き方:' . "\n"
         . ($short

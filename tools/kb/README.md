@@ -1,6 +1,7 @@
 # 資料に聞く (server/kb.php) のデータを作る
 
-HPX-note の「資料に聞く」は、`hpx/data/kb/kb.json` の中だけから答えます。
+HPX-note の「質問をする」(旧名 資料に聞く) は、`hpx/data/kb/kb.json` (養蜂の資料、このページで作る) と、
+`hpx/kb/hpx_kb.json` (HPX の資料、HPX-Server に同梱、作り方は下の「HPX の資料」) の中だけから答えます。
 このフォルダの `kb_web.py` と `kb_build.py` で、日本養蜂協会のウェブサイトのページと PDF から `kb.json` を作ります。
 
 入れる範囲 (2026-12-01 TARO 決定「協会が作った情報だけ」): 一般向けのウェブページ、養蜂マニュアル・手引書、講習会資料・質疑応答、
@@ -57,3 +58,17 @@ python3 kb_build.py docs.json pdf kb.json ocr_cache web
 ```sh
 python3 kb_build.py docs.json,docs_extra.json pdf kb.json ocr_cache web
 ```
+
+## HPX の資料 (kb_hpx.py、HPX-Server に同梱)
+
+HPX についての質問 (HPX-note の使い方・機器・サーバー) に答えるための資料です。情報サイト (`site/`) のページと
+よくある質問 (`site/help_knowledge.md`) を見出しごとに区切り、`server/kb/hpx_kb.json` にします。
+自分たちで作った資料なので GitHub に入れて配ります。養蜂の資料を入れていないサーバーでも、これで HPX の質問に答えられます。
+
+```sh
+pip install beautifulsoup4
+python3 tools/kb/kb_hpx.py site server/kb/hpx_kb.json   # リポジトリのいちばん上のフォルダで
+```
+
+- サイトのページを直したら作り直して、同じ PR に入れます。取り込むページは `kb_hpx.py` の `PAGES`。
+- 出典は「資料名「見出し」（Hive Plus X）」、リンクはサイトのその見出し (`#id`) です。
