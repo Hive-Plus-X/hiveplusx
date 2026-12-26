@@ -516,7 +516,8 @@ if (isset($_GET['batt']) && $hub) {
     $from = $bp > 0 ? $since : max(0, min((int)$pts[0][0], $now - 86400));
     $dec = $unit === 'V' ? 2 : 0;
     $series = [[$what !== '' ? $what : '電池' . ($unit === 'V' ? 'の電圧' : 'の残り'), $key === 'vpv' ? '#1565c0' : '#2e7d32', $pts]];
-    if ($limit !== null) $series[] = [$key === 'vb' ? '電圧低下アラートの目安' : '交換の目安', '#c62828', [[$from, $limit], [$now, $limit]], '6 4'];
+    if ($limit !== null) $series[] = [$key === 'vb' ? '電圧低下アラートの目安' : ($key === 'core' && $limit === D_CORE_SOLAR_LOW_V ? '充電の目安' : '交換の目安'),   // ソーラー版は充電するので「充電の目安」(2026-12-26 TARO)
+         '#c62828', [[$from, $limit], [$now, $limit]], '6 4'];
     if ($stopV !== null) $series[] = [strncmp($key, 'cam:', 4) === 0 ? '撮影を止める電圧' : '止まる電圧', '#c62828', [[$from, $stopV], [$now, $stopV]]];
     echo chart_svg($series, $from, $now, $unit, $key === 'vpv' ? 2 : ($unit === 'V' ? 0.3 : 20), $dec);
     $vals = array_column($pts, 1);
@@ -535,7 +536,7 @@ if (isset($_GET['batt']) && $hub) {
             : '残り (%) は機器が電圧から計算した目安です。寒い日や夜は一時的に下がることもあります。'
                 . (!empty($inkPct) ? 'Inkbirdは０％表示になってから数日動きます。' : ''))
         . ($limit !== null ? ($key === 'core' && $limit === D_CORE_SOLAR_LOW_V
-            ? '赤い点線は「低い」を出す目安 (' . h($fmt($limit)) . ') です。HPX-Solar の電池は日が当たれば充電されて上がります。下がり続けるときはパネルの向きや汚れを見てください。'
+            ? '赤い点線は充電が必要な目安 (' . h($fmt($limit)) . ') です。HPX-Solar の電池は日が当たれば充電されて上がります。下がり続けるときはパネルの向きや汚れを見てください。'
             : '赤い点線は「交換」を出す目安 (' . h($fmt($limit)) . ') です。'
                 . ($stopLine ? 'この電圧より下では自動更新をしません。赤い実線 (' . h($fmt(D_CORE_STOP_V)) . ') より下になると、HPX-Core は送信をやめて眠り続けます。' : '')
                 . (strncmp($key, 'cam:', 4) === 0 ? 'この値は「お知らせの設定」の「HPX-CAM の電池電圧低下アラート」で変えられ、下回るとお知らせします。赤い実線 (' . h($fmt(D_CAM_STOP_V)) . ') より下になると、HPX-CAM は写真を撮らずに眠ります。' : '')) : '')
