@@ -516,7 +516,8 @@ if (isset($_GET['batt']) && $hub) {
     $from = $bp > 0 ? $since : max(0, min((int)$pts[0][0], $now - 86400));
     $dec = $unit === 'V' ? 2 : 0;
     $series = [[$what !== '' ? $what : '電池' . ($unit === 'V' ? 'の電圧' : 'の残り'), $key === 'vpv' ? '#1565c0' : '#2e7d32', $pts]];
-    if ($limit !== null) $series[] = [$key === 'vb' ? '電圧低下アラートの目安' : '交換の目安', '#c62828', [[$from, $limit], [$now, $limit]], '6 4'];
+    if ($limit !== null) $series[] = [$key === 'vb' ? '電圧低下アラートの目安' : ($key === 'core' && $limit === D_CORE_SOLAR_LOW_V ? '充電の目安' : '交換の目安'),   // ソーラー版は充電するので「充電の目安」(2026-12-26 TARO)
+         '#c62828', [[$from, $limit], [$now, $limit]], '6 4'];
     if ($stopV !== null) $series[] = [strncmp($key, 'cam:', 4) === 0 ? '撮影を止める電圧' : '止まる電圧', '#c62828', [[$from, $stopV], [$now, $stopV]]];
     echo chart_svg($series, $from, $now, $unit, $key === 'vpv' ? 2 : ($unit === 'V' ? 0.3 : 20), $dec);
     $vals = array_column($pts, 1);
